@@ -1,0 +1,44 @@
+import client from './client'
+
+export const login = async (credentials) => {
+    // credentials: { username, password, email }
+    const response = await client.post('/User/Login', credentials)
+    return response.data
+}
+
+export const changePassword = async (data) => {
+    // data: { username, email, newPassword, oldPass }
+    const response = await client.post('/User/UpdPasswordUser', data)
+    return response.data
+}
+
+export const register = async (data) => {
+    // data: FormData object or plain object
+    // If FormData, let browser set Content-Type with boundary
+    const config = {}
+    if (data instanceof FormData) {
+        config.headers = { 'Content-Type': 'multipart/form-data' }
+    }
+    const response = await client.post('/User/RegisterUser', data, config)
+    return response.data
+}
+
+export const getUserProfile = async (id) => {
+    const response = await client.get(`/User/SearchUser?id=${id}`)
+    return response.data
+}
+
+export const updateUserProfile = async (data) => {
+    // data: { UserID, FirstName, LastName, ... }
+    const response = await client.post('/User/UpdInfoUser', data)
+    return response.data
+}
+
+export const uploadAvatar = async (formData) => {
+    // formData: key 'Avatar' (file), key 'requestEmail' (string)
+    const config = {
+        headers: { 'Content-Type': 'multipart/form-data' }
+    }
+    const response = await client.post('/User/UploadAvatar', formData, config)
+    return response.data
+}
