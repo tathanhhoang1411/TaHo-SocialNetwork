@@ -1,0 +1,1 @@
+import{N as o,v as e,b as t,i as r}from"./index-lChdbS1m.js";const a={name:"BlankPage"},c={class:"container"};function s(d,n,i,l,m,u){return t(),e("div",c,[...n[0]||(n[0]=[r("div",{class:"row"},[r("div",{class:"col-lg-12"}," Here Add Your HTML Content..... ")],-1)])])}const f=o(a,[["render",s]]);export{f as default};
