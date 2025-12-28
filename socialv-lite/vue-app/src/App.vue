@@ -40,7 +40,10 @@ export default {
   components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup },
   setup() {
     const route = useRoute()
-    const isAuth = computed(() => route.meta.layout === 'auth')
+    const authPaths = ['/login', '/signup', '/recover', '/lock', '/confirm-mail']
+    const isAuth = computed(() => {
+      return route.meta.layout === 'auth' || authPaths.includes(route.path)
+    })
     
     // Connect on startup IF not in auth layout
     onMounted(() => {
