@@ -15,7 +15,7 @@
         <div class="col-md-6 bg-white pt-5 pb-lg-0 pb-5">
           <div class="sign-in-from">
             <h1 class="mb-0">Sign up</h1>
-            <p>Create your account to access SocialV.</p>
+
             <form class="mt-4" @submit.prevent="onSubmit">
               <div class="form-group">
                 <label class="form-label">Username</label>
