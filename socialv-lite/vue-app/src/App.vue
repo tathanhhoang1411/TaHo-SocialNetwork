@@ -1,7 +1,7 @@
 <template>
   <div v-if="!isAuth" class="wrapper">
     <SidebarMenu />
-    <TopNavbar />
+    <TopNavbar @open-chat="handleOpenChat" />
     <RightSidebar @open-chat="handleOpenChat" @sidebar-toggle="handleSidebarToggle" />
     <div id="content-page" class="content-page">
       <router-view />

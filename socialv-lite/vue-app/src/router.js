@@ -115,6 +115,7 @@ const routes = [
   { path: '/email/compose', component: EmailCompose },
   { path: '/faq', component: Faq },
   { path: '/friends', component: FriendList },
+  { path: '/search-result/:id', component: () => import('./pages/SearchResult.vue') },
   { path: '/login', component: Login, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/signup', component: SignUp, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/recover', component: RecoverPassword, meta: { layout: 'auth', requiresAuth: false } },

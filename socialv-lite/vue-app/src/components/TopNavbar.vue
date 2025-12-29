@@ -14,9 +14,10 @@
           </div>
         </div>
         <div class="iq-search-bar device-search">
-          <form action="#" class="searchbox">
-            <a class="search-link" href="#"><i class="ri-search-line"></i></a>
-            <input type="text" class="text search-input" placeholder="Search here...">
+          <form action="#" class="searchbox" @submit.prevent="handleSearch">
+            <a class="search-link" href="#" @click.prevent="handleSearch"><i class="ri-search-line"></i></a>
+            <input type="text" class="text search-input" placeholder="Search here..." 
+                   v-model="searchQuery">
           </form>
         </div>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation">
@@ -94,29 +95,36 @@
               </div>
             </li>
             <li class="nav-item dropdown">
-              <a href="#" class="dropdown-toggle" id="mail-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <a href="#" class="dropdown-toggle position-relative" id="mail-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 <i class="ri-mail-line"></i>
+                <span v-if="unreadCount > 0" class="count-mail">{{ unreadCount }}</span>
               </a>
               <div class="sub-drop dropdown-menu" aria-labelledby="mail-drop">
                 <div class="card shadow-none m-0">
                   <div class="card-header d-flex justify-content-between bg-primary">
                     <div class="header-title bg-primary">
-                      <h5 class="mb-0 text-white">All Message</h5>
+                      <h5 class="mb-0 text-white">Unread Messages</h5>
                     </div>
-                    <small class="badge bg-light text-dark">{{ messages.length }}</small>
+                    <small class="badge bg-danger text-white">{{ totalUnreadMessages }}</small>
                   </div>
                   <div class="card-body p-0 ">
-                    <a v-for="m in messages" href="#" class="iq-sub-card" :key="m.title">
+                    <a v-for="m in topUnreadMessages" href="javascript:void(0);" @click="openChat(m)" class="iq-sub-card" :key="m.id">
                       <div class="d-flex align-items-center">
                         <div class="">
                           <img class="avatar-40 rounded" :src="m.img" alt="">
                         </div>
                         <div class="ms-3 w-100">
-                          <h6 class="mb-0 ">{{ m.title }}</h6>
-                          <small class="float-left font-size-12">{{ m.date }}</small>
+                          <h6 class="mb-0 font-weight-bold text-primary">{{ m.name }}</h6>
+                          <div class="d-flex justify-content-between align-items-center">
+                            <small class="float-left font-size-12 text-dark font-weight-bold">New message</small>
+                            <span class="badge badge-danger rounded-circle" style="width: 8px; height: 8px; display: inline-block;"></span>
+                          </div>
                         </div>
                       </div>
                     </a>
+                    <div v-if="unreadCount === 0" class="text-center p-3">
+                        <span class="text-secondary font-size-12">No new messages</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -196,6 +204,8 @@
 </template>
 
 <script>
+import { store } from '../store'
+
 export default {
   name: 'TopNavbar',
   data() {
@@ -212,16 +222,33 @@ export default {
         { img: '/assets/images/user/03.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
         { img: '/assets/images/user/04.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
       ],
-      messages: [
-        { img: '/assets/images/user/01.jpg', title: 'Bni Emma Watson', date: '13 Jun' },
-        { img: '/assets/images/user/02.jpg', title: 'Lorem Ipsum Watson', date: '20 Apr' },
-        { img: '/assets/images/user/03.jpg', title: 'Why do we use it?', date: '30 Jun' },
-        { img: '/assets/images/user/04.jpg', title: 'Variations Passages', date: '12 Sep' },
-        { img: '/assets/images/user/05.jpg', title: 'Lorem Ipsum generators', date: '5 Dec' }
-      ]
+      searchQuery: ''
+    }
+  },
+  computed: {
+    unreadConversations() {
+      // Sort by latest message first
+      return store.conversations
+        .filter(c => c.isUnread)
+        .sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0))
+    },
+    unreadCount() {
+      // Count distinct conversations that are unread
+      return this.unreadConversations.length
+    },
+    totalUnreadMessages() {
+      // Sum distinct messages across all conversations
+      return store.conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+    },
+    topUnreadMessages() {
+      return this.unreadConversations.slice(0, 3)
     }
   },
   methods: {
+    openChat(conversation) {
+        store.markAsRead(conversation.id)
+        this.$emit('open-chat', conversation)
+    },
     openRoute(path) {
       this.$router.push(path)
     },
@@ -229,7 +256,48 @@ export default {
       localStorage.removeItem('token')
       localStorage.removeItem('encryptedCredentials')
       this.$router.push('/login')
+    },
+    handleSearch() {
+        const query = this.searchQuery.trim()
+        if (!query) return
+
+        // Check if query matches current user ID
+        const token = localStorage.getItem('token')
+        console.log('TopNavbar: token found:', !!token)
+        if (token) {
+            try {
+                const base64Url = token.split('.')[1]
+                const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+                console.log('TopNavbar: decoded token:', decoded)
+                const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+                console.log('TopNavbar: currentUserId =', currentUserId, '| query =', query)
+                if (String(currentUserId) === String(query)) {
+                    console.log('TopNavbar: Redirecting to /profile')
+                    this.$router.push('/profile')
+                    return
+                }
+            } catch (e) {
+                console.error('TopNavbar: token decode error:', e)
+            }
+        }
+
+        this.$router.push('/search-result/' + query)
     }
   }
 }
 </script>
+
+<style scoped>
+.count-mail {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: transparent !important;
+    color: #e60202 !important;
+    font-size: 14px;
+    font-weight: 900;
+    padding: 0;
+    line-height: 1;
+    z-index: 10;
+}
+</style>

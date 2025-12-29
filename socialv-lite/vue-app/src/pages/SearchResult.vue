@@ -1,0 +1,272 @@
+<template>
+  <div class="container py-4">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="card">
+          <div class="card-body profile-page p-0">
+            <!-- Loading State -->
+             <div v-if="loading" class="text-center p-5">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+            </div>
+
+             <!-- Error/Not Found State -->
+            <div v-else-if="error || !user" class="text-center p-5">
+              <div class="text-danger mb-3">
+                <i class="ri-error-warning-line" style="font-size: 4rem;"></i>
+              </div>
+              <h3>User Not Found</h3>
+              <p class="text-secondary">Could not find any user with ID: <strong>{{ $route.params.id }}</strong></p>
+            </div>
+
+            <!-- Profile Header -->
+            <div v-else class="profile-header">
+              <div class="position-relative">
+                <img src="/assets/images/page-img/profile-bg1.jpg" alt="profile-bg" class="rounded img-fluid">
+              </div>
+              <div class="user-detail text-center mb-3">
+                <div class="profile-img">
+                  <img :src="user.avatar || '/assets/images/user/11.png'" alt="profile-img" class="avatar-130 img-fluid" />
+                </div>
+                <div class="profile-detail">
+                  <h3 class="">{{ user.firstName }} {{ user.lastName }}</h3>
+                </div>
+              </div>
+              <div class="profile-info p-3 d-flex align-items-center justify-content-between position-relative">
+                <div class="social-links">
+                  <div class="mt-2 text-center" style="min-width: 200px;">
+                      <!-- Action Buttons -->
+                      <button v-if="friendStatus === 'none'" 
+                              class="btn btn-primary" 
+                              @click="handleFriendAction('add')"
+                              :disabled="statusLoading">
+                          <i class="ri-user-add-line me-1"></i> Add Friend
+                      </button>
+
+                      <button v-else-if="friendStatus === 'sent'" 
+                              class="btn btn-warning text-white" 
+                              @click="handleFriendAction('cancel')"
+                              :disabled="statusLoading">
+                          <i class="ri-user-unfollow-line me-1"></i> Cancel Request
+                      </button>
+
+                        <div v-else-if="friendStatus === 'received'">
+                            <button class="btn btn-primary me-2" 
+                                    @click="handleFriendAction('accept')"
+                                    :disabled="statusLoading">
+                                Accept
+                            </button>
+                            <button class="btn btn-danger" 
+                                    @click="handleFriendAction('reject')"
+                                    :disabled="statusLoading">
+                                Reject
+                            </button>
+                        </div>
+
+                      <div v-else-if="friendStatus === 'friends'" class="dropdown d-inline-block">
+                          <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                              <i class="ri-check-line me-1"></i> Friends
+                          </button>
+                          <ul class="dropdown-menu">
+                              <li><a class="dropdown-item text-danger" href="javascript:void(0)" @click="handleFriendAction('unfriend')">Unfriend</a></li>
+                          </ul>
+                      </div>
+                  </div>
+                </div>
+                <div class="social-info">
+                  <ul class="social-data-block d-flex align-items-center justify-content-between list-inline p-0 m-0">
+                    <li class="text-center ps-3"><h6>Posts</h6><p class="mb-0">0</p></li>
+                    <li class="text-center ps-3"><h6>Followers</h6><p class="mb-0">0</p></li>
+                    <li class="text-center ps-3"><h6>Friend Count</h6><p class="mb-0">{{ user.friendCount }}</p></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- About Section (Below Header) -->
+        <div class="card mt-3" v-if="user && !loading">
+            <div class="card-header d-flex justify-content-between">
+                <div class="header-title">
+                    <h4 class="card-title">About User</h4>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="user-bio mb-3">
+                    <p>{{ user.bio || 'No bio available' }}</p>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Username:</h6>
+                        <p>@{{ user.username }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Address:</h6>
+                        <p>{{ user.address || 'Not specified' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Phone:</h6>
+                        <p>{{ user.phone ? user.phone.trim() : 'Not specified' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Birth Date:</h6>
+                        <p>{{ formatDate(user.birthDate) }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Gender:</h6>
+                        <p>{{ getGender(user.gender) }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Country Code:</h6>
+                        <p>{{ user.countryCode }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-1">Material:</h6>
+                        <p>{{ user.material }}</p>
+                    </div>
+                 </div>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { getUserProfile } from '../api/auth'
+import { getFriendList, sendFriendRequest, confirmFriendRequest, deleteFriend } from '../api/friend'
+
+export default {
+  name: 'SearchResult',
+  data() {
+    return {
+      loading: false,
+      error: null,
+      user: null,
+      friendStatus: 'none', // none, sent, received, friends
+      currentUserId: null,
+      statusLoading: false
+    }
+  },
+  watch: {
+    '$route.params.id': {
+      immediate: true,
+      handler(newId) {
+        if (newId) this.fetchUser(newId)
+      }
+    }
+  },
+  methods: {
+    async fetchUser(id) {
+      if (this.loading) return
+      
+      // Check if searching for self
+      const token = localStorage.getItem('token')
+      if (token) {
+          try {
+              const base64Url = token.split('.')[1]
+              const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+              const currentId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+              if (String(currentId) === String(id)) {
+                  this.$router.push('/profile')
+                  return
+              }
+              this.currentUserId = currentId
+          } catch(e){}
+      }
+
+      if (this.user && String(this.user.userId || this.user.id) === String(id)) return
+
+      this.loading = true
+      this.statusLoading = true
+      this.error = null
+      this.user = null
+      this.friendStatus = 'none'
+      
+      try {
+        // Parallelize all 3 requests: Profile, Friends (Status 2), and Pending (Status 1)
+        const [profileRes, friendsRes, pendingRes] = await Promise.all([
+          getUserProfile(id),
+          getFriendList(0, 100, 2),
+          getFriendList(0, 100, 1)
+        ])
+        
+        // 1. Handle Profile Data
+        if (profileRes && profileRes.success && profileRes.data) {
+          this.user = profileRes.data
+        } else {
+          this.error = 'User not found'
+          this.loading = false
+          this.statusLoading = false
+          return
+        }
+
+        // 2. Handle Friend Status Logic (Optimized Parallel Processing)
+        const friends = Array.isArray(friendsRes) ? friendsRes : (friendsRes?.data || [])
+        const pending = Array.isArray(pendingRes) ? pendingRes : (pendingRes?.data || [])
+
+        // 1. Check Friends (Status 2)
+        if (friends.some(f => String(f.senderId) === String(id) || String(f.receiverId) === String(id))) {
+            this.friendStatus = 'friends'
+        } else {
+            // 2. Check Pending (Status 1)
+            const request = pending.find(f => 
+                String(f.senderId) === String(id) || 
+                String(f.receiverId) === String(id)
+            )
+            
+            if (request) {
+                if (String(request.senderId) === String(this.currentUserId)) {
+                    this.friendStatus = 'sent'
+                } else {
+                    this.friendStatus = 'received'
+                }
+            } else {
+                this.friendStatus = 'none'
+            }
+        }
+      } catch (err) {
+        console.error('SearchResult: Search error:', err)
+        this.error = 'Failed to fetch data'
+      } finally {
+        this.loading = false
+        this.statusLoading = false
+      }
+    },
+    async handleFriendAction(action) {
+        if (!this.user) return
+        this.statusLoading = true
+        try {
+            const id = this.user.userId || this.user.id || this.$route.params.id
+            if (action === 'add') {
+                await sendFriendRequest(id)
+                this.friendStatus = 'sent'
+            } else if (action === 'cancel' || action === 'reject' || action === 'unfriend') {
+                 await deleteFriend(id)
+                 this.friendStatus = 'none'
+            } else if (action === 'accept') {
+                await confirmFriendRequest(id)
+                this.friendStatus = 'friends'
+            }
+        } catch (err) {
+            console.error('Friend action error:', err)
+        } finally {
+            this.statusLoading = false
+        }
+    },
+    formatDate(dateString) {
+      if (!dateString) return 'Not specified'
+      return new Date(dateString).toLocaleDateString()
+    },
+    getGender(genderCode) {
+        switch(genderCode) {
+            case 1: return 'Male';
+            case 2: return 'Female';
+            default: return 'Other/Unspecified';
+        }
+    }
+  }
+}
+</script>

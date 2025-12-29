@@ -54,17 +54,24 @@ import { getUserProfile } from '../api/auth'
 import { getConversations } from '../api/chat'
 import signalRService from '../services/signalR'
 
+import { store } from '../store'
+
 export default {
   name: 'RightSidebar',
   data() {
     return {
       users: [],
-      conversations: [],
+      // conversations: [], // Removed local state
       currentUserId: null,
-      isSidebarClosed: false
+      isSidebarClosed: false,
+      search: '',
+      processedMessageIds: new Set()
     }
   },
   computed: {
+    conversations() {
+        return store.conversations
+    },
     sortedConversations() {
       // Unread messages appear first, then sorted by most recent timestamp
       return [...this.conversations].sort((a, b) => {
@@ -93,10 +100,19 @@ export default {
             const senderId = m.senderId || m.SenderId
             
             // Highlight and move to top if it's from another person
+            // Highlight and move to top if it's from another person
             if (senderId && String(senderId) !== String(this.currentUserId)) {
-                const conv = this.conversations.find(c => String(c.id) === String(convId))
+                // Avoid duplicate processing
+                const msgId = m.id || m.Id || m.messageId || m.MessageId
+                if (msgId && this.processedMessageIds.has(String(msgId))) return
+                if (msgId) this.processedMessageIds.add(String(msgId))
+
+                // Access store directly or via computed
+                const conv = store.conversations.find(c => String(c.id) === String(convId))
                 if (conv) {
                     conv.isUnread = true
+                    if (typeof conv.unreadCount !== 'number') conv.unreadCount = 0
+                    conv.unreadCount++
                     conv.lastMessageAt = m.createdAt || m.CreatedAt || new Date().toISOString()
                 } else {
                     // Refresh if it's a completely new conversation we don't have in memory
@@ -190,17 +206,19 @@ export default {
               receiverId: partner ? partner.userId : null,
               isGroup: isGroup,
               lastMessageAt: c.lastMessageAt,
-              isUnread: c.unreadCount > 0 || c.isUnread || false
+              isUnread: c.unreadCount > 0 || c.isUnread || false,
+              unreadCount: 0
             }
           })
           
-          this.conversations = await Promise.all(mappedPromises)
+          const mapped = await Promise.all(mappedPromises)
+          store.updateConversations(mapped)
         } else {
-            this.conversations = []
+            store.updateConversations([])
         }
       } catch (err) {
         console.error('Failed to fetch conversations:', err)
-        this.conversations = []
+        store.updateConversations([])
       }
     },
     async fetchFriends() {
@@ -232,7 +250,7 @@ export default {
     },
     handleOpenChat(item) {
         if (item.role === 'Conversation') {
-            item.isUnread = false // Clear locally
+            store.markAsRead(item.id)
         }
         
         if (item.role === 'Friend') {
