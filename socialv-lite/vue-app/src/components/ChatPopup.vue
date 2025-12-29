@@ -282,7 +282,7 @@ export default {
     getAvatar(avatarPath) {
         if (!avatarPath) return this.user.img || 'https://via.placeholder.com/35'
         if (avatarPath.startsWith('http')) return avatarPath
-        return `http://localhost:5178/${avatarPath}`
+        return `https://hoangapi.tryasp.net/${avatarPath}`
     },
     scrollToBottom() {
       this.$nextTick(() => {

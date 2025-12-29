@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const client = axios.create({
-    baseURL: '/api',
+    baseURL: 'https://hoangapi.tryasp.net/api',
     headers: {
         'Content-Type': 'application/json'
     }
