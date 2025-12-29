@@ -1,5 +1,5 @@
 <template>
-  <section class="sign-in-page">
+  <section class="sign-in-page min-vh-100 d-flex align-items-center justify-content-center py-5">
     <div id="container-inside">
       <div id="circle-small"></div>
       <div id="circle-medium"></div>
@@ -7,13 +7,13 @@
       <div id="circle-xlarge"></div>
       <div id="circle-xxlarge"></div>
     </div>
-    <div class="container p-0">
-      <div class="row no-gutters">
-        <div class="col-md-6 text-center pt-5">
+    <div class="container">
+      <div class="row no-gutters h-100 align-items-center justify-content-center">
+        <div class="col-md-6 text-center">
           <AuthHero />
         </div>
-        <div class="col-md-6 bg-white pt-5 pb-lg-0 pb-5">
-          <div class="sign-in-from">
+        <div class="col-md-6 bg-white rounded-3 shadow-lg">
+          <div class="sign-in-from p-5">
             <h1 class="mb-0">Sign in</h1>
 
             <form class="mt-4" @submit.prevent="onSubmit">
