@@ -4,8 +4,8 @@
       <nav class="navbar navbar-expand-lg navbar-light p-0">
         <div class="iq-navbar-logo d-flex justify-content-between">
           <a href="#">
-            <img src="/assets/images/logo.png" class="img-fluid" alt="">
-            <span>SocialV</span>
+            <img src="/assets/images/logo-taho.png" class="img-fluid" alt="TaHo" style="max-height: 40px; width: auto;">
+            <span style="color: #0ea5e9; font-weight: 700; font-size: 24px; margin-left: 8px;">TaHo</span>
           </a>
           <div class="iq-menu-bt align-self-center">
             <div class="wrapper-menu">

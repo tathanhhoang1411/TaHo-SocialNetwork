@@ -17,7 +17,7 @@ class SignalRService {
         }
 
         this.connection = new signalR.HubConnectionBuilder()
-            .withUrl('https://hoangapi.tryasp.net/chatHub', {
+            .withUrl(import.meta.env.VITE_HUB_URL, {
                 accessTokenFactory: () => localStorage.getItem('token')
             })
             .withAutomaticReconnect()

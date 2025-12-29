@@ -11,17 +11,17 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         changeOrigin: true,
         secure: false
       },
       '/Uploads': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         changeOrigin: true,
         secure: false
       },
       '/chatHub': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         ws: true,
         changeOrigin: true,
         secure: false
