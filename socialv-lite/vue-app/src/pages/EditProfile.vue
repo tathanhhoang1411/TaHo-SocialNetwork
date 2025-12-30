@@ -57,15 +57,15 @@
                     <div class=" row align-items-center">
                       <div class="form-group col-sm-6">
                         <label for="fname" class="form-label">First Name:</label>
-                        <input v-model="user.firstName" type="text" class="form-control" id="fname" placeholder="Bni">
+                        <input v-model="user.firstName" type="text" class="form-control" id="fname" placeholder="">
                       </div>
                       <div class="form-group col-sm-6">
                         <label for="lname" class="form-label">Last Name:</label>
-                        <input v-model="user.lastName" type="text" class="form-control" id="lname" placeholder="Jhon">
+                        <input v-model="user.lastName" type="text" class="form-control" id="lname" placeholder="">
                       </div>
                       <div class="form-group col-sm-6">
                         <label for="uname" class="form-label">User Name:</label>
-                        <input v-model="user.username" type="text" class="form-control" id="uname" placeholder="Bni@01" readonly>
+                        <input v-model="user.username" type="text" class="form-control" id="uname" placeholder="" readonly>
                       </div>
                       <div class="form-group col-sm-6">
                         <label class="form-label d-block">Gender:</label>

@@ -226,8 +226,15 @@ export default {
         const res = await getFriendList()
         if (res && res.success && res.data) {
           const profilePromises = res.data.map(async (friend) => {
-            const userId = friend.receiverId || friend.ReceiverId
-            if (!userId) return null
+            // Identify which one is the friend (the one that is NOT me)
+            const sId = friend.senderId || friend.SenderId
+            const rId = friend.receiverId || friend.ReceiverId
+            
+            const userId = (String(sId) === String(this.currentUserId)) ? rId : sId
+            
+            // Skip if the friend ID is missing or somehow matches me
+            if (!userId || String(userId) === String(this.currentUserId)) return null
+
             try {
               const profileRes = await getUserProfile(userId)
               if (profileRes?.success && profileRes.data) {

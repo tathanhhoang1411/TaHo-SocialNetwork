@@ -38,25 +38,28 @@
                     <div class="header-title">
                       <h5 class="mb-0 text-white">Friend Request</h5>
                     </div>
-                    <small class="badge  bg-light text-dark ">{{ friendRequests.length }}</small>
+                    <small class="badge  bg-light text-dark ">{{ friendRequestCount }}</small>
                   </div>
                   <div class="card-body p-0">
-                    <div class="iq-friend-request" v-for="req in friendRequests" :key="req.name">
+                    <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
                       <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center">
-                          <img class="avatar-40 rounded" :src="req.img" alt="">
+                          <img class="avatar-40 rounded" :src="req.senderAvatar || '/assets/images/user/11.png'" alt="">
                           <div class="ms-3">
-                            <h6 class="mb-0 ">{{ req.name }}</h6>
-                            <p class="mb-0">{{ req.friends }}</p>
+                            <h6 class="mb-0 ">{{ req.senderName || ('User ' + req.senderId) }}</h6>
+                            <p class="mb-0">{{ req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : '' }}</p>
                           </div>
                         </div>
                         <div class="d-flex align-items-center">
-                          <a href="javascript:void();" class="me-3 btn btn-primary rounded">Confirm</a>
-                          <a href="javascript:void();" class="me-3 btn btn-secondary rounded">Delete Request</a>
+                          <a href="javascript:void(0);" class="me-3 btn btn-primary rounded">Confirm</a>
+                          <a href="javascript:void(0);" class="me-3 btn btn-secondary rounded">Delete</a>
                         </div>
                       </div>
                     </div>
-                    <div class="text-center">
+                    <div v-if="realFriendRequests.length === 0" class="text-center p-3">
+                        <span class="text-secondary">No pending requests</span>
+                    </div>
+                    <div v-if="realFriendRequests.length > 5" class="text-center">
                       <a href="#" class=" btn text-primary">View More Request</a>
                     </div>
                   </div>
@@ -131,16 +134,16 @@
             </li>
             <li class="nav-item dropdown">
               <a href="#" class="   d-flex align-items-center dropdown-toggle" id="drop-down-arrow" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                <img src="/assets/images/user/1.jpg" class="img-fluid rounded-circle me-3" alt="user">
+                <img :src="currentUser?.avatar || currentUser?.Avatar || '/assets/images/user/1.jpg'" class="img-fluid rounded-circle me-3" alt="user">
                 <div class="caption">
-                  <h6 class="mb-0 line-height">Bni Cyst</h6>
+                  <h6 class="mb-0 line-height">{{ uniqueName || 'User' }}</h6>
                 </div>
               </a>
               <div class="sub-drop dropdown-menu caption-menu" aria-labelledby="drop-down-arrow">
                 <div class="card shadow-none m-0">
                   <div class="card-header  bg-primary">
                     <div class="header-title">
-                      <h5 class="mb-0 text-white">Hello Bni Cyst</h5>
+                      <h5 class="mb-0 text-white">Hello {{ currentUser?.firstName || currentUser?.FirstName || 'User' }} {{ currentUser?.lastName || currentUser?.LastName || '' }}</h5>
                       <span class="text-white font-size-12">Available</span>
                     </div>
                   </div>
@@ -205,6 +208,8 @@
 
 <script>
 import { store } from '../store'
+import { getFriendList } from '../api/friend'
+import { getUserProfile } from '../api/auth'
 
 export default {
   name: 'TopNavbar',
@@ -222,7 +227,11 @@ export default {
         { img: '/assets/images/user/03.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
         { img: '/assets/images/user/04.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
       ],
-      searchQuery: ''
+      searchQuery: '',
+      realFriendRequests: [],
+      currentUserId: null,
+      currentUser: null,
+      uniqueName: ''
     }
   },
   computed: {
@@ -242,6 +251,15 @@ export default {
     },
     topUnreadMessages() {
       return this.unreadConversations.slice(0, 3)
+    },
+    displayFriendRequests() {
+      // Show 5 latest received requests
+      return [...this.realFriendRequests]
+        .sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))
+        .slice(0, 5)
+    },
+    friendRequestCount() {
+      return this.realFriendRequests.length
     }
   },
   methods: {
@@ -282,7 +300,40 @@ export default {
         }
 
         this.$router.push('/search-result/' + query)
+    },
+    async fetchFriendRequests() {
+      try {
+        if (!this.currentUserId) {
+          const token = localStorage.getItem('token')
+          if (token) {
+            const base64Url = token.split('.')[1]
+            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+            this.uniqueName = decoded.unique_name || decoded.name || decoded.Username
+          }
+        }
+
+        if (this.currentUserId && !this.currentUser) {
+            const profileRes = await getUserProfile(this.currentUserId)
+            if (profileRes?.success && profileRes.data) {
+                this.currentUser = profileRes.data
+            }
+        }
+
+        const res = await getFriendList(0, 100, 1) // status=1: pending
+        const allPending = Array.isArray(res) ? res : (res?.data || [])
+        
+        // Filter: Only keep if I am the receiver
+        this.realFriendRequests = allPending.filter(req => String(req.receiverId) === String(this.currentUserId))
+      } catch (err) {
+        console.error('TopNavbar: Failed to fetch data:', err)
+      }
     }
+  },
+  created() {
+    this.fetchFriendRequests()
+    // Optional: Refresh occasionally or use SignalR
+    // setInterval(this.fetchFriendRequests, 30000)
   }
 }
 </script>
