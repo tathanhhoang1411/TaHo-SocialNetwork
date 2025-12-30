@@ -20,9 +20,13 @@
     </div>
     <div v-if="!minimized" class="chat-main animate__animated animate__fadeInUp animate__faster">
         <div class="chat-content p-3" ref="chatContent">
-            <!-- Loading State -->
-            <div v-if="loading" class="text-center my-5">
+            <!-- Loading State (Overlay or top spinner) -->
+            <div v-if="loading && messages.length === 0" class="text-center my-5">
               <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            </div>
+            
+            <div v-if="loading && messages.length > 0" class="text-center mb-2">
+                <div class="spinner-border spinner-border-sm text-primary" style="width: 1rem; height: 1rem;" role="status"></div>
             </div>
 
             <!-- Empty State -->
@@ -32,24 +36,26 @@
               <span v-if="user.id !== 'ai-chat'" class="text-secondary font-size-13">Hãy bắt đầu đoạn hội thoại</span>
             </div>
 
-            <!-- Messages List -->
-            <div v-else v-for="m in messages" :key="m.id" 
-                 :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
-                <img v-if="!m.isSent" :src="getAvatar(m.senderAvatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
-                <div class="bubble-container">
-                    <small :class="['sender-name d-flex align-items-center font-size-10 text-secondary mb-1 px-1', m.isSent ? 'justify-content-end' : '']">
-                        <span class="fw-bold">{{ m.senderName || (m.isSent ? 'Bạn' : 'Người dùng') }}</span>
-                        <span class="mx-1 opacity-50">•</span>
-                        <span class="opacity-70">{{ formatTime(m.timestamp) }}</span>
-                    </small>
-                    <div :class="[
-                      'p-2 font-size-13 shadow-sm bubble-content', 
-                      m.isSent ? 'chat-message-sent' : 'chat-message-received'
-                    ]">
-                      {{ m.content }}
+            <!-- Messages List (Always render if length > 0) -->
+            <template v-if="messages.length > 0">
+                <div v-for="m in messages" :key="m.id" 
+                     :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
+                    <img v-if="!m.isSent" :src="getAvatar(m.senderAvatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                    <div class="bubble-container">
+                        <small :class="['sender-name d-flex align-items-center font-size-10 text-secondary mb-1 px-1', m.isSent ? 'justify-content-end' : '']">
+                            <span class="fw-bold">{{ m.senderName || (m.isSent ? 'Bạn' : 'Người dùng') }}</span>
+                            <span class="mx-1 opacity-50">•</span>
+                            <span class="opacity-70">{{ formatTime(m.timestamp) }}</span>
+                        </small>
+                        <div :class="[
+                          'p-2 font-size-13 shadow-sm bubble-content', 
+                          m.isSent ? 'chat-message-sent' : 'chat-message-received'
+                        ]">
+                          {{ m.content }}
+                        </div>
                     </div>
                 </div>
-            </div>
+            </template>
 
             <!-- Thinking Indicator -->
             <div v-if="isThinking" class="d-flex mb-3 align-items-end">
@@ -70,7 +76,7 @@
              <i class="ri-mic-line me-2 font-size-18 text-primary cursor-pointer"></i>
              <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer"></i>
            </div>
-           <input v-model="message" type="text" 
+           <input ref="messageInput" v-model="message" type="text" 
                   class="form-control form-control-sm me-2 rounded-pill chat-input" 
                   :placeholder="user.id === 'ai-chat' ? 'Hỏi AI gì đó...' : 'Aa'" 
                   @keyup.enter="handleSendMessage" :disabled="sending || isThinking">
@@ -140,6 +146,11 @@ export default {
     },
     messages() {
       this.scrollToBottom()
+    },
+    minimized(val) {
+        if (!val) {
+            this.focusInput()
+        }
     }
   },
   methods: {
@@ -154,6 +165,14 @@ export default {
         if (convId) {
             signalRService.joinConversation(convId)
         }
+        this.focusInput()
+    },
+    focusInput() {
+        this.$nextTick(() => {
+            if (this.$refs.messageInput) {
+                this.$refs.messageInput.focus()
+            }
+        })
     },
     handleReceiveMessage(m) {
         const msgConvId = m.conversationId || m.ConversationId
@@ -256,7 +275,7 @@ export default {
         timestamp: new Date().toISOString(),
         senderName: 'Bạn'
       }
-      this.messages.push(userMsg)
+      this.messages = [...this.messages, userMsg]
       this.scrollToBottom()
 
       if (this.user.id === 'ai-chat') {
