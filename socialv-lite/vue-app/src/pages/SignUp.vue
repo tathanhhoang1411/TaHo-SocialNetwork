@@ -22,10 +22,6 @@
                 <input v-model="username" type="text" class="form-control mb-0" placeholder="Enter username" required>
               </div>
               <div class="form-group">
-                <label class="form-label">Avatar (JPG)</label>
-                <input type="file" ref="fileInput" @change="handleFileUpload" class="form-control mb-0" accept="image/jpeg">
-              </div>
-              <div class="form-group">
                 <label class="form-label">Email address</label>
                 <input v-model="email" type="email" class="form-control mb-0" placeholder="Enter email" required>
               </div>
@@ -79,7 +75,6 @@ export default {
       email: '',
       password: '',
       confirm: '',
-      avatarFile: null,
       loading: false,
       error: null,
       success: null,
@@ -88,9 +83,6 @@ export default {
     }
   },
   methods: {
-    handleFileUpload(event) {
-      this.avatarFile = event.target.files[0]
-    },
     async onSubmit() {
       if (this.password !== this.confirm) {
         this.error = 'Passwords do not match'
@@ -107,10 +99,6 @@ export default {
         formData.append('password', this.password)
         formData.append('email', this.email)
         
-        if (this.avatarFile) {
-          formData.append('Avatar', this.avatarFile)
-        }
-
         // Pass formData directly
         await register(formData)
         
