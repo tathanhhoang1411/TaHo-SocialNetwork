@@ -11,9 +11,11 @@
         </div>
       </div>
       <div class="chat-header-icons d-flex align-items-center">
-        <i class="ri-phone-line me-2 cursor-pointer header-icon"></i>
-        <i class="ri-vidicon-line me-2 cursor-pointer header-icon"></i>
-        <i class="ri-close-line cursor-pointer header-icon font-size-20" @click="$emit('close')"></i>
+        <template v-if="user.id !== 'ai-chat'">
+          <i class="ri-phone-line me-2 cursor-pointer header-icon"></i>
+          <i class="ri-vidicon-line me-2 cursor-pointer header-icon"></i>
+        </template>
+        <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
       </div>
     </div>
     <div v-if="!minimized" class="chat-main animate__animated animate__fadeInUp animate__faster">
@@ -26,7 +28,8 @@
             <!-- Empty State -->
             <div v-if="!loading && messages.length === 0" class="text-center my-5">
               <i class="ri-message-3-line font-size-32 text-light-50 d-block mb-2"></i>
-              <span class="text-secondary font-size-13">Hãy bắt đầu đoạn hội thoại</span>
+              <span v-if="user.id === 'ai-chat'" class="text-secondary font-size-13 d-block mb-2">Note: Data will not be stored.</span>
+              <span v-if="user.id !== 'ai-chat'" class="text-secondary font-size-13">Hãy bắt đầu đoạn hội thoại</span>
             </div>
 
             <!-- Messages List -->
@@ -47,6 +50,20 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Thinking Indicator -->
+            <div v-if="isThinking" class="d-flex mb-3 align-items-end">
+                <img :src="getAvatar(user.img)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                <div class="bubble-container">
+                    <div class="p-2 font-size-13 shadow-sm bubble-content chat-message-received">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="chat-footer p-2 border-top d-flex align-items-center bg-white">
            <div class="chat-footer-icons d-flex">
@@ -55,16 +72,25 @@
            </div>
            <input v-model="message" type="text" 
                   class="form-control form-control-sm me-2 rounded-pill chat-input" 
-                  placeholder="Aa" @keyup.enter="handleSendMessage" :disabled="sending">
-           <i class="ri-thumb-up-fill font-size-20 text-primary cursor-pointer me-2" @click="handleLike"></i>
-           <i class="ri-send-plane-2-fill font-size-20 text-primary cursor-pointer" @click="handleSendMessage"></i>
+                  :placeholder="user.id === 'ai-chat' ? 'Hỏi AI gì đó...' : 'Aa'" 
+                  @keyup.enter="handleSendMessage" :disabled="sending || isThinking">
+            
+            <template v-if="isThinking">
+                <i class="ri-stop-circle-fill font-size-24 text-danger cursor-pointer" @click="stopAI"></i>
+            </template>
+            <template v-else>
+                <i v-if="user.id !== 'ai-chat'" class="ri-thumb-up-fill font-size-20 text-primary cursor-pointer me-2" @click="handleLike"></i>
+                <i class="ri-send-plane-2-fill font-size-20 text-primary cursor-pointer" @click="handleSendMessage"></i>
+            </template>
         </div>
     </div>
   </div>
 </template>
 
 <script>
+import axios from 'axios'
 import { getChatMessages, sendMessage } from '../api/chat'
+import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
 
 export default {
@@ -86,6 +112,8 @@ export default {
       messages: [],
       loading: false,
       sending: false,
+      isThinking: false,
+      abortController: null,
       currentUserId: null
     }
   },
@@ -116,7 +144,8 @@ export default {
   },
   methods: {
     async setupSignalR() {
-        this.signalRCallback = (message) => {
+      if (this.user.id === 'ai-chat') return // Bỏ qua SignalR cho AI Chat
+      this.signalRCallback = (message) => {
             this.handleReceiveMessage(message)
         }
         signalRService.onReceiveMessage(this.signalRCallback)
@@ -179,6 +208,10 @@ export default {
         } catch (e) { console.error('Token Decode Error:', e) }
     },
     async fetchMessages() {
+      if (this.user.id === 'ai-chat') {
+          // AI Chat không lưu lịch sử tin nhắn trong DB, có thể load từ local nếu cần
+          return
+      }
       const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
       if (!convId) return (this.messages = [])
       
@@ -209,9 +242,28 @@ export default {
       } catch (err) { console.error('Fetch Error:', err) } finally { this.loading = false }
     },
     async handleSendMessage() {
-      if (!this.message.trim() || this.sending) return
+      if (!this.message.trim() || this.sending || this.isThinking) return
       
       const content = this.message
+      this.message = ''
+      
+      // Thêm tin nhắn của người dùng vào danh sách một cách đồng bộ (optimistic)
+      const tempId = 'temp-' + Date.now()
+      const userMsg = {
+        id: tempId,
+        content: content,
+        isSent: true,
+        timestamp: new Date().toISOString(),
+        senderName: 'Bạn'
+      }
+      this.messages.push(userMsg)
+      this.scrollToBottom()
+
+      if (this.user.id === 'ai-chat') {
+          await this.handleAISend(content)
+          return
+      }
+
       const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
       
       const payload = {
@@ -220,20 +272,6 @@ export default {
         content: content,
         type: 0 
       }
-
-      // 1. Optimistic Update (Immediate Feedback)
-      const tempId = 'temp-' + Date.now()
-      const optimisticMsg = {
-          id: tempId,
-          content: content,
-          senderId: this.currentUserId,
-          senderName: 'Bạn',
-          isSent: true,
-          timestamp: new Date().toISOString(),
-          status: 'sending'
-      }
-      this.messages = [...this.messages, optimisticMsg]
-      this.message = ''
 
       this.sending = true
       try {
@@ -244,12 +282,12 @@ export default {
             const serverMsgId = res.data.messageId || res.data.MessageId || res.data.id
             const newConvId = res.data.conversationId || res.data.ConversationId
             
-            // 2. Sync Conversation Context
+            // Sync Conversation Context
             if (newConvId && !this.user.conversationId) {
                 this.user.conversationId = newConvId
             }
             
-            // 3. Sync Optimistic Message with Real ID
+            // Sync Optimistic Message with Real ID
             const msg = this.messages.find(m => m.id === tempId)
             if (msg && serverMsgId) {
                 msg.id = serverMsgId
@@ -266,6 +304,44 @@ export default {
         this.sending = false
       }
     },
+    async handleAISend(content) {
+        this.isThinking = true
+        this.abortController = new AbortController()
+        
+        try {
+            const aiResponse = await askAI(content, this.abortController.signal)
+            this.messages.push({
+                id: 'ai-' + Date.now(),
+                content: aiResponse,
+                isSent: false,
+                timestamp: new Date().toISOString(),
+                senderName: 'AI Chat',
+                senderAvatar: this.user.img
+            })
+        } catch (err) {
+            if (err.name === 'AbortError' || err.message === 'canceled' || axios.isCancel(err)) {
+                console.log('AI response stopped by user')
+            } else {
+                this.messages.push({
+                    id: 'error-' + Date.now(),
+                    content: 'Đã có lỗi xảy ra. Hãy thử lại.',
+                    isSent: false,
+                    timestamp: new Date().toISOString(),
+                    senderName: 'Hệ thống'
+                })
+            }
+        } finally {
+            this.isThinking = false
+            this.abortController = null
+            this.scrollToBottom()
+        }
+    },
+    stopAI() {
+        if (this.abortController) {
+            this.abortController.abort()
+            this.isThinking = false
+        }
+    },
     handleLike() {
         console.log('Liked!')
         // Optional: Call send API with a like emoji or specific type
@@ -281,7 +357,7 @@ export default {
     },
     getAvatar(avatarPath) {
         if (!avatarPath) return this.user.img || 'https://via.placeholder.com/35'
-        if (avatarPath.startsWith('http')) return avatarPath
+        if (avatarPath.startsWith('http') || avatarPath.startsWith('/assets') || avatarPath.startsWith('assets')) return avatarPath
         return `${import.meta.env.VITE_IMG_URL}/${avatarPath}`
     },
     scrollToBottom() {
@@ -429,6 +505,45 @@ export default {
 .avatar-35 {
     width: 35px;
     height: 35px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-35 img {
+    width: 35px;
+    height: 35px;
     object-fit: cover;
+    display: block;
+}
+
+.iq-profile-avatar {
+    margin-top: 0 !important;
+}
+
+/* Typing Indicator */
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+}
+
+.typing-indicator span {
+    width: 6px;
+    height: 6px;
+    background-color: #90949c;
+    border-radius: 50%;
+    display: inline-block;
+    animation: typing 1s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
 }
 </style>

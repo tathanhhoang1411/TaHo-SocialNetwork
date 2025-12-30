@@ -73,15 +73,17 @@ export default {
         return store.conversations
     },
     sortedConversations() {
-      // Unread messages appear first, then sorted by most recent timestamp
+      // AI Chat luôn ở đầu, sau đó đến tin nhắn chưa đọc, cuối cùng là sắp xếp theo thời gian
       return [...this.conversations].sort((a, b) => {
+        if (a.id === 'ai-chat') return -1
+        if (b.id === 'ai-chat') return 1
         if (a.isUnread && !b.isUnread) return -1
         if (!a.isUnread && b.isUnread) return 1
         const dateA = new Date(a.lastMessageAt || 0)
         const dateB = new Date(b.lastMessageAt || 0)
         return dateB - dateA
       })
-    }
+    },
   },
   mounted() {
     this.getCurrentUserId()

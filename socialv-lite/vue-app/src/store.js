@@ -1,9 +1,22 @@
 import { reactive } from 'vue'
 
 export const store = reactive({
-    conversations: [],
+    conversations: [
+        {
+            id: 'ai-chat',
+            name: 'AI Chat',
+            img: '/assets/images/user/1.jpg', // Có thể dùng ảnh khác nếu muốn
+            isAI: true,
+            isUnread: false,
+            unreadCount: 0,
+            lastMessage: 'Sẵn sàng trả lời bạn!',
+            lastMessageAt: new Date().toISOString()
+        }
+    ],
     updateConversations(newConversations) {
-        this.conversations = newConversations
+        // Giữ lại AI Chat và gộp với dữ liệu mới
+        const aiEntry = this.conversations.find(c => c.id === 'ai-chat')
+        this.conversations = aiEntry ? [aiEntry, ...newConversations] : newConversations
     },
     markAsRead(conversationId) {
         const conv = this.conversations.find(c => String(c.id) === String(conversationId))
