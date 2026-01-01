@@ -21,3 +21,10 @@ export const deleteFriend = async (id) => {
     const response = await client.post(`/Friend/DeleteFriend?id=${id}`)
     return response.data
 }
+
+export const setFriendStatus = async (receiverId, status) => {
+    const response = await client.get(`/Friend/set`, {
+        params: { receiverId, status }
+    })
+    return response.data
+}

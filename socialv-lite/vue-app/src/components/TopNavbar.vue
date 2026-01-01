@@ -51,8 +51,8 @@
                           </div>
                         </div>
                         <div class="d-flex align-items-center">
-                          <a href="javascript:void(0);" class="me-3 btn btn-primary rounded">Confirm</a>
-                          <a href="javascript:void(0);" class="me-3 btn btn-secondary rounded">Delete</a>
+                          <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 2)" class="me-3 btn btn-primary rounded">Confirm</a>
+                          <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 0)" class="me-3 btn btn-secondary rounded">Delete</a>
                         </div>
                       </div>
                     </div>
@@ -208,7 +208,7 @@
 
 <script>
 import { store } from '../store'
-import { getFriendList } from '../api/friend'
+import { getFriendList, setFriendStatus } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 
 export default {
@@ -328,6 +328,20 @@ export default {
       } catch (err) {
         console.error('TopNavbar: Failed to fetch data:', err)
       }
+    },
+    async handleFriendAction(req, status) {
+        try {
+            // status 2 = accept/confirm, 0 = delete/reject
+            const senderId = req.senderId
+            await setFriendStatus(senderId, status)
+            
+            // Success: Remove from local list
+            this.realFriendRequests = this.realFriendRequests.filter(r => r.senderId !== senderId)
+            
+            // Optional: alert user or handle more logic
+        } catch (err) {
+            console.error('TopNavbar: Failed to set friend status:', err)
+        }
     }
   },
   created() {
