@@ -16,7 +16,7 @@
         <div class="iq-search-bar device-search">
           <form action="#" class="searchbox" @submit.prevent="handleSearch">
             <a class="search-link" href="#" @click.prevent="handleSearch"><i class="ri-search-line"></i></a>
-            <input type="text" class="text search-input" placeholder="Search here..." 
+            <input type="text" class="text search-input" placeholder="Search ID User" 
                    v-model="searchQuery">
           </form>
         </div>
@@ -364,5 +364,80 @@ export default {
     padding: 0;
     line-height: 1;
     z-index: 10;
+}
+
+/* Redesign Search Mobile: Single Row (Logo - Search - Toggler) */
+@media (max-width: 991px) {
+    .iq-navbar-custom {
+        height: auto !important;
+        padding: 5px 10px !important;
+    }
+
+    .navbar {
+        display: flex !important;
+        flex-wrap: nowrap !important; /* Force single row */
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+    }
+
+    .iq-navbar-logo {
+        width: auto !important;
+        flex-shrink: 0 !important;
+        margin-right: 5px !important;
+        padding-right: 0 !important;
+    }
+
+    .iq-navbar-logo span {
+        display: none !important; /* Hide "TaHo" text on small mobile to save space */
+    }
+
+    .iq-search-bar.device-search {
+        display: block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        flex: 1 !important; /* Occupy center space */
+        min-width: 0 !important;
+        margin: 0 5px !important;
+        padding: 0 !important;
+        order: 0; /* Default positioning between logo and toggler */
+    }
+
+    .iq-search-bar .searchbox {
+        width: 100% !important;
+    }
+
+    .iq-search-bar .search-input {
+        width: 100% !important;
+        border-radius: 20px !important; /* Rounded style */
+        background: #f0f2f5 !important;
+        height: 35px !important;
+        padding: 5px 35px 5px 15px !important;
+        font-size: 13px !important;
+    }
+
+    .iq-search-bar .search-link {
+        right: 10px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        font-size: 14px !important;
+    }
+
+    .navbar-toggler {
+        flex-shrink: 0 !important;
+        padding: 4px !important;
+        font-size: 1rem !important;
+        margin-left: 5px !important;
+    }
+
+    #navbarSupportedContent {
+        width: 100% !important;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: #white;
+        z-index: 1000;
+    }
 }
 </style>
