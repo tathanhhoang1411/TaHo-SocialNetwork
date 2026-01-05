@@ -13,7 +13,7 @@
       <div class="chat-header-icons d-flex align-items-center">
         <template v-if="user.id !== 'ai-chat'">
           <i class="ri-phone-line me-2 cursor-pointer header-icon"></i>
-          <i class="ri-vidicon-line me-2 cursor-pointer header-icon"></i>
+          <i class="ri-vidicon-line me-2 cursor-pointer header-icon" @click="$emit('video-call', user)"></i>
         </template>
         <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
       </div>
@@ -50,8 +50,16 @@
                         <div :class="[
                           'p-2 font-size-13 shadow-sm bubble-content', 
                           m.isSent ? 'chat-message-sent' : 'chat-message-received'
-                        ]">
-                          {{ m.content }}
+                        ]" :style="m.uploading ? 'opacity: 0.6;' : ''">
+                          <template v-if="m.messageType === 1">
+                            <div v-if="m.uploading" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
+                                <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                            </div>
+                            <SecureImage :path="m.content" />
+                          </template>
+                          <template v-else>
+                            {{ m.content }}
+                          </template>
                         </div>
                     </div>
                 </div>
@@ -74,7 +82,8 @@
         <div class="chat-footer p-2 border-top d-flex align-items-center bg-white">
            <div class="chat-footer-icons d-flex">
              <i class="ri-mic-line me-2 font-size-18 text-primary cursor-pointer"></i>
-             <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer"></i>
+             <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer" @click="$refs.fileInput.click()"></i>
+             <input type="file" ref="fileInput" class="d-none" accept="image/*" @change="handleImageSelection">
            </div>
            <input ref="messageInput" v-model="message" type="text" 
                   class="form-control form-control-sm me-2 rounded-pill chat-input" 
@@ -95,12 +104,16 @@
 
 <script>
 import axios from 'axios'
-import { getChatMessages, sendMessage } from '../api/chat'
+import { getChatMessages, sendMessage, uploadImage } from '../api/chat'
 import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
+import SecureImage from './SecureImage.vue'
 
 export default {
   name: 'ChatPopup',
+  components: {
+    SecureImage
+  },
   props: {
     user: Object,
     offset: {
@@ -200,9 +213,13 @@ export default {
         const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
         const isMine = currentIdStr && senderId && String(senderId) === currentIdStr
 
+        const serverType = m.messageType || m.MessageType
+        const isImage = serverType === 1 || serverType === 'Image'
+
         const newMessage = {
             id: msgId,
             content: m.content || m.Content || m.message || m.Message || m.text || m.Text || '',
+            messageType: isImage ? 1 : 0,
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
@@ -243,14 +260,15 @@ export default {
 
         this.messages = data.map(m => {
           const senderId = m.senderId || m.SenderId || m.userId || m.UserId
-          // IGNORE backend isMine if it's unreliable, trust the ID match
           const isMine = currentIdStr && senderId && String(senderId) === currentIdStr
           
-          console.log(`[ChatDiag] Msg ${m.id}: Sender=${senderId}, isMine=${isMine}, Me=${currentIdStr}`)
+          const serverType = m.messageType || m.MessageType
+          const isImage = serverType === 1 || serverType === 'Image'
 
           return {
             id: m.messageId || m.MessageId || m.id || m.Id,
             content: m.content || m.Content || m.message || m.Message,
+            messageType: isImage ? 1 : 0,
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
@@ -289,7 +307,8 @@ export default {
         conversationId: activeConvId || null,
         receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
         content: content,
-        type: 0 
+        type: 0,
+        messageType: 0 
       }
 
       this.sending = true
@@ -322,6 +341,67 @@ export default {
       } finally {
         this.sending = false
       }
+    },
+    async handleImageSelection(event) {
+        const file = event.target.files[0]
+        if (!file) return
+        
+        const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+        if (!activeConvId && this.user.role !== 'Friend') {
+            alert('Không tìm thấy cuộc trò chuyện để gửi ảnh.')
+            return
+        }
+
+        // Optimistic UI for Image (we don't have the path yet, but we can show a placeholder or local URL)
+        const tempId = 'temp-img-' + Date.now()
+        const localUrl = URL.createObjectURL(file)
+        this.messages.push({
+            id: tempId,
+            content: localUrl, 
+            messageType: 1,
+            isSent: true,
+            uploading: true,
+            timestamp: new Date().toISOString(),
+            senderName: 'Bạn'
+        })
+        this.scrollToBottom()
+
+        try {
+            // Step 1: Upload
+            const uploadRes = await uploadImage(file, activeConvId || 0)
+            const imageUrl = uploadRes.imageUrl || uploadRes.data?.imageUrl || uploadRes
+            
+            if (!imageUrl) throw new Error('Upload failed: No image URL returned')
+
+            // Step 2: Send Message with Image URL
+            const payload = {
+                conversationId: activeConvId || null,
+                receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
+                content: imageUrl,
+                type: 1,
+                messageType: 1
+            }
+            
+            const res = await sendMessage(payload)
+            
+            if (res.success && res.data) {
+                const serverMsgId = res.data.messageId || res.data.MessageId || res.data.id
+                const msg = this.messages.find(m => m.id === tempId)
+                if (msg) {
+                    msg.id = serverMsgId
+                    msg.content = imageUrl
+                    msg.uploading = false
+                }
+            }
+        } catch (err) {
+            console.error('Failed to send image:', err)
+            this.messages = this.messages.filter(m => m.id !== tempId)
+            alert('Gửi ảnh thất bại.')
+        } finally {
+            this.sending = false
+            URL.revokeObjectURL(localUrl)
+            event.target.value = '' // Clear input
+        }
     },
     async handleAISend(content) {
         this.isThinking = true
@@ -474,6 +554,7 @@ export default {
     white-space: pre-wrap;
     line-height: 1.4;
     text-align: left !important;
+    position: relative;
 }
 
 .chat-message-received.bubble-content {

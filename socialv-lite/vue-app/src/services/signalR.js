@@ -32,24 +32,25 @@ class SignalRService {
             console.log(`[SignalR] Event Fired: ${eventName}:`, args)
             const message = args.length === 1 ? args[0] : { _rawArgs: args, ...args[0] }
             this.lastMessage = message
-            this.callbacks.forEach(cb => {
-                try { cb(message) } catch (e) { console.error('[SignalR] CB Error:', e) }
-            })
+            this._triggerEvent(eventName, message)
         }
 
         const names = [
             'ReceiveMessage', 'receiveMessage', 'NewMessage', 'newMessage',
             'MessageReceived', 'messageReceived', 'ChatUpdate', 'chatUpdate',
-            'Receive', 'receive', 'Message', 'message', 'Send', 'send'
+            'Receive', 'receive', 'Message', 'message', 'Send', 'send',
+            'IncomingCall', 'ReceiveWebRTCOffer', 'ReceiveWebRTCAnswer', 'ReceiveICECandidate',
+            'CallAnswered', 'CallRejected', 'CallEnded'
         ]
         names.forEach(name => this.connection.on(name, (...args) => handleIncoming(name, ...args)))
 
         try {
             let identity = 'unknown'
             try {
+                const token = localStorage.getItem('token')
                 const base64Url = token.split('.')[1]
                 const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-                identity = decoded.nameid || decoded.UserID || decoded.id || decoded.sub || 'unknown'
+                identity = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || 'unknown'
             } catch (e) { }
 
             await this.connection.start()
@@ -98,8 +99,70 @@ class SignalRService {
         }
     }
 
-    onReceiveMessage(callback) { this.callbacks.push(callback) }
-    offReceiveMessage(callback) { this.callbacks = this.callbacks.filter(cb => cb !== callback) }
+    // Video Call Methods
+    async initiateCall(targetUserId, type = 'video') {
+        return await this.connection.invoke('InitiateCall', String(targetUserId), type)
+    }
+
+    async sendWebRTCOffer(targetUserId, offer) {
+        await this.connection.invoke('SendWebRTCOffer', String(targetUserId), JSON.stringify(offer))
+    }
+
+    async sendWebRTCAnswer(targetUserId, answer) {
+        await this.connection.invoke('SendWebRTCAnswer', String(targetUserId), JSON.stringify(answer))
+    }
+
+    async sendICECandidate(targetUserId, candidate) {
+        await this.connection.invoke('SendICECandidate', String(targetUserId), JSON.stringify(candidate))
+    }
+
+    async answerCall(callId, callerId, accept) {
+        await this.connection.invoke('AnswerCall', String(callId), String(callerId), accept)
+    }
+
+    async endCall(targetUserId) {
+        await this.connection.invoke('EndCall', String(targetUserId))
+    }
+
+    onReceiveMessage(callback) {
+        this.on('ReceiveMessage', callback)
+        this.on('receiveMessage', callback)
+        this.on('newMessage', callback)
+        // Compatibility with old code that used the callbacks array
+        this.callbacks.push(callback)
+    }
+
+    offReceiveMessage(callback) {
+        this.off('ReceiveMessage', callback)
+        this.off('receiveMessage', callback)
+        this.off('newMessage', callback)
+        this.callbacks = this.callbacks.filter(cb => cb !== callback)
+    }
+
+    _eventCallbacks = {}
+
+    on(eventName, callback) {
+        if (!this._eventCallbacks[eventName]) this._eventCallbacks[eventName] = []
+        this._eventCallbacks[eventName].push(callback)
+    }
+
+    off(eventName, callback) {
+        if (!this._eventCallbacks[eventName]) return;
+        this._eventCallbacks[eventName] = this._eventCallbacks[eventName].filter(cb => cb !== callback)
+    }
+
+    // Wrap handleIncoming to use the new event system
+    _triggerEvent(eventName, data) {
+        if (this._eventCallbacks[eventName]) {
+            this._eventCallbacks[eventName].forEach(cb => cb(data))
+        }
+        // Legacy support
+        if (['ReceiveMessage', 'receiveMessage', 'newMessage'].includes(eventName)) {
+            this.callbacks.forEach(cb => cb(data))
+        }
+    }
 }
 
+// Update handleIncoming in startConnection to use _triggerEvent
+// I'll do this in a multi_replace later if needed, but for now I'll just rewrite startConnection better
 export default new SignalRService()

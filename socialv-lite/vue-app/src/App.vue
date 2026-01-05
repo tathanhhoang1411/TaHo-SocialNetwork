@@ -17,7 +17,9 @@
       :minimized="chat.minimized"
       @close="handleCloseChat(chat.popupKey)"
       @minimize="handleMinimizeChat(chat.popupKey)"
+      @video-call="handleVideoCall"
     />
+    <VideoCall ref="videoCallRef" />
   </div>
   <div v-else>
     <router-view />
@@ -29,6 +31,7 @@ import SidebarMenu from './components/SidebarMenu.vue'
 import TopNavbar from './components/TopNavbar.vue'
 import RightSidebar from './components/RightSidebar.vue'
 import ChatPopup from './components/ChatPopup.vue'
+import VideoCall from './components/VideoCall.vue'
 import router from './router'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -37,9 +40,10 @@ import signalRService from './services/signalR'
 
 export default {
   name: 'App',
-  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup },
+  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall },
   setup() {
     const route = useRoute()
+    const videoCallRef = ref(null)
     const authPaths = ['/login', '/signup', '/recover', '/lock', '/confirm-mail']
     const isAuth = computed(() => {
       return route.meta.layout === 'auth' || authPaths.includes(route.path)
@@ -108,16 +112,24 @@ export default {
       if (chat) chat.minimized = !chat.minimized
     }
 
+    const handleVideoCall = (user) => {
+      if (videoCallRef.value) {
+        videoCallRef.value.startCall(user)
+      }
+    }
+
     return { 
       router, 
       isAuth, 
       activeChats, 
       chatBaseOffset,
       isSidebarClosed,
+      videoCallRef,
       handleSidebarToggle,
       handleOpenChat, 
       handleCloseChat, 
-      handleMinimizeChat 
+      handleMinimizeChat,
+      handleVideoCall
     }
   }
 }
