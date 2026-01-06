@@ -12,7 +12,7 @@
       </div>
       <div class="chat-header-icons d-flex align-items-center">
         <template v-if="user.id !== 'ai-chat'">
-          <i class="ri-phone-line me-2 cursor-pointer header-icon"></i>
+          <i class="ri-phone-line me-2 cursor-pointer header-icon" @click="$emit('voice-call', user)"></i>
           <i class="ri-vidicon-line me-2 cursor-pointer header-icon" @click="$emit('video-call', user)"></i>
         </template>
         <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
@@ -52,10 +52,28 @@
                           m.isSent ? 'chat-message-sent' : 'chat-message-received'
                         ]" :style="m.uploading ? 'opacity: 0.6;' : ''">
                           <template v-if="m.messageType === 1">
-                            <div v-if="m.uploading" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
-                                <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                            <div class="image-wrapper position-relative">
+                               <div v-if="m.status === 'sending'" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
+                                   <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                               </div>
+                               <SecureImage :path="m.content" class="chat-image" />
                             </div>
-                            <SecureImage :path="m.content" />
+                            <div :class="['message-status font-size-10 mt-1', m.isSent ? 'text-end' : 'text-start']">
+                                <span v-if="m.status === 'sending'" class="text-white-50">Sending...</span>
+                                <span v-else-if="m.status === 'failed'" class="text-danger">Sending failed</span>
+                                <span v-else-if="m.isSent" class="text-white-50">Sent</span>
+                            </div>
+                          </template>
+                          <template v-else-if="m.content && m.content.startsWith('[CALL_')">
+                             <div :class="['call-log-message d-flex align-items-center', m.content.includes('SUCCESS') ? 'text-success' : 'text-danger']">
+                                <i :class="[m.content.includes('SUCCESS') ? (m.content.includes('thoại') ? 'ri-phone-fill' : 'ri-vidicon-fill') : 'ri-phone-missed-fill', 'me-2']"></i>
+                                <span>{{ m.content.replace('[CALL_SUCCESS]', '').replace('[CALL_MISSED]', '').replace('[CALL_FAILED]', '').trim() }}</span>
+                             </div>
+                          </template>
+                          <template v-else-if="m.messageType === 2">
+                             <audio controls class="voice-msg-player">
+                                <source :src="getAvatar(m.content)" type="audio/wav">
+                             </audio>
                           </template>
                           <template v-else>
                             {{ m.content }}
@@ -80,9 +98,18 @@
             </div>
         </div>
         <div class="chat-footer p-2 border-top d-flex align-items-center bg-white">
-           <div class="chat-footer-icons d-flex">
-             <i class="ri-mic-line me-2 font-size-18 text-primary cursor-pointer"></i>
-             <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer" @click="$refs.fileInput.click()"></i>
+            <div class="chat-footer-icons d-flex align-items-center position-relative">
+              <div v-if="isRecording" class="recording-indicator position-absolute">
+                 <div class="dot"></div>
+                 <span class="ms-1 font-size-10 text-danger fw-bold">REC</span>
+              </div>
+              <i class="ri-mic-line me-2 font-size-18 text-primary cursor-pointer mic-btn" 
+                 :class="{ 'recording-active': isRecording }"
+                 @mousedown="startRecording" 
+                 @mouseup="stopRecording"
+                 @mouseleave="stopRecording"
+                 title="Nhấn giữ để ghi âm"></i>
+              <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer" @click="$refs.fileInput.click()"></i>
              <input type="file" ref="fileInput" class="d-none" accept="image/*" @change="handleImageSelection">
            </div>
            <input ref="messageInput" v-model="message" type="text" 
@@ -133,13 +160,17 @@ export default {
       sending: false,
       isThinking: false,
       abortController: null,
-      currentUserId: null
+      currentUserId: null,
+      isRecording: false,
+      mediaRecorder: null,
+      audioChunks: []
     }
   },
   mounted() {
     this.getCurrentUserId()
     this.fetchMessages()
     this.setupSignalR()
+    this.requestNotificationPermission()
   },
   beforeUnmount() {
     if (this.signalRCallback) {
@@ -199,27 +230,128 @@ export default {
 
         if (isMatch || isFriendMatch) {
             if (isFriendMatch && msgConvId) this.user.conversationId = msgConvId
-            // Deduplication inside pushNewMessage will prevent double-render
             this.pushNewMessage(m, senderId)
+            this.scrollToBottom()
+        } else {
+            // Hiển thị thông báo trình duyệt nếu cuộc hội thoại không đang mở hoặc bị thu nhỏ
+            this.showBrowserNotification(m)
+        }
+    },
+    async requestNotificationPermission() {
+        if ('Notification' in window && Notification.permission === 'default') {
+            await Notification.requestPermission()
+        }
+    },
+    showBrowserNotification(m) {
+        if (Notification.permission === 'granted' && document.hidden) {
+            const senderName = m.senderName || m.SenderName || 'Tin nhắn mới'
+            const content = m.messageType === 1 ? '[Hình ảnh]' : (m.messageType === 2 ? '[Tin nhắn thoại]' : m.content)
+            
+            const notification = new Notification(senderName, {
+                body: content,
+                icon: this.getAvatar(m.senderAvatar)
+            })
+            notification.onclick = () => {
+                window.focus()
+                this.$emit('minimize') // Mở rộng chat nếu đang bị thu nhỏ
+            }
+        }
+    },
+    async startRecording() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+            this.mediaRecorder = new MediaRecorder(stream)
+            this.audioChunks = []
+            
+            this.mediaRecorder.ondataavailable = (e) => {
+                this.audioChunks.push(e.data)
+            }
+            
+            this.mediaRecorder.onstop = async () => {
+                const audioBlob = new Blob(this.audioChunks, { type: 'audio/wav' })
+                await this.sendVoiceMessage(audioBlob)
+                stream.getTracks().forEach(track => track.stop())
+            }
+            
+            this.mediaRecorder.start()
+            this.isRecording = true
+        } catch (err) {
+            console.error('Không khởi động được ghi âm:', err)
+        }
+    },
+    stopRecording() {
+        if (this.mediaRecorder && this.isRecording) {
+            this.mediaRecorder.stop()
+            this.isRecording = false
+        }
+    },
+    async sendVoiceMessage(blob) {
+        const file = new File([blob], "voice-message.wav", { type: 'audio/wav' })
+        // Tái sử dụng uploadImage cho âm thanh (Giả định server hỗ trợ hoặc dùng endpoint chung)
+        const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+        
+        const tempId = 'temp-voice-' + Date.now()
+        this.messages.push({
+            id: tempId,
+            content: URL.createObjectURL(blob),
+            messageType: 2,
+            isSent: true,
+            uploading: true,
+            timestamp: new Date().toISOString()
+        })
+        
+        try {
+            const resUpload = await uploadImage(file, activeConvId || 0)
+            const audioUrl = resUpload.imageUrl || resUpload.data?.imageUrl || resUpload
+            
+            const payload = {
+                conversationId: activeConvId || null,
+                receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
+                content: audioUrl,
+                type: 2,
+                messageType: 2
+            }
+            const res = await sendMessage(payload)
+            if (res.success) {
+                const msg = this.messages.find(m => m.id === tempId)
+                if (msg) {
+                    msg.id = res.data.messageId || res.data.id
+                    msg.uploading = false
+                }
+            }
+        } catch (err) {
+            console.error('Lỗi gửi tin nhắn thoại:', err)
+            this.messages = this.messages.filter(m => m.id !== tempId)
         }
     },
     pushNewMessage(m, senderId) {
         const msgId = m.messageId || m.MessageId || m.id || m.Id || m.MsgId || Date.now()
         
-        // Prevent duplication
-        if (this.messages.some(existing => String(existing.id) === String(msgId))) return
-
-        // RELIABLE isMine check: Always compare senderId with the current logged-in user ID
+        // Prevent duplication & Handle Optimistic UI Replacement
         const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
         const isMine = currentIdStr && senderId && String(senderId) === currentIdStr
 
+        // Nếu là tin nhắn của chính mình, hãy tìm xem có tin nhắn tạm (sending) nào không để thay thế
+        if (isMine) {
+            const tempMsg = this.messages.find(msg => msg.status === 'sending' && msg.id.toString().startsWith('temp-'));
+            if (tempMsg) {
+                tempMsg.id = msgId;
+                tempMsg.status = 'sent';
+                tempMsg.content = m.content || m.Content;
+                return;
+            }
+        }
+
+        if (this.messages.some(existing => String(existing.id) === String(msgId))) return
+
         const serverType = m.messageType || m.MessageType
         const isImage = serverType === 1 || serverType === 'Image'
+        const isVoice = serverType === 2 || serverType === 'Voice'
 
         const newMessage = {
             id: msgId,
             content: m.content || m.Content || m.message || m.Message || m.text || m.Text || '',
-            messageType: isImage ? 1 : 0,
+            messageType: isImage ? 1 : (isVoice ? 2 : 0),
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
@@ -264,11 +396,12 @@ export default {
           
           const serverType = m.messageType || m.MessageType
           const isImage = serverType === 1 || serverType === 'Image'
+          const isVoice = serverType === 2 || serverType === 'Voice'
 
           return {
             id: m.messageId || m.MessageId || m.id || m.Id,
             content: m.content || m.Content || m.message || m.Message,
-            messageType: isImage ? 1 : 0,
+            messageType: isImage ? 1 : (isVoice ? 2 : 0),
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
@@ -360,7 +493,7 @@ export default {
             content: localUrl, 
             messageType: 1,
             isSent: true,
-            uploading: true,
+            status: 'sending',
             timestamp: new Date().toISOString(),
             senderName: 'Bạn'
         })
@@ -390,12 +523,13 @@ export default {
                 if (msg) {
                     msg.id = serverMsgId
                     msg.content = imageUrl
-                    msg.uploading = false
+                    msg.status = 'sent'
                 }
             }
         } catch (err) {
             console.error('Failed to send image:', err)
-            this.messages = this.messages.filter(m => m.id !== tempId)
+            const msg = this.messages.find(m => m.id === tempId)
+            if (msg) msg.status = 'failed'
             alert('Gửi ảnh thất bại.')
         } finally {
             this.sending = false
@@ -457,6 +591,9 @@ export default {
     getAvatar(avatarPath) {
         if (!avatarPath) return this.user.img || 'https://via.placeholder.com/35'
         if (avatarPath.startsWith('http') || avatarPath.startsWith('/assets') || avatarPath.startsWith('assets')) return avatarPath
+        if (avatarPath.startsWith('Uploads/')) {
+            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`
+        }
         return `${import.meta.env.VITE_IMG_URL}/${avatarPath}`
     },
     scrollToBottom() {
@@ -570,6 +707,36 @@ export default {
   border-bottom-right-radius: 4px;
 }
 
+/* Remove background and padding for Image messages */
+.chat-message-sent.bubble-content:has(img),
+.chat-message-received.bubble-content:has(img) {
+    background: transparent !important;
+    border: none;
+    padding: 0 !important;
+    box-shadow: none;
+}
+
+.chat-image {
+    max-width: 220px;
+    border-radius: 12px;
+    display: block;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.message-status {
+    opacity: 0.8;
+    font-weight: 500;
+}
+
+.image-wrapper {
+    transition: opacity 0.3s;
+}
+
+.image-wrapper:has(.image-upload-loader) {
+    opacity: 0.7;
+    filter: grayscale(0.2);
+}
+
 .chat-footer {
     background: #fff;
     min-height: 60px;
@@ -645,5 +812,47 @@ export default {
 @keyframes typing {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-4px); }
+}
+
+/* Voice Message / Recording Styles */
+.voice-msg-player {
+    max-width: 100%;
+    height: 35px;
+    filter: brightness(0.95);
+}
+
+.mic-btn {
+    transition: all 0.2s;
+}
+
+.mic-btn.recording-active {
+    color: #dc3545 !important;
+    transform: scale(1.3);
+}
+
+.recording-indicator {
+    top: -25px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid #f8d7da;
+}
+
+.recording-indicator .dot {
+    width: 8px;
+    height: 8px;
+    background: #dc3545;
+    border-radius: 50%;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0; }
+    100% { opacity: 1; }
 }
 </style>

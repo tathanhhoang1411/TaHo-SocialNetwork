@@ -30,7 +30,8 @@ class SignalRService {
 
         const handleIncoming = (eventName, ...args) => {
             console.log(`[SignalR] Event Fired: ${eventName}:`, args)
-            const message = args.length === 1 ? args[0] : { _rawArgs: args, ...args[0] }
+            // Nếu có nhiều đối số (vd: senderId, data), truyền cả mảng. Nếu chỉ 1, truyền đối tượng đó.
+            const message = args.length === 1 ? args[0] : args;
             this.lastMessage = message
             this._triggerEvent(eventName, message)
         }
@@ -40,7 +41,9 @@ class SignalRService {
             'MessageReceived', 'messageReceived', 'ChatUpdate', 'chatUpdate',
             'Receive', 'receive', 'Message', 'message', 'Send', 'send',
             'IncomingCall', 'ReceiveWebRTCOffer', 'ReceiveWebRTCAnswer', 'ReceiveICECandidate',
-            'CallAnswered', 'CallRejected', 'CallEnded'
+            'CallAnswered', 'CallRejected', 'CallEnded',
+            'callinitiated', 'callaccepted', 'callrejected', 'callended',
+            'CallInitiated', 'CallAccepted', 'CallRejected', 'CallEnded'
         ]
         names.forEach(name => this.connection.on(name, (...args) => handleIncoming(name, ...args)))
 

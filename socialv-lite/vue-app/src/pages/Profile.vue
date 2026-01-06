@@ -12,10 +12,11 @@
           </div>
           <div class="user-detail text-center mb-3">
             <div class="profile-img">
-              <img src="/assets/images/user/11.png" alt="profile-img" class="avatar-130 img-fluid" />
+              <img :src="user?.avatar || '/assets/images/user/11.png'" alt="profile-img" class="avatar-130 img-fluid" />
             </div>
             <div class="profile-detail">
-              <h3 class="">Bni Cyst</h3>
+              <h3 v-if="user" class="">{{ user.firstName }} {{ user.lastName }}</h3>
+              <h3 v-else class="placeholder-glow"><span class="placeholder col-6"></span></h3>
             </div>
           </div>
           <div class="profile-info p-3 d-flex align-items-center justify-content-between position-relative">
@@ -31,9 +32,9 @@
             </div>
             <div class="social-info">
               <ul class="social-data-block d-flex align-items-center justify-content-between list-inline p-0 m-0">
-                <li class="text-center ps-3"><h6>Posts</h6><p class="mb-0">690</p></li>
-                <li class="text-center ps-3"><h6>Followers</h6><p class="mb-0">206</p></li>
-                <li class="text-center ps-3"><h6>Following</h6><p class="mb-0">100</p></li>
+                <li class="text-center ps-3"><h6>Posts</h6><p class="mb-0">0</p></li>
+                <li class="text-center ps-3"><h6>Followers</h6><p class="mb-0">0</p></li>
+                <li class="text-center ps-3"><h6>Friend Count</h6><p class="mb-0">{{ user?.friendCount || 0 }}</p></li>
               </ul>
             </div>
           </div>
@@ -189,6 +190,7 @@ import FriendsWidget from '../components/FriendsWidget.vue'
 import ProfileAbout from '../components/ProfileAbout.vue'
 import ProfileFriends from '../components/ProfileFriends.vue'
 import ProfilePhotos from '../components/ProfilePhotos.vue'
+import { getUserProfile } from '../api/auth'
 
 export default {
   name: 'Profile',
@@ -199,6 +201,41 @@ export default {
     ProfileAbout,
     ProfileFriends,
     ProfilePhotos
+  },
+  data() {
+    return {
+      user: null,
+      loading: false
+    }
+  },
+  mounted() {
+    this.fetchMyProfile()
+  },
+  methods: {
+    async fetchMyProfile() {
+      const token = localStorage.getItem('token')
+      if (!token) return
+
+      try {
+        const base64Url = token.split('.')[1]
+        const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+        const currentId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
+        
+        if (currentId) {
+          this.loading = true
+          const res = await getUserProfile(currentId)
+          // Profile data handling (unwrapped or wrapped)
+          const data = res.data || res
+          if (data && (data.userId || data.id)) {
+            this.user = data
+          }
+        }
+      } catch (err) {
+        console.error('Profile: Failed to fetch profile:', err)
+      } finally {
+        this.loading = false
+      }
+    }
   }
 }
 </script>

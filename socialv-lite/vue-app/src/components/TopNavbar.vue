@@ -208,7 +208,7 @@
 
 <script>
 import { store } from '../store'
-import { getFriendList, setFriendStatus } from '../api/friend'
+import { getFriendList, setFriendStatus, getIncomingFriendList } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 
 export default {
@@ -308,7 +308,7 @@ export default {
           if (token) {
             const base64Url = token.split('.')[1]
             const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
             this.uniqueName = decoded.unique_name || decoded.name || decoded.Username
           }
         }
@@ -320,11 +320,11 @@ export default {
             }
         }
 
-        const res = await getFriendList(0, 100, 1) // status=1: pending
-        const allPending = Array.isArray(res) ? res : (res?.data || [])
+        const res = await getIncomingFriendList(0, 100)
+        const allReceived = Array.isArray(res) ? res : (res?.data || [])
         
-        // Filter: Only keep if I am the receiver
-        this.realFriendRequests = allPending.filter(req => String(req.receiverId) === String(this.currentUserId))
+        // They are already for me, but let's be double sure or just assign
+        this.realFriendRequests = allReceived
       } catch (err) {
         console.error('TopNavbar: Failed to fetch data:', err)
       }
@@ -332,15 +332,16 @@ export default {
     async handleFriendAction(req, status) {
         try {
             // status 2 = accept/confirm, 0 = delete/reject
-            const senderId = req.senderId
+            const senderId = req.senderId || req.SenderId
             await setFriendStatus(senderId, status)
             
             // Success: Remove from local list
-            this.realFriendRequests = this.realFriendRequests.filter(r => r.senderId !== senderId)
+            this.realFriendRequests = this.realFriendRequests.filter(r => (r.senderId || r.SenderId) !== senderId)
             
-            // Optional: alert user or handle more logic
+            alert(status === 2 ? 'Friend request confirmed!' : 'Friend request deleted.')
         } catch (err) {
             console.error('TopNavbar: Failed to set friend status:', err)
+            alert('Failed to update status. Please try again.')
         }
     }
   },
@@ -436,7 +437,7 @@ export default {
         position: absolute;
         top: 100%;
         left: 0;
-        background: #white;
+        background: white;
         z-index: 1000;
     }
 }

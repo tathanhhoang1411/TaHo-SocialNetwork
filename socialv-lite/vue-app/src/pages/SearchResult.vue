@@ -136,7 +136,7 @@
 
 <script>
 import { getUserProfile } from '../api/auth'
-import { getFriendList, sendFriendRequest, confirmFriendRequest, deleteFriend } from '../api/friend'
+import { getFriendList, setFriendStatus, sendFriendRequest, getIncomingFriendList } from '../api/friend'
 
 export default {
   name: 'SearchResult',
@@ -168,7 +168,7 @@ export default {
           try {
               const base64Url = token.split('.')[1]
               const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-              const currentId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+              const currentId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
               if (String(currentId) === String(id)) {
                   this.$router.push('/profile')
                   return
@@ -186,45 +186,57 @@ export default {
       this.friendStatus = 'none'
       
       try {
-        // Parallelize all 3 requests: Profile, Friends (Status 2), and Pending (Status 1)
-        const [profileRes, friendsRes, pendingRes] = await Promise.all([
+        // Use allSettled so one failing API doesn't crash the whole page
+        const [profileSettled, friendsSettled, sentSettled, receivedSettled] = await Promise.allSettled([
           getUserProfile(id),
           getFriendList(0, 100, 2),
-          getFriendList(0, 100, 1)
+          getFriendList(0, 100, 1),
+          getIncomingFriendList(0, 100)
         ])
         
-        // 1. Handle Profile Data
-        if (profileRes && profileRes.success && profileRes.data) {
-          this.user = profileRes.data
+        // 1. Handle Profile Data (Critical)
+        if (profileSettled.status === 'fulfilled') {
+          const profileRes = profileSettled.value
+          const profileData = profileRes.data || profileRes
+          if (profileData && (profileData.userId || profileData.id || profileData.UserID || profileData.Id)) {
+            this.user = profileData
+          } else {
+            this.error = 'User not found in data'
+            return
+          }
         } else {
+          console.error('Profile fetch failed:', profileSettled.reason)
           this.error = 'User not found'
-          this.loading = false
-          this.statusLoading = false
           return
         }
 
-        // 2. Handle Friend Status Logic (Optimized Parallel Processing)
-        const friends = Array.isArray(friendsRes) ? friendsRes : (friendsRes?.data || [])
-        const pending = Array.isArray(pendingRes) ? pendingRes : (pendingRes?.data || [])
+        // 2. Handle Friend Status (Non-critical, fallback to 'none' if failed)
+        const friendsRes = friendsSettled.status === 'fulfilled' ? friendsSettled.value : []
+        const sentRes = sentSettled.status === 'fulfilled' ? sentSettled.value : []
+        const receivedRes = receivedSettled.status === 'fulfilled' ? receivedSettled.value : []
 
-        // 1. Check Friends (Status 2)
-        if (friends.some(f => String(f.senderId) === String(id) || String(f.receiverId) === String(id))) {
+        const friends = Array.isArray(friendsRes) ? friendsRes : (friendsRes?.data || [])
+        const sentRequests = Array.isArray(sentRes) ? sentRes : (sentRes?.data || [])
+        const receivedRequests = Array.isArray(receivedRes) ? receivedRes : (receivedRes?.data || [])
+
+        // Logic check
+        if (friends.some(f => {
+            const sid = f.senderId || f.SenderId
+            const rid = f.receiverId || f.ReceiverId
+            return String(sid) === String(id) || String(rid) === String(id)
+        })) {
             this.friendStatus = 'friends'
         } else {
-            // 2. Check Pending (Status 1)
-            const request = pending.find(f => 
-                String(f.senderId) === String(id) || 
-                String(f.receiverId) === String(id)
-            )
-            
-            if (request) {
-                if (String(request.senderId) === String(this.currentUserId)) {
-                    this.friendStatus = 'sent'
-                } else {
-                    this.friendStatus = 'received'
-                }
+            const isSent = sentRequests.some(f => (f.receiverId || f.ReceiverId || f.userId) == id)
+            if (isSent) {
+                this.friendStatus = 'sent'
             } else {
-                this.friendStatus = 'none'
+                const isReceived = receivedRequests.some(f => (f.senderId || f.SenderId || f.userId) == id)
+                if (isReceived) {
+                    this.friendStatus = 'received'
+                } else {
+                    this.friendStatus = 'none'
+                }
             }
         }
       } catch (err) {
@@ -239,19 +251,28 @@ export default {
         if (!this.user) return
         this.statusLoading = true
         try {
-            const id = this.user.userId || this.user.id || this.$route.params.id
+            // Robustly identify Target ID
+            const id = this.user.userId || this.user.id || this.user.UserID || this.user.Id || this.$route.params.id
             if (action === 'add') {
                 await sendFriendRequest(id)
                 this.friendStatus = 'sent'
+                alert('Sent friend request successfully!')
             } else if (action === 'cancel' || action === 'reject' || action === 'unfriend') {
-                 await deleteFriend(id)
+                 if (action === 'unfriend' && !confirm('Are you sure you want to unfriend?')) {
+                     this.statusLoading = false
+                     return
+                 }
+                 await setFriendStatus(id, 0)
                  this.friendStatus = 'none'
+                 alert(action === 'unfriend' ? 'Unfriended successfully.' : 'Request cancelled/rejected.')
             } else if (action === 'accept') {
-                await confirmFriendRequest(id)
+                await setFriendStatus(id, 2)
                 this.friendStatus = 'friends'
+                alert('Accepted friend request!')
             }
         } catch (err) {
             console.error('Friend action error:', err)
+            alert('Failed to perform action. Please try again.')
         } finally {
             this.statusLoading = false
         }

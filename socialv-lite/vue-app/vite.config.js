@@ -13,18 +13,21 @@ export default defineConfig({
       '/api': {
         target: 'https://hoangapi.tryasp.net',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        followRedirects: true
       },
       '/Uploads': {
         target: 'https://hoangapi.tryasp.net',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        followRedirects: true
       },
       '/chatHub': {
         target: 'https://hoangapi.tryasp.net',
         ws: true,
         changeOrigin: true,
-        secure: false
+        secure: false,
+        followRedirects: true
       }
     }
   }

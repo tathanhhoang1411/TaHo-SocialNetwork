@@ -17,11 +17,11 @@
               <i class="ri-check-line me-1 text-white"></i> Friend
             </span>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-              <a class="dropdown-item" href="#">Get Notification</a>
-              <a class="dropdown-item" href="#">Close Friend</a>
-              <a class="dropdown-item" href="#">Unfollow</a>
-              <a class="dropdown-item" href="#">Unfriend</a>
-              <a class="dropdown-item" href="#">Block</a>
+              <a class="dropdown-item" href="javascript:void(0)">Get Notification</a>
+              <a class="dropdown-item" href="javascript:void(0)">Close Friend</a>
+              <a class="dropdown-item" href="javascript:void(0)">Unfollow</a>
+              <a class="dropdown-item text-danger" href="javascript:void(0)" @click="$emit('action', 'unfriend', friend)">Unfriend</a>
+              <a class="dropdown-item" href="javascript:void(0)">Block</a>
             </div>
           </div>
         </div>
@@ -38,6 +38,7 @@ export default {
       type: Object,
       required: true
     }
-  }
+  },
+  emits: ['action']
 }
 </script>

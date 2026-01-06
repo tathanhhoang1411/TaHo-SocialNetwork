@@ -201,7 +201,7 @@ export default {
 
             return {
               id: c.id,
-              img: img,
+              img: this.getAvatar(img),
               name: name,
               role: 'Conversation',
               statusClass: 'status-online',
@@ -243,7 +243,7 @@ export default {
                 const u = profileRes.data
                 return {
                   id: userId,
-                  img: u.avatar || u.Avatar || '/assets/images/user/01.jpg',
+                  img: this.getAvatar(u.avatar || u.Avatar),
                   name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${userId}`,
                   role: 'Friend',
                   statusClass: 'status-online'
@@ -256,6 +256,15 @@ export default {
           this.users = profiles.filter(p => p !== null)
         }
       } catch (err) { console.error('Failed to fetch friend list:', err) }
+    },
+    getAvatar(avatarPath) {
+        if (!avatarPath) return '/assets/images/user/1.jpg';
+        if (avatarPath.startsWith('http') || avatarPath.startsWith('assets') || avatarPath.startsWith('/assets')) return avatarPath;
+        if (avatarPath.startsWith('Uploads/')) {
+            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`;
+        }
+        const baseUrl = import.meta.env.VITE_IMG_URL || '';
+        return `${baseUrl}/${avatarPath}`;
     },
     handleOpenChat(item) {
         if (item.role === 'Conversation') {

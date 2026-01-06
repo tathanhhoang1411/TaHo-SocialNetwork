@@ -10,14 +10,15 @@
 
     <!-- Friend Chat Popups -->
     <ChatPopup 
-      v-for="chat in activeChats" 
-      :key="chat.popupKey"
-      :user="chat"
-      :offset="chatBaseOffset + (activeChats.indexOf(chat) * 330)"
-      :minimized="chat.minimized"
-      @close="handleCloseChat(chat.popupKey)"
-      @minimize="handleMinimizeChat(chat.popupKey)"
+      v-for="(user, index) in activeChats" 
+      :key="user.popupKey"
+      :user="user"
+      :offset="chatBaseOffset + (index * 320)"
+      :minimized="user.minimized"
+      @close="handleCloseChat(user.popupKey)"
+      @minimize="handleMinimizeChat(user.popupKey)"
       @video-call="handleVideoCall"
+      @voice-call="handleVoiceCall"
     />
     <VideoCall ref="videoCallRef" />
   </div>
@@ -114,7 +115,19 @@ export default {
 
     const handleVideoCall = (user) => {
       if (videoCallRef.value) {
-        videoCallRef.value.startCall(user)
+        const targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
+        // Smart Tag: Thêm hậu tố ẩn vào tên để báo hiệu loại cuộc gọi cho người nhận
+        const callerName = (user.name || 'Người dùng') + ' @@VIDEO@@'
+        videoCallRef.value.startCall({ ...user, id: targetId, name: callerName }, 'video')
+      }
+    }
+
+    const handleVoiceCall = (user) => {
+      if (videoCallRef.value) {
+        const targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
+        // Smart Tag: Thêm hậu tố ẩn vào tên để báo hiệu loại cuộc gọi cho người nhận
+        const callerName = (user.name || 'Người dùng') + ' @@VOICE@@'
+        videoCallRef.value.startCall({ ...user, id: targetId, name: callerName }, 'voice')
       }
     }
 
@@ -129,7 +142,8 @@ export default {
       handleOpenChat, 
       handleCloseChat, 
       handleMinimizeChat,
-      handleVideoCall
+      handleVideoCall,
+      handleVoiceCall
     }
   }
 }
