@@ -49,14 +49,17 @@
                         </small>
                         <div :class="[
                           'p-2 font-size-13 shadow-sm bubble-content', 
-                          m.isSent ? 'chat-message-sent' : 'chat-message-received'
-                        ]" :style="m.uploading ? 'opacity: 0.6;' : ''">
+                          m.isSent ? 'chat-message-sent' : 'chat-message-received',
+                          (!m.isSent && !m.isRead) ? 'message-unread-indicator' : ''
+                        ]" 
+                        :data-message-id="m.id"
+                        :style="m.uploading ? 'opacity: 0.6;' : ''">
                           <template v-if="m.messageType === 1">
                             <div class="image-wrapper position-relative">
                                <div v-if="m.status === 'sending'" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
                                    <div class="spinner-border spinner-border-sm text-light" role="status"></div>
                                </div>
-                               <SecureImage :path="m.content" class="chat-image" />
+                               <SecureImage :path="m.content" class="chat-image" @click="openImageViewer" />
                             </div>
                             <div :class="['message-status font-size-10 mt-1', m.isSent ? 'text-end' : 'text-start']">
                                 <span v-if="m.status === 'sending'" class="text-white-50">Sending...</span>
@@ -70,10 +73,8 @@
                                 <span>{{ m.content.replace('[CALL_SUCCESS]', '').replace('[CALL_MISSED]', '').replace('[CALL_FAILED]', '').trim() }}</span>
                              </div>
                           </template>
-                          <template v-else-if="m.messageType === 2">
-                             <audio controls class="voice-msg-player">
-                                <source :src="getAvatar(m.content)" type="audio/wav">
-                             </audio>
+                          <template v-else-if="isVoiceMessage(m.messageType)">
+                             <SecureAudio :path="m.content" />
                           </template>
                           <template v-else>
                             {{ m.content }}
@@ -97,9 +98,23 @@
                 </div>
             </div>
         </div>
-        <div class="chat-footer p-2 border-top d-flex align-items-center bg-white">
-            <div class="chat-footer-icons d-flex align-items-center position-relative">
-              <div v-if="isRecording" class="recording-indicator position-absolute">
+        <div class="chat-footer p-2 border-top d-flex align-items-center bg-white position-relative">
+             <!-- File Preview Area -->
+            <div v-if="selectedFile" class="file-preview-container d-flex align-items-center bg-light rounded px-2 py-1 mb-2 position-absolute shadow-sm" style="bottom: 100%; left: 10px; right: 10px; z-index: 10;">
+                 <template v-if="selectedFileType === 1">
+                     <img :src="previewImageUrl" class="rounded me-2" style="width: 40px; height: 40px; object-fit: cover; border: 1px solid #ddd;">
+                 </template>
+                 <template v-else>
+                     <i class="ri-mic-fill text-danger me-2 font-size-18"></i>
+                 </template>
+                 
+                 <!-- Removed filename display as requested -->
+                 <div class="flex-grow-1"></div>
+                 <i class="ri-close-circle-fill ms-2 text-secondary cursor-pointer font-size-18 hover-danger" @click="clearSelectedFile"></i>
+            </div>
+
+            <div class="chat-footer-icons d-flex align-items-center position-relative me-2">
+              <div v-if="isRecording" class="recording-indicator position-absolute" style="bottom: 100%; left: 0;">
                  <div class="dot"></div>
                  <span class="ms-1 font-size-10 text-danger fw-bold">REC</span>
               </div>
@@ -109,37 +124,53 @@
                  @mouseup="stopRecording"
                  @mouseleave="stopRecording"
                  title="Nhấn giữ để ghi âm"></i>
-              <i class="ri-image-line me-2 font-size-18 text-primary cursor-pointer" @click="$refs.fileInput.click()"></i>
+              <i class="ri-image-line font-size-18 text-primary cursor-pointer" @click="$refs.fileInput.click()"></i>
              <input type="file" ref="fileInput" class="d-none" accept="image/*" @change="handleImageSelection">
            </div>
+           
            <input ref="messageInput" v-model="message" type="text" 
                   class="form-control form-control-sm me-2 rounded-pill chat-input" 
                   :placeholder="user.id === 'ai-chat' ? 'Hỏi AI gì đó...' : 'Aa'" 
                   @keyup.enter="handleSendMessage" :disabled="sending || isThinking">
             
-            <template v-if="isThinking">
-                <i class="ri-stop-circle-fill font-size-24 text-danger cursor-pointer" @click="stopAI"></i>
-            </template>
-            <template v-else>
-                <i v-if="user.id !== 'ai-chat'" class="ri-thumb-up-fill font-size-20 text-primary cursor-pointer me-2" @click="handleLike"></i>
-                <i class="ri-send-plane-2-fill font-size-20 text-primary cursor-pointer" @click="handleSendMessage"></i>
-            </template>
+            <div class="chat-actions d-flex align-items-center">
+                <template v-if="isThinking">
+                    <i class="ri-stop-circle-fill font-size-24 text-danger cursor-pointer" @click="stopAI"></i>
+                </template>
+                <template v-else>
+                    <i v-if="user.id !== 'ai-chat'" class="ri-thumb-up-fill font-size-20 text-primary cursor-pointer me-2" @click="handleLike"></i>
+                    <i class="ri-send-plane-2-fill font-size-20 text-primary cursor-pointer" @click="handleSendMessage"></i>
+                </template>
+            </div>
         </div>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div v-if="viewingImage" class="image-viewer-overlay" @click="closeImageViewer">
+    <div class="image-viewer-container" @click.stop>
+      <button class="image-viewer-close" @click="closeImageViewer">
+        <i class="ri-close-line"></i>
+      </button>
+      <img :src="viewingImage" class="image-viewer-img" alt="Full size image">
     </div>
   </div>
 </template>
 
+
 <script>
 import axios from 'axios'
-import { getChatMessages, sendMessage, uploadImage } from '../api/chat'
+import { getChatMessages, sendMessage, uploadFile, updateMessageReadStatus } from '../api/chat'
 import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
 import SecureImage from './SecureImage.vue'
+import SecureAudio from './SecureAudio.vue'
 
 export default {
   name: 'ChatPopup',
   components: {
-    SecureImage
+    SecureImage,
+    SecureAudio
   },
   props: {
     user: Object,
@@ -163,7 +194,11 @@ export default {
       currentUserId: null,
       isRecording: false,
       mediaRecorder: null,
-      audioChunks: []
+      audioChunks: [],
+      selectedFile: null,
+      selectedFileType: 3, // Default to voice if recording, set to 1 if image chosen
+      viewingImage: null, // For image viewer modal
+      observer: null
     }
   },
   mounted() {
@@ -171,6 +206,10 @@ export default {
     this.fetchMessages()
     this.setupSignalR()
     this.requestNotificationPermission()
+    this.initObserver()
+  },
+  updated() {
+    this.observeMessages()
   },
   beforeUnmount() {
     if (this.signalRCallback) {
@@ -180,6 +219,7 @@ export default {
     if (convId) {
         signalRService.leaveConversation(convId)
     }
+    if (this.observer) this.observer.disconnect()
   },
   watch: {
     'user.id': function() {
@@ -188,13 +228,27 @@ export default {
     'user.conversationId': function(newId) {
        if (newId) signalRService.joinConversation(newId)
     },
-    messages() {
-      this.scrollToBottom()
+    messages: {
+      handler() {
+        this.scrollToBottom()
+        this.$nextTick(() => {
+            this.observeMessages()
+        })
+      },
+      deep: true
     },
     minimized(val) {
         if (!val) {
             this.focusInput()
         }
+    }
+  },
+  computed: {
+    previewImageUrl() {
+        if (this.selectedFile && this.selectedFileType === 1) {
+            return URL.createObjectURL(this.selectedFile)
+        }
+        return null
     }
   },
   methods: {
@@ -267,9 +321,12 @@ export default {
                 this.audioChunks.push(e.data)
             }
             
-            this.mediaRecorder.onstop = async () => {
-                const audioBlob = new Blob(this.audioChunks, { type: 'audio/wav' })
-                await this.sendVoiceMessage(audioBlob)
+            this.mediaRecorder.onstop = () => {
+                const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' })
+                // Create a File object for preview and upload
+                const fileName = `voice_message_${Date.now()}.webm`
+                this.selectedFile = new File([audioBlob], fileName, { type: 'audio/webm' })
+                this.selectedFileType = 3 // Voice type
                 stream.getTracks().forEach(track => track.stop())
             }
             
@@ -286,8 +343,7 @@ export default {
         }
     },
     async sendVoiceMessage(blob) {
-        const file = new File([blob], "voice-message.wav", { type: 'audio/wav' })
-        // Tái sử dụng uploadImage cho âm thanh (Giả định server hỗ trợ hoặc dùng endpoint chung)
+        const file = new File([blob], "voice-message.webm", { type: 'audio/webm' })
         const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
         
         const tempId = 'temp-voice-' + Date.now()
@@ -297,31 +353,60 @@ export default {
             messageType: 2,
             isSent: true,
             uploading: true,
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            senderName: 'Bạn'
         })
         
         try {
-            const resUpload = await uploadImage(file, activeConvId || 0)
-            const audioUrl = resUpload.imageUrl || resUpload.data?.imageUrl || resUpload
-            
-            const payload = {
-                conversationId: activeConvId || null,
-                receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
-                content: audioUrl,
-                type: 2,
-                messageType: 2
+            // Bước 1: Upload voice
+            const resUpload = await uploadVoice(file, activeConvId || 0)
+            console.log('[ChatPopup] Server upload-voice response:', resUpload)
+
+            // Lấy đường dẫn: Ưu tiên chuỗi nếu server trả về trực tiếp, sau đó mới tìm trong object
+            let audioPath = null
+            if (typeof resUpload === 'string' && resUpload.length > 0) {
+                audioPath = resUpload
+            } else if (resUpload && typeof resUpload === 'object') {
+                // Kiểm tra mọi trường hợp có thể xảy ra từ Backend (bao gồm voiceUrl mới phát hiện)
+                audioPath = resUpload.voiceUrl || resUpload.data?.voiceUrl || 
+                            resUpload.path || resUpload.data?.path || 
+                            resUpload.imageUrl || resUpload.data?.imageUrl || 
+                            resUpload.content
             }
+            
+            if (!audioPath) {
+                console.error('[ChatPopup] Failed to extract audio path from:', resUpload)
+                throw new Error('Không lấy được đường dẫn file âm thanh từ Server')
+            }
+
+            // Bước 2: Send message khớp với Postman
+            const payload = {
+                content: audioPath,
+                type: 3 // Loại 3 cho tin nhắn thoại
+            }
+
+            // Gắn ID (Ép kiểu về Number để tránh lỗi định dạng JSON)
+            if (activeConvId) {
+                payload.conversationId = Number(activeConvId)
+            } else if (this.user.role === 'Friend') {
+                payload.receiverId = Number(this.user.id)
+            }
+            
             const res = await sendMessage(payload)
-            if (res.success) {
+            if (res.success || res.data) {
+                const data = res.data || res
+                const serverMsgId = data.messageId || data.id
                 const msg = this.messages.find(m => m.id === tempId)
                 if (msg) {
-                    msg.id = res.data.messageId || res.data.id
+                    msg.id = serverMsgId
+                    msg.content = audioPath
                     msg.uploading = false
                 }
             }
         } catch (err) {
             console.error('Lỗi gửi tin nhắn thoại:', err)
             this.messages = this.messages.filter(m => m.id !== tempId)
+            alert('Gửi tin nhắn thoại thất bại: ' + (err.response?.data?.title || err.message))
         }
     },
     pushNewMessage(m, senderId) {
@@ -346,17 +431,18 @@ export default {
 
         const serverType = m.messageType || m.MessageType
         const isImage = serverType === 1 || serverType === 'Image'
-        const isVoice = serverType === 2 || serverType === 'Voice'
+        const isVoice = serverType === 2 || serverType === 3 || serverType === 'Voice'
 
         const newMessage = {
             id: msgId,
-            content: m.content || m.Content || m.message || m.Message || m.text || m.Text || '',
+            content: m.mediaUrl || m.MediaUrl || m.content || m.Content || m.message || m.Message || '',
             messageType: isImage ? 1 : (isVoice ? 2 : 0),
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
             isSent: !!isMine,
-            timestamp: m.createdAt || m.CreatedAt || m.timestamp || m.Timestamp || m.createdDate || m.CreatedDate || new Date().toISOString()
+            isRead: m.isRead || m.IsRead || false,
+            timestamp: m.createdAt || m.CreatedAt || m.timestamp || m.Timestamp || new Date().toISOString()
         }
         this.messages = [...this.messages, newMessage]
     },
@@ -396,33 +482,117 @@ export default {
           
           const serverType = m.messageType || m.MessageType
           const isImage = serverType === 1 || serverType === 'Image'
-          const isVoice = serverType === 2 || serverType === 'Voice'
+          const isVoice = serverType === 2 || serverType === '3' || serverType === 3 || serverType === 'Voice'
 
           return {
             id: m.messageId || m.MessageId || m.id || m.Id,
-            content: m.content || m.Content || m.message || m.Message,
+            content: m.mediaUrl || m.MediaUrl || m.content || m.Content || m.message || m.Message,
             messageType: isImage ? 1 : (isVoice ? 2 : 0),
             senderId: senderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
             isSent: !!isMine,
+            isRead: m.isRead || m.IsRead || false,
             timestamp: m.createdAt || m.CreatedAt || m.timestamp || m.Timestamp || m.createdDate || m.CreatedDate
           }
         })
       } catch (err) { console.error('Fetch Error:', err) } finally { this.loading = false }
     },
     async handleSendMessage() {
-      if (!this.message.trim() || this.sending || this.isThinking) return
+      if ((!this.message.trim() && !this.selectedFile) || this.sending || this.isThinking) return
       
       const content = this.message
-      this.message = ''
+      const fileToSend = this.selectedFile
+      const typeToSend = this.selectedFileType || 0 // 0 for text, 3 for voice, 1 for image
       
-      // Thêm tin nhắn của người dùng vào danh sách một cách đồng bộ (optimistic)
+      this.message = ''
+      this.selectedFile = null
+      this.selectedFileType = 0
+
+      // Case 1: Send File (Voice or Image)
+      if (fileToSend) {
+        const isVoice = typeToSend === 3
+        const tempId = 'temp-file-' + Date.now()
+        
+        // Optimistic UI
+        this.messages.push({
+            id: tempId,
+            content: URL.createObjectURL(fileToSend),
+            messageType: isVoice ? 2 : 1, // Frontend mapping: 1=Image, 2=Voice (Player)
+            isSent: true,
+            status: 'sending',
+            uploading: true,
+            timestamp: new Date().toISOString(),
+            senderName: 'Bạn'
+        })
+        this.scrollToBottom()
+
+        const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+
+        try {
+            // Step 1: Upload File
+            console.log('Uploading file...', fileToSend.name)
+            const uploadRes = await uploadFile(fileToSend, activeConvId, typeToSend)
+            console.log('Upload Result:', uploadRes)
+
+            // Extract Path (Support multiple response formats)
+            let filePath = null
+            if (typeof uploadRes === 'string' && uploadRes.length > 0) {
+                filePath = uploadRes
+            } else if (uploadRes && typeof uploadRes === 'object') {
+                filePath = uploadRes.path || uploadRes.url || uploadRes.voiceUrl || uploadRes.imageUrl || uploadRes.content || (uploadRes.data && (uploadRes.data.path || uploadRes.data.url))
+            }
+
+            if (!filePath) throw new Error('Không lấy được đường dẫn file từ Server')
+
+            // Step 2: Send Message with File Path
+            const payload = {
+                conversationId: activeConvId ? Number(activeConvId) : 0,
+                content: filePath,
+                type: typeToSend
+            }
+            
+            // Handle sending to a friend (new conversation)
+            if (!activeConvId && this.user.role === 'Friend') {
+                payload.receiverId = Number(this.user.id)
+            }
+
+            const sendRes = await sendMessage(payload)
+            console.log('Send Message Result:', sendRes)
+
+            // Step 3: Update Optimistic Message
+            const msg = this.messages.find(m => m.id === tempId)
+            if (msg) {
+                msg.uploading = false
+                msg.status = 'sent'
+                // Update with server ID if available
+                const data = sendRes.data || sendRes
+                if (data && (data.id || data.messageId)) {
+                    msg.id = data.id || data.messageId
+                }
+                // Ensure content path is synced (optional, but good for consistency)
+                if (data && data.content) {
+                   // Only update if it's not a blob URL or if we want to valid link
+                   // msg.content = data.content 
+                }
+            }
+        } catch (err) {
+             console.error('File Send Process Error:', err)
+             this.messages = this.messages.filter(m => m.id !== tempId)
+             alert('Gửi file thất bại: ' + (err.message || 'Lỗi không xác định'))
+        }
+        return
+      }
+
+      // Case 2: Send Text
+      
+      // Thêm tin nhắn text vào danh sách một cách đồng bộ (optimistic)
       const tempId = 'temp-' + Date.now()
       const userMsg = {
         id: tempId,
         content: content,
         isSent: true,
+        status: 'sending',
         timestamp: new Date().toISOString(),
         senderName: 'Bạn'
       }
@@ -433,7 +603,7 @@ export default {
           await this.handleAISend(content)
           return
       }
-
+ 
       const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
       
       const payload = {
@@ -475,67 +645,22 @@ export default {
         this.sending = false
       }
     },
+    clearSelectedFile() {
+        this.selectedFile = null
+        this.selectedFileType = 0
+        // Clear input file value if needed
+        if (this.$refs.fileInput) this.$refs.fileInput.value = ''
+    },
     async handleImageSelection(event) {
         const file = event.target.files[0]
         if (!file) return
         
-        const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
-        if (!activeConvId && this.user.role !== 'Friend') {
-            alert('Không tìm thấy cuộc trò chuyện để gửi ảnh.')
-            return
-        }
-
-        // Optimistic UI for Image (we don't have the path yet, but we can show a placeholder or local URL)
-        const tempId = 'temp-img-' + Date.now()
-        const localUrl = URL.createObjectURL(file)
-        this.messages.push({
-            id: tempId,
-            content: localUrl, 
-            messageType: 1,
-            isSent: true,
-            status: 'sending',
-            timestamp: new Date().toISOString(),
-            senderName: 'Bạn'
-        })
-        this.scrollToBottom()
-
-        try {
-            // Step 1: Upload
-            const uploadRes = await uploadImage(file, activeConvId || 0)
-            const imageUrl = uploadRes.imageUrl || uploadRes.data?.imageUrl || uploadRes
-            
-            if (!imageUrl) throw new Error('Upload failed: No image URL returned')
-
-            // Step 2: Send Message with Image URL
-            const payload = {
-                conversationId: activeConvId || null,
-                receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
-                content: imageUrl,
-                type: 1,
-                messageType: 1
-            }
-            
-            const res = await sendMessage(payload)
-            
-            if (res.success && res.data) {
-                const serverMsgId = res.data.messageId || res.data.MessageId || res.data.id
-                const msg = this.messages.find(m => m.id === tempId)
-                if (msg) {
-                    msg.id = serverMsgId
-                    msg.content = imageUrl
-                    msg.status = 'sent'
-                }
-            }
-        } catch (err) {
-            console.error('Failed to send image:', err)
-            const msg = this.messages.find(m => m.id === tempId)
-            if (msg) msg.status = 'failed'
-            alert('Gửi ảnh thất bại.')
-        } finally {
-            this.sending = false
-            URL.revokeObjectURL(localUrl)
-            event.target.value = '' // Clear input
-        }
+        // Thay vì gửi ngay, set vào state để preview
+        this.selectedFile = file
+        this.selectedFileType = 1 // MessageType 1 = Image
+        
+        // Reset input để có thể chọn lại file giống tên
+        event.target.value = ''
     },
     async handleAISend(content) {
         this.isThinking = true
@@ -588,13 +713,32 @@ export default {
         const year = date.getFullYear()
         return `${time} ${day}/${month}/${year}`
     },
+    isVoiceMessage(type) {
+        return type === 2 || type === 3 || type === 'Voice';
+    },
     getAvatar(avatarPath) {
         if (!avatarPath) return this.user.img || 'https://via.placeholder.com/35'
-        if (avatarPath.startsWith('http') || avatarPath.startsWith('/assets') || avatarPath.startsWith('assets')) return avatarPath
+        if (avatarPath.startsWith('blob:')) return avatarPath
+        
+        // Handle media files via authenticated endpoint
         if (avatarPath.startsWith('Uploads/')) {
-            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`
+            // Use the media endpoint which requires authentication
+            return `/api/Chat/media/${avatarPath}`
         }
-        return `${import.meta.env.VITE_IMG_URL}/${avatarPath}`
+        
+        // Handle legacy mediaUploads API endpoint
+        if (avatarPath.startsWith('/api/Chat/mediaUploads/')) {
+            const path = avatarPath.replace('/api/Chat/mediaUploads/', '')
+            return `/api/Chat/media/Uploads/${path}`
+        }
+
+        // Direct HTTP URLs or asset paths
+        if (avatarPath.startsWith('http') || avatarPath.startsWith('/assets') || avatarPath.startsWith('assets')) {
+            return avatarPath
+        }
+
+        // Default fallback
+        return `${import.meta.env.VITE_IMG_URL || ''}/${avatarPath}`
     },
     scrollToBottom() {
       this.$nextTick(() => {
@@ -603,6 +747,55 @@ export default {
           container.scrollTop = container.scrollHeight
         }
       })
+    },
+    openImageViewer(imageUrl) {
+      this.viewingImage = imageUrl
+    },
+    closeImageViewer() {
+      this.viewingImage = null
+    },
+    initObserver() {
+        if (this.observer) return
+        console.log('[ChatPopup] Init Observer')
+        this.observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const msgId = entry.target.dataset.messageId
+                    console.log('[ChatPopup] Message visible:', msgId)
+                    if (msgId) {
+                        this.markAsRead(msgId)
+                        this.observer.unobserve(entry.target)
+                    }
+                }
+            })
+        }, {
+            root: this.$refs.chatContent,
+            threshold: 0.1 // Trigger khi chỉ cần 10% tin nhắn xuất hiện
+        })
+    },
+    observeMessages() {
+        if (!this.observer || !this.$refs.chatContent) return
+        
+        // Find all unread messages from others
+        const unreadMsgs = this.$refs.chatContent.querySelectorAll('.message-unread-indicator')
+        // console.log(`[ChatPopup] Observing ${unreadMsgs.length} unread messages`)
+        unreadMsgs.forEach(el => {
+            this.observer.observe(el)
+        })
+    },
+    async markAsRead(msgId) {
+        const msg = this.messages.find(m => String(m.id) === String(msgId))
+        if (!msg || msg.isRead) return
+        
+        // Optimistic update
+        msg.isRead = true
+        
+        try {
+            await updateMessageReadStatus(msgId, true)
+        } catch (err) {
+            console.error('Failed to update read status', err)
+            // Revert if failed (optional, usually not needed for read status)
+        }
     }
   }
 }
@@ -854,5 +1047,80 @@ export default {
     0% { opacity: 1; }
     50% { opacity: 0; }
     100% { opacity: 1; }
+}
+
+/* Image Viewer Modal Styles */
+.image-viewer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(5px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease;
+}
+
+.image-viewer-container {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: zoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.image-viewer-img {
+    max-width: 100%;
+    max-height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    object-fit: contain;
+}
+
+.image-viewer-close {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 32px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+}
+
+.image-viewer-close:hover {
+    transform: scale(1.2);
+    color: #ff4d4d;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes zoomIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 768px) {
+    .image-viewer-close {
+        top: 20px;
+        right: 20px;
+        background: rgba(0,0,0,0.5);
+        border-radius: 50%;
+    }
 }
 </style>

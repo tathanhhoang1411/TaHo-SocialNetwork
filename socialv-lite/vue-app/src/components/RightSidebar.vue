@@ -284,34 +284,34 @@ export default {
 
 <style>
 /* Global-style override for the sidebar scrollbar (NOT scoped) */
+/* Global-style override for the sidebar scrollbar (NOT scoped) */
 #sidebar-scroll-container {
-  height: calc(100vh - 120px) !important;
-  overflow-y: scroll !important;
+  height: calc(100vh - 100px) !important; /* Adjusted height */
+  overflow-y: auto !important; /* Show scrollbar only when needed, or use scroll to force */
   overflow-x: hidden !important;
-  padding-right: 15px !important;
+  padding-bottom: 50px !important; /* Space for bottom elements */
   display: block !important;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #999 #f1f1f1; /* Firefox */
 }
 
 /* Force scrollbar visibility for Webkit */
 #sidebar-scroll-container::-webkit-scrollbar {
-  width: 10px !important;
-  background-color: #f1f1f1 !important;
-  display: block !important;
+  width: 6px !important; /* Slightly thinner for sleek look */
+  background-color: transparent !important;
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-track {
-  background: #f1f1f1 !important;
-  border-radius: 10px !important;
+  background: transparent !important;
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-thumb {
-  background: #999 !important;
-  border-radius: 10px !important;
-  border: 2px solid #f1f1f1 !important;
+  background: #bbb !important;
+  border-radius: 4px !important;
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #666 !important;
+  background: #888 !important;
 }
 
 .cursor-pointer {

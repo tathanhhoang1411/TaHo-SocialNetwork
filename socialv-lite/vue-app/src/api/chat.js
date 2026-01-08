@@ -18,14 +18,25 @@ export const sendMessage = async (data) => {
     return response.data
 }
 
-export const uploadImage = async (file, conversationId) => {
+// Generic upload function for both Image (1) and Voice (3)
+export const uploadFile = async (file, conversationId, messageType = 3) => {
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('conversationId', conversationId)
-    const response = await client.post('/Chat/upload-image', formData, {
+    formData.append('conversationId', conversationId || 0)
+    formData.append('messageType', messageType)
+
+    const response = await client.post('/Chat/upload', formData, {
         headers: {
             'Content-Type': 'multipart/form-data'
         }
     })
     return response.data
 }
+
+export const updateMessageReadStatus = async (messageId, isRead = true) => {
+    const response = await client.put(`/Chat/message/${messageId}/read-status`, {
+        isRead: isRead
+    })
+    return response.data
+}
+

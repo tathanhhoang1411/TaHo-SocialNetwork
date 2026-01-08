@@ -12,22 +12,17 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'https://hoangapi.tryasp.net',
-        changeOrigin: true,
-        secure: false,
-        followRedirects: true
+        changeOrigin: true
       },
       '/Uploads': {
         target: 'https://hoangapi.tryasp.net',
-        changeOrigin: true,
-        secure: false,
-        followRedirects: true
+        changeOrigin: true
       },
       '/chatHub': {
         target: 'https://hoangapi.tryasp.net',
         ws: true,
         changeOrigin: true,
-        secure: false,
-        followRedirects: true
+        timeout: 60000 // 60 seconds timeout for SignalR connection
       }
     }
   }

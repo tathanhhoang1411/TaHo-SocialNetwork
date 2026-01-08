@@ -1,5 +1,5 @@
 <template>
-  <img :src="outputSrc" v-if="outputSrc" class="chat-img img-fluid rounded" style="max-width: 200px; cursor: pointer;" @click="openFullImage" />
+  <img :src="outputSrc" v-if="outputSrc" class="chat-img img-fluid rounded" style="max-width: 200px; cursor: pointer;" @dblclick="openFullImage" title="Double click to expand" />
   <div v-else class="img-placeholder d-flex align-items-center justify-content-center bg-soft-secondary rounded" style="width: 150px; height: 100px;">
     <i class="ri-image-line font-size-24 text-secondary"></i>
   </div>
@@ -23,8 +23,24 @@ const loadImage = async () => {
   }
 
   try {
-    const cleanPath = props.path.startsWith('/') ? props.path.substring(1) : props.path;
-    const res = await client.get(`/Chat/images/${cleanPath}`, {
+    // Use the media endpoint that requires authentication
+    let apiPath = props.path;
+    
+    // If path already starts with /api/Chat/media/, use it directly
+    if (apiPath.startsWith('/api/Chat/media/')) {
+      apiPath = apiPath.substring('/api'.length); // Remove /api prefix for client
+    }
+    // If path starts with /Chat/media/, use it directly  
+    else if (apiPath.startsWith('/Chat/media/')) {
+      // Already good
+    }
+    // Otherwise, assume it's a relative path like Uploads/...
+    else {
+      const cleanPath = apiPath.startsWith('/') ? apiPath.substring(1) : apiPath;
+      apiPath = `/Chat/media/${cleanPath}`;
+    }
+    
+    const res = await client.get(apiPath, {
       responseType: 'blob' 
     });
     if (outputSrc.value && isInternalBlob) {
@@ -48,9 +64,11 @@ onUnmounted(() => {
   }
 });
 
+const emit = defineEmits(['click']);
+
 const openFullImage = () => {
     if (outputSrc.value) {
-        window.open(outputSrc.value, '_blank');
+        emit('click', outputSrc.value);
     }
 };
 </script>
