@@ -6,8 +6,13 @@
           <div class="position-relative">
             <img src="/assets/images/page-img/profile-bg1.jpg" alt="profile-bg" class="rounded img-fluid">
             <ul class="header-nav list-inline d-flex flex-wrap justify-end p-0 m-0">
-              <li><a href="#"><i class="ri-pencil-line"></i></a></li>
-              <li><a href="#"><i class="ri-settings-4-line"></i></a></li>
+              <li v-if="isMe"><a href="/profile/edit"><i class="ri-pencil-line"></i></a></li>
+              <li v-if="isMe"><a href="/account-setting"><i class="ri-settings-4-line"></i></a></li>
+              <li v-if="!isMe">
+                  <a href="javascript:void(0);" @click="handleMessage" class="d-flex align-items-center bg-primary text-white rounded px-3 py-1">
+                      <i class="ri-chat-1-line me-2"></i> Message
+                  </a>
+              </li>
             </ul>
           </div>
           <div class="user-detail text-center mb-3">
@@ -191,6 +196,8 @@ import ProfileAbout from '../components/ProfileAbout.vue'
 import ProfileFriends from '../components/ProfileFriends.vue'
 import ProfilePhotos from '../components/ProfilePhotos.vue'
 import { getUserProfile } from '../api/auth'
+import { useRoute } from 'vue-router'
+import { inject } from 'vue'
 
 export default {
   name: 'Profile',
@@ -202,39 +209,78 @@ export default {
     ProfileFriends,
     ProfilePhotos
   },
+  setup() {
+      const openChat = inject('openChat')
+      const route = useRoute()
+      return { openChat, route }
+  },
   data() {
     return {
       user: null,
-      loading: false
+      loading: false,
+      currentUserId: null
     }
   },
   mounted() {
-    this.fetchMyProfile()
+    this.decodeMyId()
+    this.fetchProfile()
+  },
+  watch: {
+      '$route.params.userId': function() {
+          this.fetchProfile()
+      }
+  },
+  computed: {
+      isMe() {
+          if (!this.user || !this.currentUserId) return true
+          return String(this.user.userId || this.user.id) === String(this.currentUserId)
+      }
   },
   methods: {
-    async fetchMyProfile() {
-      const token = localStorage.getItem('token')
-      if (!token) return
-
+    decodeMyId() {
+        const token = localStorage.getItem('token')
+        if (!token) return
+        try {
+            const base64Url = token.split('.')[1]
+            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
+        } catch (e) {}
+    },
+    async fetchProfile() {
+      // Determine Target ID: Route Param OR Current User
+      let targetId = this.route.params.userId
+      
+      this.loading = true
       try {
-        const base64Url = token.split('.')[1]
-        const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-        const currentId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
-        
-        if (currentId) {
-          this.loading = true
-          const res = await getUserProfile(currentId)
-          // Profile data handling (unwrapped or wrapped)
-          const data = res.data || res
-          if (data && (data.userId || data.id)) {
-            this.user = data
+          if (!targetId) {
+             // Fetch Me (reuse existing logic or fetch by my ID)
+             if (!this.currentUserId) this.decodeMyId()
+             targetId = this.currentUserId
           }
-        }
+
+          if (targetId) {
+            const res = await getUserProfile(targetId)
+            const data = res.data || res
+            if (data && (data.userId || data.id)) {
+                this.user = data
+            }
+          }
       } catch (err) {
         console.error('Profile: Failed to fetch profile:', err)
       } finally {
         this.loading = false
       }
+    },
+    handleMessage() {
+        if (this.user) {
+            this.openChat({
+                id: this.user.userId || this.user.id,
+                name: `${this.user.firstName} ${this.user.lastName}`,
+                img: this.user.avatar || '/assets/images/user/11.png',
+                role: 'Friend', // Treat as friend for direct chat
+                statusClass: 'status-online'
+            })
+        }
     }
   }
 }

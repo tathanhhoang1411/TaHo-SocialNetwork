@@ -66,7 +66,7 @@ const PagesComingSoon = () => import('./pages/PagesComingSoon.vue')
 
 const routes = [
   { path: '/', component: Dashboard },
-  { path: '/profile', component: Profile },
+  { path: '/profile/:userId?', component: Profile },
   { path: '/profile/edit', component: EditProfile },
   { path: '/account-setting', component: AccountSetting },
   { path: '/privacy-setting', component: PrivacySetting },

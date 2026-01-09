@@ -34,33 +34,91 @@
               <a href="#" class="dropdown-toggle" id="group-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ri-group-line"></i></a>
               <div class="sub-drop sub-drop-large dropdown-menu" aria-labelledby="group-drop">
                 <div class="card shadow-none m-0">
-                  <div class="card-header d-flex justify-content-between bg-primary">
-                    <div class="header-title">
-                      <h5 class="mb-0 text-white">Friend Request</h5>
+                  <div class="card-header d-flex justify-content-between bg-primary p-0 overflow-hidden">
+                    <div class="header-title p-3 cursor-pointer text-center" 
+                         :class="{ 'bg-primary-dark': activeTab === 'request' }"
+                         @click.stop="activeTab = 'request'"
+                         style="width: 33.33%; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.3s;">
+                      <h5 class="mb-0 text-white font-size-14">Requests</h5>
+                      <small class="badge bg-light text-dark mt-1" v-if="friendRequestCount > 0">{{ friendRequestCount }}</small>
                     </div>
-                    <small class="badge  bg-light text-dark ">{{ friendRequestCount }}</small>
+                    <div class="header-title p-3 cursor-pointer text-center"
+                         :class="{ 'bg-primary-dark': activeTab === 'friend' }"
+                         @click.stop="activeTab = 'friend'"
+                         style="width: 33.33%; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.3s;">
+                      <h5 class="mb-0 text-white font-size-14">Friends</h5>
+                    </div>
+                    <div class="header-title p-3 cursor-pointer text-center"
+                         :class="{ 'bg-primary-dark': activeTab === 'sent' }"
+                         @click.stop="activeTab = 'sent'"
+                         style="width: 33.33%; transition: 0.3s;">
+                      <h5 class="mb-0 text-white font-size-14">Sent</h5>
+                    </div>
                   </div>
                   <div class="card-body p-0">
-                    <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
-                      <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center">
-                          <img class="avatar-40 rounded" :src="req.senderAvatar || '/assets/images/user/11.png'" alt="">
-                          <div class="ms-3">
-                            <h6 class="mb-0 ">{{ req.senderName || ('User ' + req.senderId) }}</h6>
-                            <p class="mb-0">{{ req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : '' }}</p>
+                    <!-- Tab 1: Friend Requests -->
+                    <div v-if="activeTab === 'request'">
+                        <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
+                          <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                              <img class="avatar-40 rounded" :src="req.senderAvatar || '/assets/images/user/11.png'" alt="">
+                              <div class="ms-3">
+                                <h6 class="mb-0 ">{{ req.senderName || ('User ' + req.senderId) }}</h6>
+                                <p class="mb-0">{{ req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : '' }}</p>
+                              </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 2)" class="me-3 btn btn-primary rounded">Confirm</a>
+                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 0)" class="me-3 btn btn-secondary rounded">Delete</a>
+                            </div>
                           </div>
                         </div>
-                        <div class="d-flex align-items-center">
-                          <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 2)" class="me-3 btn btn-primary rounded">Confirm</a>
-                          <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 0)" class="me-3 btn btn-secondary rounded">Delete</a>
+                        <div v-if="realFriendRequests.length === 0" class="text-center p-3">
+                            <span class="text-secondary">No pending requests</span>
                         </div>
-                      </div>
+                        <div v-if="realFriendRequests.length > 5" class="text-center">
+                          <a href="#" class=" btn text-primary">View More Request</a>
+                        </div>
                     </div>
-                    <div v-if="realFriendRequests.length === 0" class="text-center p-3">
-                        <span class="text-secondary">No pending requests</span>
+
+                    <!-- Tab 2: Friends List -->
+                    <div v-else-if="activeTab === 'friend'" id="friend-list-scroll" class="p-0" style="max-height: 300px; overflow-y: auto;">
+                         <div v-for="friend in friends" :key="friend.id" 
+                              class="iq-sub-card d-flex align-items-center justify-content-between cursor-pointer"
+                              @click="openFriendChat(friend)">
+                            <div class="d-flex align-items-center">
+                                <div class="position-relative">
+                                    <img class="avatar-40 rounded" :src="friend.img" alt="">
+                                    <span class="status-online" style="position:absolute; bottom:0; right:0; width:10px; height:10px; background:#198754; border-radius:50%; border:2px solid #fff;"></span>
+                                </div>
+                                <div class="ms-3">
+                                    <h6 class="mb-0 ">{{ friend.name }}</h6>
+                                </div>
+                            </div>
+                         </div>
+                         <div v-if="friends.length === 0" class="text-center p-3 text-secondary">
+                             No friends found.
+                         </div>
                     </div>
-                    <div v-if="realFriendRequests.length > 5" class="text-center">
-                      <a href="#" class=" btn text-primary">View More Request</a>
+
+                    <!-- Tab 3: Sent Requests -->
+                    <div v-else-if="activeTab === 'sent'" id="sent-list-scroll" class="p-0" style="max-height: 300px; overflow-y: auto;">
+                         <div v-for="req in sentRequests" :key="req.targetId" 
+                              class="iq-sub-card d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <div class="">
+                                    <img class="avatar-40 rounded" :src="req.targetAvatar || '/assets/images/user/11.png'" alt="">
+                                </div>
+                                <div class="ms-3">
+                                    <h6 class="mb-0 ">{{ req.targetName }}</h6>
+                                    <small class="text-secondary">Sent Request</small>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-soft-danger rounded-pill" @click.stop="cancelSentRequest(req)">Cancel</button>
+                         </div>
+                         <div v-if="sentRequests.length === 0" class="text-center p-3 text-secondary">
+                             No sent requests.
+                         </div>
                     </div>
                   </div>
                 </div>
@@ -208,13 +266,17 @@
 
 <script>
 import { store } from '../store'
-import { getFriendList, setFriendStatus, getIncomingFriendList } from '../api/friend'
+import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 
 export default {
   name: 'TopNavbar',
   data() {
     return {
+      activeTab: 'request', // 'request', 'friend', 'sent'
+      friends: [], 
+      sentRequests: [], // New state for sent requests
+      // ... existing data
       friendRequests: [
         { img: '/assets/images/user/01.jpg', name: 'Jaques Amole', friends: '40 friends' },
         { img: '/assets/images/user/02.jpg', name: 'Lucy Tania', friends: '12 friends' },
@@ -267,6 +329,12 @@ export default {
         store.markAsRead(conversation.id)
         this.$emit('open-chat', conversation)
     },
+    openFriendChat(friend) {
+        // Try to find existing conversation from store first
+        const existingConv = store.conversations.find(c => !c.isGroup && String(c.receiverId) === String(friend.id))
+        const chatObj = existingConv ? { ...friend, conversationId: existingConv.id } : friend
+        this.$emit('open-chat', chatObj)
+    },
     openRoute(path) {
       this.$router.push(path)
     },
@@ -281,21 +349,16 @@ export default {
 
         // Check if query matches current user ID
         const token = localStorage.getItem('token')
-        console.log('TopNavbar: token found:', !!token)
         if (token) {
             try {
                 const base64Url = token.split('.')[1]
                 const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-                console.log('TopNavbar: decoded token:', decoded)
                 const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
-                console.log('TopNavbar: currentUserId =', currentUserId, '| query =', query)
                 if (String(currentUserId) === String(query)) {
-                    console.log('TopNavbar: Redirecting to /profile')
                     this.$router.push('/profile')
                     return
                 }
             } catch (e) {
-                console.error('TopNavbar: token decode error:', e)
             }
         }
 
@@ -323,11 +386,83 @@ export default {
         const res = await getIncomingFriendList(0, 100)
         const allReceived = Array.isArray(res) ? res : (res?.data || [])
         
-        // They are already for me, but let's be double sure or just assign
         this.realFriendRequests = allReceived
       } catch (err) {
         console.error('TopNavbar: Failed to fetch data:', err)
       }
+    },
+    async fetchFriends() {
+      try {
+        const res = await getFriendList()
+        if (res && res.success && res.data) {
+          const profilePromises = res.data.map(async (friend) => {
+            const sId = friend.senderId || friend.SenderId
+            const rId = friend.receiverId || friend.ReceiverId
+            
+            const userId = (String(sId) === String(this.currentUserId)) ? rId : sId
+            
+            if (!userId || String(userId) === String(this.currentUserId)) return null
+
+            try {
+              const profileRes = await getUserProfile(userId)
+              if (profileRes?.success && profileRes.data) {
+                const u = profileRes.data
+                return {
+                  id: userId,
+                  img: this.getAvatar(u.avatar || u.Avatar),
+                  name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${userId}`,
+                  role: 'Friend',
+                  statusClass: 'status-online'
+                }
+              }
+            } catch (err) { }
+            return null
+          })
+          const profiles = await Promise.all(profilePromises)
+          this.friends = profiles.filter(p => p !== null)
+        }
+      } catch (err) { console.error('TopNavbar: Failed to fetch friends:', err) }
+    },
+    async fetchSentRequests() {
+        try {
+            const res = await getSentFriendList(0, 100)
+            const data = (Array.isArray(res) ? res : (res.data || []))
+            
+            // Need to fetch profiles for receiverIds (assuming `receiverId` is the other person)
+            // Wait, ListSendFriend returns relation objects.
+            // Example structure: { senderId: me, receiverId: resultId, status: 1, ... }
+            
+            const profilePromises = data.map(async (req) => {
+                const targetId = req.receiverId || req.ReceiverId
+                if (!targetId) return null
+                
+                try {
+                    const profileRes = await getUserProfile(targetId)
+                    if (profileRes?.success && profileRes.data) {
+                        const u = profileRes.data
+                        return {
+                            ...req,
+                            targetId: targetId,
+                            targetName: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username,
+                            targetAvatar: this.getAvatar(u.avatar || u.Avatar)
+                        }
+                    }
+                } catch (e) {}
+                return { ...req, targetId: targetId, targetName: `User ${targetId}`, targetAvatar: '/assets/images/user/11.png' }
+            })
+            
+            const results = await Promise.all(profilePromises)
+            this.sentRequests = results.filter(r => r !== null)
+        } catch (err) { console.error('TopNavbar: Failed to sent requests:', err) }
+    },
+    getAvatar(avatarPath) {
+        if (!avatarPath) return '/assets/images/user/1.jpg';
+        if (avatarPath.startsWith('http') || avatarPath.startsWith('assets') || avatarPath.startsWith('/assets')) return avatarPath;
+        if (avatarPath.startsWith('Uploads/')) {
+            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`;
+        }
+        const baseUrl = import.meta.env.VITE_IMG_URL || '';
+        return `${baseUrl}/${avatarPath}`;
     },
     async handleFriendAction(req, status) {
         try {
@@ -338,17 +473,38 @@ export default {
             // Success: Remove from local list
             this.realFriendRequests = this.realFriendRequests.filter(r => (r.senderId || r.SenderId) !== senderId)
             
+            // Refresh friends list if accepted
+            if (status === 2) {
+                this.fetchFriends()
+            }
+            
             alert(status === 2 ? 'Friend request confirmed!' : 'Friend request deleted.')
         } catch (err) {
             console.error('TopNavbar: Failed to set friend status:', err)
             alert('Failed to update status. Please try again.')
         }
+    },
+    async cancelSentRequest(req) {
+        try {
+            const targetId = req.targetId
+            // status 0/delete might use deleteFriend or setFriendStatus(0)
+            // Or deleteFriend API?
+            // "deleteFriend" API calls /Friend/DeleteFriend?id={id}
+            await deleteFriend(targetId)
+            
+            this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
+            alert('Request cancelled.')
+        } catch (err) {
+            console.error('Failed to cancel request:', err)
+            alert('Failed to cancel request.')
+        }
     }
   },
   created() {
-    this.fetchFriendRequests()
-    // Optional: Refresh occasionally or use SignalR
-    // setInterval(this.fetchFriendRequests, 30000)
+    this.fetchFriendRequests().then(() => {
+        this.fetchFriends()
+        this.fetchSentRequests()
+    })
   }
 }
 </script>

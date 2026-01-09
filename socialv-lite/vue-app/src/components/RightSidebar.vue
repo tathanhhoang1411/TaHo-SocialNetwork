@@ -23,20 +23,7 @@
               </div>
             </div>
 
-            <!-- Friends -->
-            <div v-if="users.length">
-              <h5 class="mb-3 font-size-14 text-uppercase">Friends</h5>
-              <div v-for="u in users" :key="'friend-' + u.id" 
-                   :class="['d-flex align-items-center cursor-pointer', 'mb-4']"
-                   @click="handleOpenChat(u)">
-                <div :class="['iq-profile-avatar', u.statusClass]">
-                  <img class="rounded-circle avatar-50" :src="u.img" alt="">
-                </div>
-                <div class="ms-3">
-                  <h6 class="mb-0">{{ u.name }}</h6>
-                </div>
-              </div>
-            </div>
+            <!-- Friends section removed -->
           </div>
           <div class="right-sidebar-toggle bg-primary text-white mt-3" @click="toggleSidebar">
             <i class="ri-arrow-left-line side-left-icon"></i>
@@ -49,7 +36,6 @@
 </template>
 
 <script>
-import { getFriendList } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 import { getConversations } from '../api/chat'
 import signalRService from '../services/signalR'
@@ -60,7 +46,6 @@ export default {
   name: 'RightSidebar',
   data() {
     return {
-      users: [],
       // conversations: [], // Removed local state
       currentUserId: null,
       isSidebarClosed: false,
@@ -130,8 +115,7 @@ export default {
     },
     async fetchAllData() {
         await Promise.all([
-            this.fetchConversations(),
-            this.fetchFriends()
+            this.fetchConversations()
         ])
     },
     getCurrentUserId() {
@@ -222,40 +206,6 @@ export default {
         console.error('Failed to fetch conversations:', err)
         store.updateConversations([])
       }
-    },
-    async fetchFriends() {
-      try {
-        const res = await getFriendList()
-        if (res && res.success && res.data) {
-          const profilePromises = res.data.map(async (friend) => {
-            // Identify which one is the friend (the one that is NOT me)
-            const sId = friend.senderId || friend.SenderId
-            const rId = friend.receiverId || friend.ReceiverId
-            
-            const userId = (String(sId) === String(this.currentUserId)) ? rId : sId
-            
-            // Skip if the friend ID is missing or somehow matches me
-            if (!userId || String(userId) === String(this.currentUserId)) return null
-
-            try {
-              const profileRes = await getUserProfile(userId)
-              if (profileRes?.success && profileRes.data) {
-                const u = profileRes.data
-                return {
-                  id: userId,
-                  img: this.getAvatar(u.avatar || u.Avatar),
-                  name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${userId}`,
-                  role: 'Friend',
-                  statusClass: 'status-online'
-                }
-              }
-            } catch (err) { }
-            return null
-          })
-          const profiles = await Promise.all(profilePromises)
-          this.users = profiles.filter(p => p !== null)
-        }
-      } catch (err) { console.error('Failed to fetch friend list:', err) }
     },
     getAvatar(avatarPath) {
         if (!avatarPath) return '/assets/images/user/1.jpg';

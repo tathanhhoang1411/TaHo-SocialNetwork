@@ -40,3 +40,12 @@ export const getIncomingFriendList = async (skip = 0, take = 100) => {
     })
     return response.data
 }
+
+export const getSentFriendList = async (skip = 0, take = 100) => {
+    // Lấy danh sách lời mời đã gửi (đang chờ xác nhận)
+    // ListSendFriend status=1 likely means "Sent & Pending"
+    const response = await client.get(`/Friend/ListSendFriend`, {
+        params: { skip, take, status: 1 }
+    })
+    return response.data
+}

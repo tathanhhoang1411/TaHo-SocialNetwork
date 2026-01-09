@@ -72,6 +72,11 @@
                               <li><a class="dropdown-item text-danger" href="javascript:void(0)" @click="handleFriendAction('unfriend')">Unfriend</a></li>
                           </ul>
                       </div>
+                      
+                      <!-- Message Button -->
+                      <button class="btn btn-primary ms-2" @click="handleMessage">
+                          <i class="ri-chat-1-line me-1"></i> Message
+                      </button>
                   </div>
                 </div>
                 <div class="social-info">
@@ -137,9 +142,14 @@
 <script>
 import { getUserProfile } from '../api/auth'
 import { getFriendList, setFriendStatus, sendFriendRequest, getIncomingFriendList } from '../api/friend'
+import { inject } from 'vue'
 
 export default {
   name: 'SearchResult',
+  setup() {
+      const openChat = inject('openChat')
+      return { openChat }
+  },
   data() {
     return {
       loading: false,
@@ -286,6 +296,17 @@ export default {
             case 1: return 'Male';
             case 2: return 'Female';
             default: return 'Other/Unspecified';
+        }
+    },
+    handleMessage() {
+        if (this.user) {
+            this.openChat({
+                id: this.user.userId || this.user.id || this.user.UserID || this.user.Id,
+                name: `${this.user.firstName} ${this.user.lastName}`,
+                img: this.user.avatar || '/assets/images/user/11.png',
+                role: 'Friend',
+                statusClass: 'status-online'
+            })
         }
     }
   }

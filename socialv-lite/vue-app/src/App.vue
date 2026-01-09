@@ -34,10 +34,11 @@ import RightSidebar from './components/RightSidebar.vue'
 import ChatPopup from './components/ChatPopup.vue'
 import VideoCall from './components/VideoCall.vue'
 import router from './router'
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue'
 import { useRoute } from 'vue-router'
 import FooterBar from './components/FooterBar.vue'
 import signalRService from './services/signalR'
+import { store } from './store'
 
 export default {
   name: 'App',
@@ -82,16 +83,52 @@ export default {
     const chatBaseOffset = computed(() => isSidebarClosed.value ? 80 : 340)
 
     const handleOpenChat = (user) => {
-      // Unique key for the popup list (Role + ID)
-      const popupKey = `${user.role}-${user.id}`
+      // 1. Resolve Target User ID
+      // If user passed is a Conversation, target is receiverId (unless group)
+      // If user passed is a Friend/User, target is id
+      let targetUserId = null
+      if (user.role === 'Conversation') {
+          targetUserId = user.receiverId
+      } else {
+          targetUserId = user.id
+      }
       
-      // Find if already open
-      const existing = activeChats.value.find(c => c.popupKey === popupKey)
+      // 2. Check Active Chats for existing window (ignoring role differences)
+      // Match if current chat ID matches target OR current chat receiverId matches target
+      const existing = activeChats.value.find(c => {
+         const cTarget = (c.role === 'Conversation') ? c.receiverId : c.id
+         return String(cTarget) === String(targetUserId)
+      })
+
       if (existing) {
         existing.minimized = false
         return
       }
       
+      // 3. Check Store for existing conversation history
+      // If we are opening a 'Friend' chat, check if we already have a 'Conversation' with them
+      if (user.role !== 'Conversation' && targetUserId) {
+          const existingConv = store.conversations.find(c => 
+              !c.isGroup && String(c.receiverId) === String(targetUserId)
+          )
+          
+          if (existingConv) {
+              // Switch to the existing conversation object
+              user = { ...existingConv }
+          }
+      }
+      
+      // Unique key for the popup list (Role + ID)
+      // Note: If we switched to conv above, key will use new role/id
+      const popupKey = `${user.role}-${user.id}`
+      
+      // Final explicit check just in case
+      const alreadyOpen = activeChats.value.find(c => c.popupKey === popupKey)
+      if (alreadyOpen) {
+          alreadyOpen.minimized = false
+          return
+      }
+
       // Limit to 2 chats
       if (activeChats.value.length >= 2) {
         activeChats.value.shift()
@@ -130,6 +167,9 @@ export default {
         videoCallRef.value.startCall({ ...user, id: targetId, name: callerName }, 'voice')
       }
     }
+
+    // Provide openChat to child components (like Profile page)
+    provide('openChat', handleOpenChat)
 
     return { 
       router, 
