@@ -411,20 +411,20 @@ export default {
 
         // 2. Update user info
         const payload = {
-          UserID: this.user.id,
-          FirstName: this.user.firstName,
-          LastName: this.user.lastName,
-          Address: this.user.address,
-          Bio: this.user.bio,
-          BirthDate: this.user.dob,
-          Material: Number(this.user.material),
-          Gender: Number(this.user.gender),
-          CountryCode: Number(this.user.countryCode),
-          Phone: this.user.phone,
-          Email: this.user.email
+          userId: this.user.id,
+          firstName: this.user.firstName,
+          lastName: this.user.lastName,
+          address: this.user.address,
+          bio: this.user.bio,
+          birthDate: this.user.dob,
+          material: Number(this.user.material),
+          gender: Number(this.user.gender),
+          countryCode: Number(this.user.countryCode),
+          phone: this.user.phone,
+          email: this.user.email
         }
         
-        console.log('Updating profile with payload:', payload)
+        console.log('Updating profile with payload (camelCase):', payload)
         const res = await updateUserProfile(payload)
         
         if (res && res.success) {

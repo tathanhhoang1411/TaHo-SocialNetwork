@@ -1,7 +1,10 @@
 import client from './client'
 
-export const getConversations = async () => {
-    const response = await client.get('/Chat/conversations')
+export const getConversations = async (skip = 0, take = 10) => {
+    // Pass skip/take if backend supports it. If not, it assumes all.
+    const response = await client.get('/Chat/conversations', {
+        params: { skip, take }
+    })
     return response.data
 }
 

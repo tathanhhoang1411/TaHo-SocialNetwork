@@ -33,31 +33,33 @@
             <li class="nav-item dropdown">
               <a href="#" class="dropdown-toggle" id="group-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ri-group-line"></i></a>
               <div class="sub-drop sub-drop-large dropdown-menu" aria-labelledby="group-drop">
-                <div class="card shadow-none m-0">
-                  <div class="card-header d-flex justify-content-between bg-primary p-0 overflow-hidden">
-                    <div class="header-title p-3 cursor-pointer text-center" 
-                         :class="{ 'bg-primary-dark': activeTab === 'request' }"
+                <div class="card m-0" style="box-shadow: 0 5px 15px rgba(0,0,0,0.15); border: none;">
+                  <div class="card-header d-flex justify-content-between p-0 align-items-stretch">
+                    <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column" 
+                         :class="activeTab === 'request' ? 'bg-primary text-white' : 'bg-white text-primary'"
                          @click.stop="activeTab = 'request'"
-                         style="width: 33.33%; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.3s;">
-                      <h5 class="mb-0 text-white font-size-14">Requests</h5>
-                      <small class="badge bg-light text-dark mt-1" v-if="friendRequestCount > 0">{{ friendRequestCount }}</small>
+                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                      <h5 class="mb-0 font-size-14" :class="activeTab === 'request' ? 'text-white' : 'text-primary'">Requests</h5>
+                      <small class="badge bg-light text-dark mt-1">{{ realFriendRequests.length }}</small>
                     </div>
-                    <div class="header-title p-3 cursor-pointer text-center"
-                         :class="{ 'bg-primary-dark': activeTab === 'friend' }"
+                    <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
+                         :class="activeTab === 'friend' ? 'bg-primary text-white' : 'bg-white text-primary'"
                          @click.stop="activeTab = 'friend'"
-                         style="width: 33.33%; border-right: 1px solid rgba(255,255,255,0.1); transition: 0.3s;">
-                      <h5 class="mb-0 text-white font-size-14">Friends</h5>
+                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
+                      <h5 class="mb-0 font-size-14" :class="activeTab === 'friend' ? 'text-white' : 'text-primary'">Friends</h5>
+                      <small class="badge bg-light text-dark mt-1" v-if="(currentUser?.friendCount || 0) > 0">{{ currentUser?.friendCount }}</small>
                     </div>
-                    <div class="header-title p-3 cursor-pointer text-center"
-                         :class="{ 'bg-primary-dark': activeTab === 'sent' }"
+                    <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
+                         :class="activeTab === 'sent' ? 'bg-primary text-white' : 'bg-white text-primary'"
                          @click.stop="activeTab = 'sent'"
-                         style="width: 33.33%; transition: 0.3s;">
-                      <h5 class="mb-0 text-white font-size-14">Sent</h5>
+                         style="flex: 1; transition: all 0.3s ease;">
+                      <h5 class="mb-0 font-size-14" :class="activeTab === 'sent' ? 'text-white' : 'text-primary'">Sent</h5>
+                      <small class="badge bg-light text-dark mt-1">{{ sentRequests.length }}</small>
                     </div>
                   </div>
                   <div class="card-body p-0">
                     <!-- Tab 1: Friend Requests -->
-                    <div v-if="activeTab === 'request'">
+                    <div v-if="activeTab === 'request'" id="request-list-scroll" class="p-0 w-100" style="max-height: 300px; overflow-y: auto;" @scroll="handleScroll($event, 'request')">
                         <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
                           <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center">
@@ -73,16 +75,18 @@
                             </div>
                           </div>
                         </div>
-                        <div v-if="realFriendRequests.length === 0" class="text-center p-3">
+                        <div v-if="realFriendRequests.length === 0 && !reqLoading" class="text-center p-3">
                             <span class="text-secondary">No pending requests</span>
                         </div>
-                        <div v-if="realFriendRequests.length > 5" class="text-center">
-                          <a href="#" class=" btn text-primary">View More Request</a>
+                        <div v-if="reqLoading" class="text-center p-2">
+                            <div class="spinner-border text-primary spinner-border-sm rounded-circle" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Tab 2: Friends List -->
-                    <div v-else-if="activeTab === 'friend'" id="friend-list-scroll" class="p-0" style="max-height: 300px; overflow-y: auto;">
+                    <div v-else-if="activeTab === 'friend'" id="friend-list-scroll" class="p-0 w-100" style="max-height: 300px; overflow-y: auto;" @scroll="handleScroll($event, 'friend')">
                          <div v-for="friend in friends" :key="friend.id" 
                               class="iq-sub-card d-flex align-items-center justify-content-between cursor-pointer"
                               @click="openFriendChat(friend)">
@@ -95,14 +99,20 @@
                                     <h6 class="mb-0 ">{{ friend.name }}</h6>
                                 </div>
                             </div>
+                            <button class="btn btn-sm btn-soft-danger rounded-pill" @click.stop="handleUnfriend(friend)">Unfriend</button>
                          </div>
-                         <div v-if="friends.length === 0" class="text-center p-3 text-secondary">
+                         <div v-if="friends.length === 0 && !friendLoading" class="text-center p-3 text-secondary">
                              No friends found.
+                         </div>
+                         <div v-if="friendLoading" class="text-center p-2">
+                            <div class="spinner-border text-primary spinner-border-sm rounded-circle" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
                          </div>
                     </div>
 
                     <!-- Tab 3: Sent Requests -->
-                    <div v-else-if="activeTab === 'sent'" id="sent-list-scroll" class="p-0" style="max-height: 300px; overflow-y: auto;">
+                    <div v-else-if="activeTab === 'sent'" id="sent-list-scroll" class="p-0 w-100" style="max-height: 300px; overflow-y: auto;" @scroll="handleScroll($event, 'sent')">
                          <div v-for="req in sentRequests" :key="req.targetId" 
                               class="iq-sub-card d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center">
@@ -116,8 +126,13 @@
                             </div>
                             <button class="btn btn-sm btn-soft-danger rounded-pill" @click.stop="cancelSentRequest(req)">Cancel</button>
                          </div>
-                         <div v-if="sentRequests.length === 0" class="text-center p-3 text-secondary">
+                         <div v-if="sentRequests.length === 0 && !sentLoading" class="text-center p-3 text-secondary">
                              No sent requests.
+                         </div>
+                         <div v-if="sentLoading" class="text-center p-2">
+                            <div class="spinner-border text-primary spinner-border-sm rounded-circle" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
                          </div>
                     </div>
                   </div>
@@ -146,7 +161,7 @@
                           <h6 class="mb-0 ">{{ n.title }}</h6>
                           <div class="d-flex justify-content-between align-items-center">
                             <p class="mb-0">{{ n.label }}</p>
-                            <small class="float-right font-size-12">{{ n.time }}</small>
+                            <small class="float-end font-size-12">{{ n.time }}</small>
                           </div>
                         </div>
                       </div>
@@ -193,9 +208,8 @@
             <li class="nav-item dropdown">
               <a href="#" class="   d-flex align-items-center dropdown-toggle" id="drop-down-arrow" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 <img :src="currentUser?.avatar || currentUser?.Avatar || '/assets/images/user/1.jpg'" class="img-fluid rounded-circle me-3" alt="user">
-                <div class="caption">
-                  <h6 class="mb-0 line-height">{{ uniqueName || 'User' }}</h6>
-                </div>
+                
+
               </a>
               <div class="sub-drop dropdown-menu caption-menu" aria-labelledby="drop-down-arrow">
                 <div class="card shadow-none m-0">
@@ -275,14 +289,22 @@ export default {
     return {
       activeTab: 'request', // 'request', 'friend', 'sent'
       friends: [], 
-      sentRequests: [], // New state for sent requests
+      sentRequests: [],
+      // Pagination State
+      reqPage: 0,
+      reqLoading: false,
+      reqHasMore: true,
+      
+      friendPage: 0,
+      friendLoading: false,
+      friendHasMore: true,
+      
+      sentPage: 0,
+      sentLoading: false,
+      sentHasMore: true,
+      
+      friendRequests: [], // Keeping for compatibility or remove if unused, but safety first
       // ... existing data
-      friendRequests: [
-        { img: '/assets/images/user/01.jpg', name: 'Jaques Amole', friends: '40 friends' },
-        { img: '/assets/images/user/02.jpg', name: 'Lucy Tania', friends: '12 friends' },
-        { img: '/assets/images/user/03.jpg', name: 'Manny Petty', friends: '3 friends' },
-        { img: '/assets/images/user/04.jpg', name: 'Marsha Mello', friends: '15 friends' }
-      ],
       notifications: [
         { img: '/assets/images/user/01.jpg', title: 'Emma Watson Bni', label: '95 MB', time: 'Just Now' },
         { img: '/assets/images/user/02.jpg', title: 'New customer is join', label: 'Cyst Bni', time: '5 days ago' },
@@ -315,16 +337,27 @@ export default {
       return this.unreadConversations.slice(0, 3)
     },
     displayFriendRequests() {
-      // Show 5 latest received requests
-      return [...this.realFriendRequests]
-        .sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt))
-        .slice(0, 5)
+      // We display all loaded requests in the list, no need to slice 5 anymore for the main list
+      return this.realFriendRequests
     },
     friendRequestCount() {
       return this.realFriendRequests.length
     }
   },
   methods: {
+    handleScroll(e, type) {
+        const { scrollTop, scrollHeight, clientHeight } = e.target
+        // Load more when scrolled to bottom (within 20px threshold)
+        if (scrollTop + clientHeight >= scrollHeight - 20) {
+            if (type === 'request' && !this.reqLoading && this.reqHasMore) {
+                this.fetchFriendRequests(true)
+            } else if (type === 'friend' && !this.friendLoading && this.friendHasMore) {
+                this.fetchFriends(true)
+            } else if (type === 'sent' && !this.sentLoading && this.sentHasMore) {
+                this.fetchSentRequests(true)
+            }
+        }
+    },
     openChat(conversation) {
         store.markAsRead(conversation.id)
         this.$emit('open-chat', conversation)
@@ -364,7 +397,16 @@ export default {
 
         this.$router.push('/search-result/' + query)
     },
-    async fetchFriendRequests() {
+    async fetchFriendRequests(loadMore = false) {
+      if (this.reqLoading) return
+      if (!loadMore) {
+          // Initial load
+          this.reqPage = 0
+          this.reqHasMore = true
+          this.realFriendRequests = []
+      }
+      
+      this.reqLoading = true
       try {
         if (!this.currentUserId) {
           const token = localStorage.getItem('token')
@@ -383,34 +425,75 @@ export default {
             }
         }
 
-        const res = await getIncomingFriendList(0, 100)
-        const allReceived = Array.isArray(res) ? res : (res?.data || [])
+        const skip = this.reqPage * 10
+        const take = 10
+        const res = await getIncomingFriendList(skip, take)
+        const incoming = Array.isArray(res) ? res : (res?.data || [])
         
-        this.realFriendRequests = allReceived
+        if (incoming.length < take) {
+            this.reqHasMore = false
+        }
+        
+        if (loadMore) {
+            this.realFriendRequests = [...this.realFriendRequests, ...incoming]
+        } else {
+            this.realFriendRequests = incoming
+        }
+        
+        if (incoming.length > 0) {
+            this.reqPage++
+        }
       } catch (err) {
         console.error('TopNavbar: Failed to fetch data:', err)
+        this.reqHasMore = false
+      } finally {
+        this.reqLoading = false
       }
     },
-    async fetchFriends() {
+    async fetchFriends(loadMore = false) {
+      if (this.friendLoading) return
+      if (!loadMore) {
+          this.friendPage = 0
+          this.friendHasMore = true
+          this.friends = []
+      }
+      
+      this.friendLoading = true
       try {
-        const res = await getFriendList()
-        if (res && res.success && res.data) {
-          const profilePromises = res.data.map(async (friend) => {
-            const sId = friend.senderId || friend.SenderId
-            const rId = friend.receiverId || friend.ReceiverId
+        const skip = this.friendPage * 10
+        const take = 10
+        const res = await getFriendList(skip, take) // returns list of friendships
+        const rawList = Array.isArray(res) ? res : (res.data || [])
+        
+        if (rawList.length < take) {
+            this.friendHasMore = false
+        }
+        
+        const profilePromises = rawList.map(async (f) => {
+            // Logic: Pick the ID that is NOT me
+            // SenderId or ReceiverId
+            const sId = f.senderId || f.SenderId
+            const rId = f.receiverId || f.ReceiverId
             
-            const userId = (String(sId) === String(this.currentUserId)) ? rId : sId
-            
-            if (!userId || String(userId) === String(this.currentUserId)) return null
+            // If I am sender, friend is receiver. If I am receiver, friend is sender.
+            // If I'm neither (shouldn't happen for my friend list), default to one or skip.
+            let targetId = null
+            if (String(sId) === String(this.currentUserId)) {
+                targetId = rId
+            } else {
+                targetId = sId
+            }
+
+            if (!targetId) return null
 
             try {
-              const profileRes = await getUserProfile(userId)
+              const profileRes = await getUserProfile(targetId)
               if (profileRes?.success && profileRes.data) {
                 const u = profileRes.data
                 return {
-                  id: userId,
+                  id: targetId,
                   img: this.getAvatar(u.avatar || u.Avatar),
-                  name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${userId}`,
+                  name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${targetId}`,
                   role: 'Friend',
                   statusClass: 'status-online'
                 }
@@ -418,21 +501,51 @@ export default {
             } catch (err) { }
             return null
           })
-          const profiles = await Promise.all(profilePromises)
-          this.friends = profiles.filter(p => p !== null)
-        }
-      } catch (err) { console.error('TopNavbar: Failed to fetch friends:', err) }
+          const profiles = (await Promise.all(profilePromises)).filter(p => p !== null)
+          
+          if (loadMore) {
+              this.friends = [...this.friends, ...profiles]
+          } else {
+              this.friends = profiles
+          }
+          
+          if (rawList.length > 0) {
+              this.friendPage++
+          }
+
+      } catch (err) { 
+          console.error('TopNavbar: Failed to fetch friends:', err)
+          this.friendHasMore = false
+      } finally {
+          this.friendLoading = false
+      }
     },
-    async fetchSentRequests() {
+    async fetchSentRequests(loadMore = false) {
+        if (this.sentLoading) return
+        if (!loadMore) {
+            this.sentPage = 0
+            this.sentHasMore = true
+            this.sentRequests = []
+        }
+        
+        this.sentLoading = true
         try {
-            const res = await getSentFriendList(0, 100)
-            const data = (Array.isArray(res) ? res : (res.data || []))
+            const skip = this.sentPage * 10
+            const take = 10
+            const res = await getSentFriendList(skip, take)
+            const allPending = (Array.isArray(res) ? res : (res.data || []))
             
-            // Need to fetch profiles for receiverIds (assuming `receiverId` is the other person)
-            // Wait, ListSendFriend returns relation objects.
-            // Example structure: { senderId: me, receiverId: resultId, status: 1, ... }
+            // Filter: Only show requests where I am the SENDER
+            const sentItems = allPending.filter(req => {
+                const sId = req.senderId || req.SenderId
+                return String(sId) === String(this.currentUserId)
+            })
             
-            const profilePromises = data.map(async (req) => {
+            if (allPending.length < take) {
+                this.sentHasMore = false
+            }
+            
+            const profilePromises = sentItems.map(async (req) => {
                 const targetId = req.receiverId || req.ReceiverId
                 if (!targetId) return null
                 
@@ -451,9 +564,23 @@ export default {
                 return { ...req, targetId: targetId, targetName: `User ${targetId}`, targetAvatar: '/assets/images/user/11.png' }
             })
             
-            const results = await Promise.all(profilePromises)
-            this.sentRequests = results.filter(r => r !== null)
-        } catch (err) { console.error('TopNavbar: Failed to sent requests:', err) }
+            const results = (await Promise.all(profilePromises)).filter(r => r !== null)
+            
+            if (loadMore) {
+                this.sentRequests = [...this.sentRequests, ...results]
+            } else {
+                this.sentRequests = results
+            }
+            
+            if (allPending.length > 0) {
+                 this.sentPage++
+            }
+        } catch (err) { 
+            console.error('TopNavbar: Failed to sent requests:', err)
+            this.sentHasMore = false
+        } finally {
+            this.sentLoading = false
+        }
     },
     getAvatar(avatarPath) {
         if (!avatarPath) return '/assets/images/user/1.jpg';
@@ -475,7 +602,7 @@ export default {
             
             // Refresh friends list if accepted
             if (status === 2) {
-                this.fetchFriends()
+                this.fetchFriends(false) // Refresh list from scratch
             }
             
             alert(status === 2 ? 'Friend request confirmed!' : 'Friend request deleted.')
@@ -487,9 +614,6 @@ export default {
     async cancelSentRequest(req) {
         try {
             const targetId = req.targetId
-            // status 0/delete might use deleteFriend or setFriendStatus(0)
-            // Or deleteFriend API?
-            // "deleteFriend" API calls /Friend/DeleteFriend?id={id}
             await deleteFriend(targetId)
             
             this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
@@ -501,9 +625,9 @@ export default {
     }
   },
   created() {
-    this.fetchFriendRequests().then(() => {
-        this.fetchFriends()
-        this.fetchSentRequests()
+    this.fetchFriendRequests(false).then(() => {
+        this.fetchFriends(false)
+        this.fetchSentRequests(false)
     })
   }
 }

@@ -1,8 +1,8 @@
 <template>
-  <div class="right-sidebar-mini right-sidebar" style="overflow: visible !important;">
-    <div class="right-sidebar-panel p-0" style="overflow: visible !important;">
-      <div class="card shadow-none" style="overflow: visible !important; height: 100%;">
-        <div class="card-body p-0" style="overflow: visible !important; height: 100%;">
+  <div class="right-sidebar-mini right-sidebar">
+    <div class="right-sidebar-panel p-0">
+      <div class="card shadow-none m-0 h-100">
+        <div class="card-body p-0 h-100 overflow-hidden">
           <div id="sidebar-scroll-container" class="p-3">
             <!-- Conversations (Groups/Private) -->
             <div v-if="conversations.length" class="mb-3">
@@ -20,7 +20,13 @@
                     {{ c.isUnread ? 'Tin nhắn mới' : 'Recent Activity' }}
                   </p>
                 </div>
-              </div>
+                </div>
+            </div>
+            
+            <div v-if="convLoading" class="text-center p-2 mb-3">
+                 <div class="spinner-border text-primary spinner-border-sm" role="status">
+                     <span class="visually-hidden">Loading...</span>
+                 </div>
             </div>
 
             <!-- Friends section removed -->
@@ -50,7 +56,12 @@ export default {
       currentUserId: null,
       isSidebarClosed: false,
       search: '',
-      processedMessageIds: new Set()
+      processedMessageIds: new Set(),
+      
+      // Pagination
+      convPage: 0,
+      convLoading: false,
+      convHasMore: true
     }
   },
   computed: {
@@ -64,9 +75,7 @@ export default {
         if (b.id === 'ai-chat') return 1
         if (a.isUnread && !b.isUnread) return -1
         if (!a.isUnread && b.isUnread) return 1
-        const dateA = new Date(a.lastMessageAt || 0)
-        const dateB = new Date(b.lastMessageAt || 0)
-        return dateB - dateA
+        return new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)
       })
     },
   },
@@ -81,20 +90,33 @@ export default {
     }
   },
   methods: {
+    handleScroll(e) {
+        const { scrollTop, scrollHeight, clientHeight } = e.target
+        if (scrollTop + clientHeight >= scrollHeight - 20) {
+            if (!this.convLoading && this.convHasMore) {
+                this.fetchConversations(true)
+            }
+        }
+    },
+    checkInfiniteScroll() {
+        // Automatically load more if content is less than container height
+        const container = this.$el.querySelector('#sidebar-scroll-container')
+        if (container) {
+            if (container.scrollHeight <= container.clientHeight && !this.convLoading && this.convHasMore) {
+                this.fetchConversations(true)
+            }
+        }
+    },
     setupSignalR() {
         this.signalRCallback = (m) => {
             const convId = m.conversationId || m.ConversationId
             const senderId = m.senderId || m.SenderId
             
-            // Highlight and move to top if it's from another person
-            // Highlight and move to top if it's from another person
             if (senderId && String(senderId) !== String(this.currentUserId)) {
-                // Avoid duplicate processing
                 const msgId = m.id || m.Id || m.messageId || m.MessageId
                 if (msgId && this.processedMessageIds.has(String(msgId))) return
                 if (msgId) this.processedMessageIds.add(String(msgId))
 
-                // Access store directly or via computed
                 const conv = store.conversations.find(c => String(c.id) === String(convId))
                 if (conv) {
                     conv.isUnread = true
@@ -102,8 +124,7 @@ export default {
                     conv.unreadCount++
                     conv.lastMessageAt = m.createdAt || m.CreatedAt || new Date().toISOString()
                 } else {
-                    // Refresh if it's a completely new conversation we don't have in memory
-                    this.fetchConversations()
+                    this.fetchConversations(false) // Reload if new conversation
                 }
             }
         }
@@ -115,8 +136,11 @@ export default {
     },
     async fetchAllData() {
         await Promise.all([
-            this.fetchConversations()
+            this.fetchConversations(false)
         ])
+    },
+    updated() {
+        this.checkInfiniteScroll()
     },
     getCurrentUserId() {
         const token = localStorage.getItem('token')
@@ -134,10 +158,34 @@ export default {
             }
         }
     },
-    async fetchConversations() {
+    async fetchConversations(loadMore = false) {
+      if (this.convLoading) return
+      
+      if (!loadMore) {
+          this.convPage = 0
+          this.convHasMore = true
+          // Wait, if we clear store.conversations here, it might flash. 
+          // But infinite scroll usually starts fresh.
+          // Store functionality might be shared, but RightSidebar seems to correspond to the global conversation list.
+          // Let's assume we can clear it on initial load.
+          if (this.convPage === 0) {
+             // We can keep existing data until new data arrives to avoid flicker, 
+             // OR we just clear it if we want to be strict pagination.
+             // Given functionality, let's NOT clear immediately to avoid flicker error, 
+             // but we will simplify overwrite logic.
+          }
+      }
+
+      this.convLoading = true
       try {
-        const res = await getConversations()
+        const skip = this.convPage * 10
+        const take = 10
+        const res = await getConversations(skip, take)
         let data = (Array.isArray(res) ? res : (res.data || res.success && res.data || []))
+
+        if (data.length < take) {
+            this.convHasMore = false
+        }
 
         if (data && data.length > 0) {
           const uniqueMap = new Map()
@@ -198,13 +246,25 @@ export default {
           })
           
           const mapped = await Promise.all(mappedPromises)
-          store.updateConversations(mapped)
-        } else {
-            store.updateConversations([])
-        }
+          
+          if (loadMore) {
+              // Append to store
+              store.updateConversations([...store.conversations, ...mapped])
+          } else {
+              // Replace store
+              store.updateConversations(mapped)
+          }
+
+          if (data.length > 0) {
+              this.convPage++
+          }
+        } 
       } catch (err) {
         console.error('Failed to fetch conversations:', err)
-        store.updateConversations([])
+        if (!loadMore) store.updateConversations([])
+        this.convHasMore = false
+      } finally {
+        this.convLoading = false
       }
     },
     getAvatar(avatarPath) {
@@ -237,17 +297,17 @@ export default {
 /* Global-style override for the sidebar scrollbar (NOT scoped) */
 #sidebar-scroll-container {
   height: calc(100vh - 100px) !important; /* Adjusted height */
-  overflow-y: auto !important; /* Show scrollbar only when needed, or use scroll to force */
+  overflow-y: scroll !important; /* FORCE SCROLLBAR VISIBILITY */
   overflow-x: hidden !important;
   padding-bottom: 50px !important; /* Space for bottom elements */
   display: block !important;
   scrollbar-width: thin; /* Firefox */
-  scrollbar-color: #999 #f1f1f1; /* Firefox */
+  scrollbar-color: #666 #f1f1f1; /* Firefox - Darker thumb */
 }
 
 /* Force scrollbar visibility for Webkit */
 #sidebar-scroll-container::-webkit-scrollbar {
-  width: 6px !important; /* Slightly thinner for sleek look */
+  width: 8px !important; /* Thicker for visibility */
   background-color: transparent !important;
 }
 
@@ -256,7 +316,7 @@ export default {
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-thumb {
-  background: #bbb !important;
+  background: #666 !important; /* Darker grey */
   border-radius: 4px !important;
 }
 
