@@ -51,19 +51,18 @@ export const getSentFriendList = async (skip = 0, take = 100) => {
 }
 // Mới: Hủy kết bạn
 export const unfriendUser = async (userId) => {
-    // POST /api/Friend/set?userId={userId} (User requested userId param)
-    // Note: Existing setFriendStatus uses receiverId. We follow user instruction here.
-    const response = await client.post(`/Friend/set`, null, {
-        params: { userId }
+    // POST -> DELETE /api/Friend/unfriend?receiverId={userId}
+    const response = await client.delete(`/Friend/unfriend`, {
+        params: { receiverId: userId }
     })
     return response.data
 }
 
 // Mới: Hủy lời mời đã gửi
 export const cancelSendFriend = async (userId) => {
-    // POST /api/Friend/cancelSendFriend?userId={userId}
-    const response = await client.post(`/Friend/cancelSendFriend`, null, {
-        params: { userId }
+    // POST /api/Friend/set?receiverId={userId}&status=0
+    const response = await client.post(`/Friend/set`, null, {
+        params: { receiverId: userId, status: 0 }
     })
     return response.data
 }

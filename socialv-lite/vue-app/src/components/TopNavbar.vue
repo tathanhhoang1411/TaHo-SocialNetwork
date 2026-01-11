@@ -280,7 +280,7 @@
 
 <script>
 import { store } from '../store'
-import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend } from '../api/friend'
+import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend, unfriendUser, cancelSendFriend } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 
 export default {
@@ -614,13 +614,27 @@ export default {
     async cancelSentRequest(req) {
         try {
             const targetId = req.targetId
-            await deleteFriend(targetId)
+            await cancelSendFriend(targetId)
             
             this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
             alert('Request cancelled.')
         } catch (err) {
             console.error('Failed to cancel request:', err)
             alert('Failed to cancel request.')
+        }
+    },
+    async handleUnfriend(friend) {
+        if (!confirm(`Are you sure you want to unfriend ${friend.name}?`)) return
+        try {
+            await unfriendUser(friend.id)
+            this.friends = this.friends.filter(f => f.id !== friend.id)
+            if (this.currentUser && this.currentUser.friendCount > 0) {
+               this.currentUser.friendCount--
+            }
+            alert('Unfriended successfully.')
+        } catch(err) {
+            console.error('Failed to unfriend:', err)
+            alert('Failed to unfriend.')
         }
     }
   },
