@@ -69,8 +69,9 @@
 
 <script>
 import FriendItem from './FriendItem.vue'
-import { getFriendList, setFriendStatus } from '../api/friend'
+import { getFriendList, setFriendStatus, unfriendUser, cancelSendFriend } from '../api/friend'
 import { getUserProfile } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
 
 export default {
   name: 'ProfileFriends',
@@ -120,7 +121,7 @@ export default {
                 return {
                     id: otherId,
                     name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${otherId}`,
-                    image: u.avatar || u.Avatar || '/assets/images/user/11.png',
+                    image: getAvatar(otherId, u.avatar || u.Avatar),
                     friendsCount: u.friendCount || 0
                 }
              }
@@ -142,7 +143,7 @@ export default {
                 const friendId = friend.id || friend.userId || friend.UserId || friend.UserID
                 if (!confirm(`Bạn có chắc chắn muốn huỷ kết bạn với ${friend.name}?`)) return
                 
-                await setFriendStatus(friendId, 0)
+                await unfriendUser(friendId)
                 alert('Đã huỷ kết bạn thành công.')
                 // Remove from local list
                 this.allFriends = this.allFriends.filter(f => (f.id || f.userId) !== friendId)

@@ -1,9 +1,9 @@
 <template>
   <div class="chat-popup shadow" :style="{ right: offset + 'px' }">
     <div class="chat-header d-flex align-items-center justify-content-between p-2 bg-primary text-white">
-      <div class="d-flex align-items-center cursor-pointer" @click="$emit('minimize')">
+      <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(user)">
         <div class="iq-profile-avatar status-online avatar-35 me-2">
-          <img :src="user.img" class="rounded-circle" alt="user">
+          <img :src="getAvatar(user.id || user.userId, user.img || user.avatar)" class="rounded-circle" alt="user">
         </div>
         <div>
            <h6 class="mb-0 text-white font-size-14">{{ user.name }}</h6>
@@ -40,7 +40,9 @@
             <template v-if="messages.length > 0">
                 <div v-for="m in messages" :key="m.id" 
                      :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
-                    <img v-if="!m.isSent" :src="getAvatar(m.senderAvatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                    <img v-if="!m.isSent" :src="getAvatar(m.senderId, m.senderAvatar)" 
+                         class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
+                         alt="" @click="goToUserProfile({ id: m.senderId })">
                     <div class="bubble-container">
                         <small :class="['sender-name d-flex align-items-center font-size-10 text-secondary mb-1 px-1', m.isSent ? 'justify-content-end' : '']">
                             <span class="fw-bold">{{ m.senderName || (m.isSent ? 'Bạn' : 'Người dùng') }}</span>
@@ -86,7 +88,7 @@
 
             <!-- Thinking Indicator -->
             <div v-if="isThinking" class="d-flex mb-3 align-items-end">
-                <img :src="getAvatar(user.img)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                <img :src="getAvatar(user.id || user.userId, user.img || user.avatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
                 <div class="bubble-container">
                     <div class="p-2 font-size-13 shadow-sm bubble-content chat-message-received">
                         <div class="typing-indicator">
@@ -163,6 +165,7 @@ import axios from 'axios'
 import { getChatMessages, sendMessage, uploadFile, updateMessageReadStatus } from '../api/chat'
 import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
+import { getAvatar } from '../utils/avatar'
 import SecureImage from './SecureImage.vue'
 import SecureAudio from './SecureAudio.vue'
 
@@ -716,29 +719,24 @@ export default {
     isVoiceMessage(type) {
         return type === 2 || type === 3 || type === 'Voice';
     },
-    getAvatar(avatarPath) {
-        if (!avatarPath) return this.user.img || 'https://via.placeholder.com/35'
-        if (avatarPath.startsWith('blob:')) return avatarPath
+    getAvatar(userId, avatarPath) {
+        // If only one arg, it's the avatarPath and we use this.user.id as default
+        if (arguments.length === 1) {
+            return getAvatar(this.user?.id || this.user?.userId, userId)
+        }
+        return getAvatar(userId, avatarPath)
+    },
+    goToUserProfile(target) {
+        if (!target || target.id === 'ai-chat') return
+        const targetId = target.userId || target.id || target.receiverId
+        if (!targetId) return
         
-        // Handle media files via authenticated endpoint
-        if (avatarPath.startsWith('Uploads/')) {
-            // Use the media endpoint which requires authentication
-            return `/api/Chat/media/${avatarPath}`
+        const currentId = this.currentUserId
+        if (String(targetId) === String(currentId)) {
+            this.$router.push('/profile')
+        } else {
+            this.$router.push('/search-result/' + targetId)
         }
-        
-        // Handle legacy mediaUploads API endpoint
-        if (avatarPath.startsWith('/api/Chat/mediaUploads/')) {
-            const path = avatarPath.replace('/api/Chat/mediaUploads/', '')
-            return `/api/Chat/media/Uploads/${path}`
-        }
-
-        // Direct HTTP URLs or asset paths
-        if (avatarPath.startsWith('http') || avatarPath.startsWith('/assets') || avatarPath.startsWith('assets')) {
-            return avatarPath
-        }
-
-        // Default fallback
-        return `${import.meta.env.VITE_IMG_URL || ''}/${avatarPath}`
     },
     scrollToBottom() {
       this.$nextTick(() => {

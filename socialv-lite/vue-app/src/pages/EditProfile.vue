@@ -46,7 +46,7 @@
                     <div class="form-group row align-items-center">
                       <div class="col-md-12">
                         <div class="profile-img-edit">
-                          <img class="profile-pic" src="/assets/images/user/11.png" alt="profile-pic">
+                           <img class="profile-pic" :src="getAvatarUrl" alt="profile-pic">
                           <div class="p-image">
                             <i class="ri-pencil-line upload-button text-white"></i>
                             <input class="file-upload" type="file" accept="image/*" @change="handleFileUpload" />
@@ -273,6 +273,7 @@
 
 <script>
 import { getUserProfile, updateUserProfile, uploadAvatar, changePassword } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
 
 export default {
   name: 'EditProfile',
@@ -290,7 +291,8 @@ export default {
         address: '',
         bio: '',
         phone: '',
-        email: ''
+        email: '',
+        avatar: ''
       },
       avatarFile: null,
       loading: false,
@@ -310,6 +312,15 @@ export default {
   mounted() {
     this.fetchUserProfile()
   },
+  computed: {
+      isMe() {
+          if (!this.user || !this.currentUserId) return true
+          return String(this.user.userId || this.user.id) === String(this.currentUserId)
+      },
+      getAvatarUrl() {
+          return getAvatar(this.user.id, this.user.avatar)
+      }
+    },
   methods: {
     handleFileUpload(event) {
       this.avatarFile = event.target.files[0]
@@ -380,6 +391,7 @@ export default {
              this.user.gender = data.gender // 1=FeMale, 2=Male, 3=Other
              this.user.material = Number(data.material) // 1=Single, 2=Married
              this.user.countryCode = data.countryCode || 0
+             this.user.avatar = data.avatar || ''
           }
         } catch (err) {
           console.error('Failed to fetch profile:', err)

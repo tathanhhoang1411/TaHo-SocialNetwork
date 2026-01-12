@@ -32,10 +32,10 @@ export default {
     messages: {
       type: Array,
       default: () => ([
-        { id: 1, img: '/assets/images/user/01.jpg', title: 'Emma Watson', preview: 'Meeting at 10 AM', date: '13 Jun' },
-        { id: 2, img: '/assets/images/user/02.jpg', title: 'Lorem Ipsum', preview: 'Design review', date: '20 Apr' },
-        { id: 3, img: '/assets/images/user/03.jpg', title: 'Why do we use it?', preview: 'Update docs', date: '30 Jun' },
-        { id: 4, img: '/assets/images/user/04.jpg', title: 'Variations Passages', preview: 'Release v1.2', date: '12 Sep' }
+        { id: 1, img: '/assets/images/user/1.jpg', title: 'Emma Watson', preview: 'Meeting at 10 AM', date: '13 Jun' },
+        { id: 2, img: '/assets/images/user/1.jpg', title: 'Lorem Ipsum', preview: 'Design review', date: '20 Apr' },
+        { id: 3, img: '/assets/images/user/1.jpg', title: 'Why do we use it?', preview: 'Update docs', date: '30 Jun' },
+        { id: 4, img: '/assets/images/user/1.jpg', title: 'Variations Passages', preview: 'Release v1.2', date: '12 Sep' }
       ])
     }
   },

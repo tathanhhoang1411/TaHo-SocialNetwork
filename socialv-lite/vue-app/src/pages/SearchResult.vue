@@ -27,7 +27,7 @@
               </div>
               <div class="user-detail text-center mb-3">
                 <div class="profile-img">
-                  <img :src="user.avatar || '/assets/images/user/11.png'" alt="profile-img" class="avatar-130 img-fluid" />
+                  <img :src="getAvatarUrl(user.userId || user.id, user.avatar)" alt="profile-img" class="avatar-130 img-fluid" />
                 </div>
                 <div class="profile-detail">
                   <h3 class="">{{ user.firstName }} {{ user.lastName }}</h3>
@@ -141,7 +141,8 @@
 
 <script>
 import { getUserProfile } from '../api/auth'
-import { getFriendList, setFriendStatus, sendFriendRequest, getIncomingFriendList } from '../api/friend'
+import { sendFriendRequest, setFriendStatus, unfriendUser, cancelSendFriend, getFriendList, getIncomingFriendList } from '../api/friend'
+import { getAvatar } from '../utils/avatar'
 import { inject } from 'vue'
 
 export default {
@@ -268,11 +269,15 @@ export default {
                 this.friendStatus = 'sent'
                 alert('Sent friend request successfully!')
             } else if (action === 'cancel' || action === 'reject' || action === 'unfriend') {
-                 if (action === 'unfriend' && !confirm('Are you sure you want to unfriend?')) {
-                     this.statusLoading = false
-                     return
+                 if (action === 'unfriend') {
+                     if (!confirm('Are you sure you want to unfriend?')) {
+                         this.statusLoading = false
+                         return
+                     }
+                     await unfriendUser(id)
+                 } else {
+                     await setFriendStatus(id, 0)
                  }
-                 await setFriendStatus(id, 0)
                  this.friendStatus = 'none'
                  alert(action === 'unfriend' ? 'Unfriended successfully.' : 'Request cancelled/rejected.')
             } else if (action === 'accept') {
@@ -303,11 +308,14 @@ export default {
             this.openChat({
                 id: this.user.userId || this.user.id || this.user.UserID || this.user.Id,
                 name: `${this.user.firstName} ${this.user.lastName}`,
-                img: this.user.avatar || '/assets/images/user/11.png',
+                img: getAvatar(this.user.userId || this.user.id, this.user.avatar),
                 role: 'Friend',
                 statusClass: 'status-online'
             })
         }
+    },
+    getAvatarUrl(userId, avatarPath) {
+        return getAvatar(userId, avatarPath)
     }
   }
 }

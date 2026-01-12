@@ -8,7 +8,7 @@
         <div class="col-sm-12">
           <FeedItem
             authorName="Anna Sthesia"
-            :authorImg="'/assets/images/user/01.jpg'"
+            :authorImg="'/assets/images/user/1.jpg'"
             actionText="Add New Post"
             time="Just Now"
             text="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi nulla dolor, ornare at commodo non, feugiat non nisi. Phasellus faucibus mollis pharetra. Proin blandit ac massa sed rhoncus"
@@ -22,15 +22,15 @@
             :commentsCount="20"
             :sharesCount="99"
             :comments="[
-              { name: 'Monty Carlo', img: '/assets/images/user/02.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' },
-              { name: 'Paul Molive', img: '/assets/images/user/03.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' }
+              { name: 'Monty Carlo', img: '/assets/images/user/1.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' },
+              { name: 'Paul Molive', img: '/assets/images/user/1.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' }
             ]"
           />
         </div>
         <div class="col-sm-12">
           <FeedItem
             authorName="Barb Ackue"
-            :authorImg="'/assets/images/user/03.jpg'"
+            :authorImg="'/assets/images/user/1.jpg'"
             actionText="Added New Image in a Post"
             time="1 hour ago"
             :images="['/assets/images/page-img/p4.jpg']"
@@ -58,7 +58,7 @@
         <div class="col-sm-12">
           <FeedItem
             authorName="Paige Turner"
-            :authorImg="'/assets/images/user/02.jpg'"
+            :authorImg="'/assets/images/user/1.jpg'"
             actionText="Added New Video in his Timeline"
             time="1 day ago"
             video="https://www.youtube.com/embed/j_GsIanLxZk?rel=0"

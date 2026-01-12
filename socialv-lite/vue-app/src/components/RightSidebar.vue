@@ -10,7 +10,7 @@
               <div v-for="c in sortedConversations" :key="'conv-' + c.id" 
                    :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
                    @click="handleOpenChat(c)">
-                <div class="iq-profile-avatar status-online position-relative">
+                <div class="iq-profile-avatar status-online position-relative cursor-pointer" @click.stop="goToUserProfile(c)">
                   <img class="rounded-circle avatar-50" :src="c.img" alt="">
                   <span v-if="c.isUnread" class="unread-dot"></span>
                 </div>
@@ -45,6 +45,7 @@
 import { getUserProfile } from '../api/auth'
 import { getConversations } from '../api/chat'
 import signalRService from '../services/signalR'
+import { getAvatar } from '../utils/avatar'
 
 import { store } from '../store'
 
@@ -228,12 +229,12 @@ export default {
             }
 
             if (!name) name = isGroup ? 'Group Chat' : 'Private Chat'
-            if (!img) img = '/assets/images/user/01.jpg'
+            if (!img) img = '/assets/images/user/1.jpg'
             if (img && typeof img === 'string' && !img.startsWith('http') && !img.startsWith('/')) img = '/' + img
 
             return {
               id: c.id,
-              img: this.getAvatar(img),
+              img: getAvatar(partner ? partner.userId : null, img),
               name: name,
               role: 'Conversation',
               statusClass: 'status-online',
@@ -267,15 +268,7 @@ export default {
         this.convLoading = false
       }
     },
-    getAvatar(avatarPath) {
-        if (!avatarPath) return '/assets/images/user/1.jpg';
-        if (avatarPath.startsWith('http') || avatarPath.startsWith('assets') || avatarPath.startsWith('/assets')) return avatarPath;
-        if (avatarPath.startsWith('Uploads/')) {
-            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`;
-        }
-        const baseUrl = import.meta.env.VITE_IMG_URL || '';
-        return `${baseUrl}/${avatarPath}`;
-    },
+
     handleOpenChat(item) {
         if (item.role === 'Conversation') {
             store.markAsRead(item.id)
@@ -286,6 +279,18 @@ export default {
             this.$emit('open-chat', existingConv ? { ...item, conversationId: existingConv.id } : item)
         } else {
             this.$emit('open-chat', item)
+        }
+    },
+    goToUserProfile(item) {
+        if (item.id === 'ai-chat' || item.isGroup) return
+        
+        const targetId = item.receiverId || item.id
+        if (!targetId) return
+        
+        if (String(targetId) === String(this.currentUserId)) {
+            this.$router.push('/profile')
+        } else {
+            this.$router.push('/search-result/' + targetId)
         }
     }
   }

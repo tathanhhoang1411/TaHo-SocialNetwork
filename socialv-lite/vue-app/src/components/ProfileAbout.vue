@@ -116,7 +116,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/01.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex justify-content-between">
                       <div class="ms-3">
@@ -128,7 +128,7 @@
                   </div>
                 </li>
                 <li class="d-flex justify-content-between mb-4 align-items-center">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/02.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">
@@ -140,7 +140,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/03.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex justify-content-between">
                       <div class="ms-3">
@@ -163,7 +163,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/01.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex justify-content-between">
                       <div class="ms-3">
@@ -175,7 +175,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/02.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">
@@ -187,7 +187,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/03.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">
@@ -217,7 +217,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/01.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">
@@ -234,7 +234,7 @@
               <h4 class="mb-3">Current City and Hometown</h4>
               <ul class="suggestions-lists m-0 p-0">
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/01.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">
@@ -246,7 +246,7 @@
                   </div>
                 </li>
                 <li class="d-flex mb-4 align-items-center justify-content-between">
-                  <div class="user-img img-fluid"><img src="/assets/images/user/02.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
+                  <div class="user-img img-fluid"><img src="/assets/images/user/1.jpg" alt="story-img" class="rounded-circle avatar-40"></div>
                   <div class="w-100">
                     <div class="d-flex flex-wrap justify-content-between">
                       <div class="ms-3">

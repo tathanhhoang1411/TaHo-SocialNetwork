@@ -17,7 +17,7 @@
           </div>
           <div class="user-detail text-center mb-3">
             <div class="profile-img">
-              <img :src="user?.avatar || '/assets/images/user/11.png'" alt="profile-img" class="avatar-130 img-fluid" />
+              <img :src="getAvatar(user?.userId || user?.id, user?.avatar)" alt="profile-img" class="avatar-130 img-fluid" />
             </div>
             <div class="profile-detail">
               <h3 v-if="user" class="">{{ user.firstName }} {{ user.lastName }}</h3>
@@ -154,8 +154,8 @@
           :commentsCount="20"
           :sharesCount="99"
           :comments="[
-            { name: 'Monty Carlo', img: '/assets/images/user/02.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' },
-            { name: 'Paul Molive', img: '/assets/images/user/03.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' }
+            { name: 'Monty Carlo', img: '/assets/images/user/1.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' },
+            { name: 'Paul Molive', img: '/assets/images/user/1.jpg', text: 'Lorem ipsum dolor sit amet', time: '5 min' }
           ]"
         />
         <FeedItem
@@ -196,6 +196,7 @@ import ProfileAbout from '../components/ProfileAbout.vue'
 import ProfileFriends from '../components/ProfileFriends.vue'
 import ProfilePhotos from '../components/ProfilePhotos.vue'
 import { getUserProfile } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
 import { useRoute } from 'vue-router'
 import { inject } from 'vue'
 
@@ -276,11 +277,14 @@ export default {
             this.openChat({
                 id: this.user.userId || this.user.id,
                 name: `${this.user.firstName} ${this.user.lastName}`,
-                img: this.user.avatar || '/assets/images/user/11.png',
+                img: getAvatar(this.user.userId || this.user.id, this.user.avatar),
                 role: 'Friend', // Treat as friend for direct chat
                 statusClass: 'status-online'
             })
         }
+    },
+    getAvatar(userId, avatarPath) {
+        return getAvatar(userId, avatarPath)
     }
   }
 }

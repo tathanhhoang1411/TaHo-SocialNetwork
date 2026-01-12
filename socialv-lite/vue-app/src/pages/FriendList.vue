@@ -25,12 +25,12 @@ export default {
     friends: {
       type: Array,
       default: () => ([
-        { img: '/assets/images/user/01.jpg', name: 'Jaques Amole', title: 'Designer' },
-        { img: '/assets/images/user/02.jpg', name: 'Lucy Tania', title: 'Developer' },
-        { img: '/assets/images/user/03.jpg', name: 'Manny Petty', title: 'Photographer' },
-        { img: '/assets/images/user/04.jpg', name: 'Marsha Mello', title: 'Manager' },
-        { img: '/assets/images/user/05.jpg', name: 'John Doe', title: 'Engineer' },
-        { img: '/assets/images/user/06.jpg', name: 'Jane Roe', title: 'Artist' }
+        { img: '/assets/images/user/1.jpg', name: 'Jaques Amole', title: 'Designer' },
+        { img: '/assets/images/user/1.jpg', name: 'Lucy Tania', title: 'Developer' },
+        { img: '/assets/images/user/1.jpg', name: 'Manny Petty', title: 'Photographer' },
+        { img: '/assets/images/user/1.jpg', name: 'Marsha Mello', title: 'Manager' },
+        { img: '/assets/images/user/1.jpg', name: 'John Doe', title: 'Engineer' },
+        { img: '/assets/images/user/1.jpg', name: 'Jane Roe', title: 'Artist' }
       ])
     }
   },

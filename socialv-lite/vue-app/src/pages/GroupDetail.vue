@@ -55,12 +55,12 @@ export default {
   data() {
     return {
       members: [
-        '/assets/images/user/05.jpg',
-        '/assets/images/user/06.jpg',
-        '/assets/images/user/07.jpg',
-        '/assets/images/user/08.jpg',
-        '/assets/images/user/09.jpg',
-        '/assets/images/user/10.jpg'
+        '/assets/images/user/1.jpg',
+        '/assets/images/user/1.jpg',
+        '/assets/images/user/1.jpg',
+        '/assets/images/user/1.jpg',
+        '/assets/images/user/1.jpg',
+        '/assets/images/user/1.jpg'
       ]
     }
   }

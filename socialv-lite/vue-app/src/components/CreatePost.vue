@@ -139,6 +139,9 @@
 </template>
 
 <script>
+import { getUserProfile } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
+
 export default {
   name: 'CreatePost',
   data() {
@@ -156,7 +159,28 @@ export default {
       ]
     }
   },
+  mounted() {
+    this.fetchCurrentUser()
+  },
   methods: {
+    async fetchCurrentUser() {
+        const token = localStorage.getItem('token')
+        if (!token) return
+        try {
+            const base64Url = token.split('.')[1]
+            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+            const userId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
+            if (userId) {
+                const res = await getUserProfile(userId)
+                const data = res.data || res
+                if (data && (data.userId || data.id)) {
+                    this.userImg = getAvatar(data.userId || data.id, data.avatar)
+                }
+            }
+        } catch (e) {
+            console.error('CreatePost: Failed to fetch user profile:', e)
+        }
+    },
     smallImg(name) {
       return `/assets/images/small/${name}`;
     }

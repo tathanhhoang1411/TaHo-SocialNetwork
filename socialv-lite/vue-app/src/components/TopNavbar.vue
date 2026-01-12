@@ -62,7 +62,7 @@
                     <div v-if="activeTab === 'request'" id="request-list-scroll" class="p-0 w-100" style="max-height: 300px; overflow-y: auto;" @scroll="handleScroll($event, 'request')">
                         <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
                           <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(req.senderId)">
                               <img class="avatar-40 rounded" :src="req.senderAvatar || '/assets/images/user/11.png'" alt="">
                               <div class="ms-3">
                                 <h6 class="mb-0 ">{{ req.senderName || ('User ' + req.senderId) }}</h6>
@@ -90,7 +90,7 @@
                          <div v-for="friend in friends" :key="friend.id" 
                               class="iq-sub-card d-flex align-items-center justify-content-between cursor-pointer"
                               @click="openFriendChat(friend)">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center cursor-pointer" @click.stop="goToUserProfile(friend.id)">
                                 <div class="position-relative">
                                     <img class="avatar-40 rounded" :src="friend.img" alt="">
                                     <span class="status-online" style="position:absolute; bottom:0; right:0; width:10px; height:10px; background:#198754; border-radius:50%; border:2px solid #fff;"></span>
@@ -115,7 +115,7 @@
                     <div v-else-if="activeTab === 'sent'" id="sent-list-scroll" class="p-0 w-100" style="max-height: 300px; overflow-y: auto;" @scroll="handleScroll($event, 'sent')">
                          <div v-for="req in sentRequests" :key="req.targetId" 
                               class="iq-sub-card d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(req.targetId)">
                                 <div class="">
                                     <img class="avatar-40 rounded" :src="req.targetAvatar || '/assets/images/user/11.png'" alt="">
                                 </div>
@@ -207,7 +207,7 @@
             </li>
             <li class="nav-item dropdown">
               <a href="#" class="   d-flex align-items-center dropdown-toggle" id="drop-down-arrow" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                <img :src="currentUser?.avatar || currentUser?.Avatar || '/assets/images/user/1.jpg'" class="img-fluid rounded-circle me-3" alt="user">
+                <img :src="getAvatar(currentUser?.userId || currentUser?.UserId, currentUser?.avatar || currentUser?.Avatar)" class="img-fluid rounded-circle me-3" alt="user">
                 
 
               </a>
@@ -282,6 +282,7 @@
 import { store } from '../store'
 import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend, unfriendUser, cancelSendFriend } from '../api/friend'
 import { getUserProfile } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
 
 export default {
   name: 'TopNavbar',
@@ -306,10 +307,10 @@ export default {
       friendRequests: [], // Keeping for compatibility or remove if unused, but safety first
       // ... existing data
       notifications: [
-        { img: '/assets/images/user/01.jpg', title: 'Emma Watson Bni', label: '95 MB', time: 'Just Now' },
-        { img: '/assets/images/user/02.jpg', title: 'New customer is join', label: 'Cyst Bni', time: '5 days ago' },
-        { img: '/assets/images/user/03.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
-        { img: '/assets/images/user/04.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
+        { img: '/assets/images/user/1.jpg', title: 'Emma Watson Bni', label: '95 MB', time: 'Just Now' },
+        { img: '/assets/images/user/1.jpg', title: 'New customer is join', label: 'Cyst Bni', time: '5 days ago' },
+        { img: '/assets/images/user/1.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
+        { img: '/assets/images/user/1.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
       ],
       searchQuery: '',
       realFriendRequests: [],
@@ -369,7 +370,16 @@ export default {
         this.$emit('open-chat', chatObj)
     },
     openRoute(path) {
-      this.$router.push(path)
+        this.$router.push(path)
+    },
+    goToUserProfile(userId) {
+        if (!userId) return
+        const currentId = this.currentUserId || (this.currentUser?.userId || this.currentUser?.UserId)
+        if (String(userId) === String(currentId)) {
+            this.$router.push('/profile')
+        } else {
+            this.$router.push('/search-result/' + userId)
+        }
     },
     logout() {
       localStorage.removeItem('token')
@@ -433,11 +443,32 @@ export default {
         if (incoming.length < take) {
             this.reqHasMore = false
         }
+
+        const profilePromises = incoming.map(async (req) => {
+            const senderId = req.senderId || req.SenderId
+            if (!senderId) return null
+            
+            try {
+                const profileRes = await getUserProfile(senderId)
+                if (profileRes?.success && profileRes.data) {
+                    const u = profileRes.data
+                    const avatarPath = u.avatar || u.Avatar
+                    return {
+                        ...req,
+                        senderName: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${senderId}`,
+                        senderAvatar: this.getAvatar(senderId, avatarPath)
+                    }
+                }
+            } catch (e) {}
+            return { ...req, senderName: `User ${senderId}`, senderAvatar: this.getAvatar(null, null) }
+        })
+        
+        const results = (await Promise.all(profilePromises)).filter(r => r !== null)
         
         if (loadMore) {
-            this.realFriendRequests = [...this.realFriendRequests, ...incoming]
+            this.realFriendRequests = [...this.realFriendRequests, ...results]
         } else {
-            this.realFriendRequests = incoming
+            this.realFriendRequests = results
         }
         
         if (incoming.length > 0) {
@@ -490,15 +521,18 @@ export default {
               const profileRes = await getUserProfile(targetId)
               if (profileRes?.success && profileRes.data) {
                 const u = profileRes.data
+                const avatarPath = u.avatar || u.Avatar
                 return {
                   id: targetId,
-                  img: this.getAvatar(u.avatar || u.Avatar),
+                  img: this.getAvatar(targetId, avatarPath),
                   name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${targetId}`,
                   role: 'Friend',
                   statusClass: 'status-online'
                 }
               }
-            } catch (err) { }
+            } catch (err) { 
+              console.error('[fetchFriends] Error fetching profile:', err);
+            }
             return null
           })
           const profiles = (await Promise.all(profilePromises)).filter(p => p !== null)
@@ -553,15 +587,16 @@ export default {
                     const profileRes = await getUserProfile(targetId)
                     if (profileRes?.success && profileRes.data) {
                         const u = profileRes.data
+                        const avatarPath = u.avatar || u.Avatar
                         return {
                             ...req,
                             targetId: targetId,
                             targetName: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username,
-                            targetAvatar: this.getAvatar(u.avatar || u.Avatar)
+                            targetAvatar: this.getAvatar(targetId, avatarPath)
                         }
                     }
                 } catch (e) {}
-                return { ...req, targetId: targetId, targetName: `User ${targetId}`, targetAvatar: '/assets/images/user/11.png' }
+                return { ...req, targetId: targetId, targetName: `User ${targetId}`, targetAvatar: this.getAvatar(null, null) }
             })
             
             const results = (await Promise.all(profilePromises)).filter(r => r !== null)
@@ -582,14 +617,8 @@ export default {
             this.sentLoading = false
         }
     },
-    getAvatar(avatarPath) {
-        if (!avatarPath) return '/assets/images/user/1.jpg';
-        if (avatarPath.startsWith('http') || avatarPath.startsWith('assets') || avatarPath.startsWith('/assets')) return avatarPath;
-        if (avatarPath.startsWith('Uploads/')) {
-            return `${import.meta.env.VITE_API_URL}/Chat/images/${avatarPath}`;
-        }
-        const baseUrl = import.meta.env.VITE_IMG_URL || '';
-        return `${baseUrl}/${avatarPath}`;
+    getAvatar(userId, avatarPath) {
+        return getAvatar(userId, avatarPath)
     },
     async handleFriendAction(req, status) {
         try {
