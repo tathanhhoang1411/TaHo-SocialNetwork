@@ -27,7 +27,7 @@
               </div>
               <div class="user-detail text-center mb-3">
                 <div class="profile-img">
-                  <img :src="getAvatarUrl(user.userId || user.id, user.avatar)" alt="profile-img" class="avatar-130 img-fluid" />
+                  <img :src="getAvatarUrl(user.userId || user.id, user.avatar)" alt="profile-img" class="avatar-profile-large" />
                 </div>
                 <div class="profile-detail">
                   <h3 class="">{{ user.firstName }} {{ user.lastName }}</h3>

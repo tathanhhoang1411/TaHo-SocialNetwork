@@ -10,6 +10,29 @@
               </a>
             </li>
           </router-link>
+          <li class="">
+            <a href="#settings" data-bs-toggle="collapse" class="collapsed" aria-expanded="false">
+              <i class="ri-settings-3-line"></i><span>Settings</span>
+              <i class="ri-arrow-right-s-line iq-arrow-right"></i>
+            </a>
+            <ul id="settings" class="iq-submenu collapse" data-bs-parent="#iq-sidebar-toggle">
+              <li class="d-flex align-items-center justify-content-between px-3 py-2">
+                <div class="d-flex align-items-center">
+                  <i :class="store.theme === 'dark' ? 'ri-moon-line' : 'ri-sun-line'" class="me-2 font-size-18"></i>
+                  <span>{{ store.theme === 'dark' ? 'Dark Mode' : 'Light Mode' }}</span>
+                </div>
+                <div class="form-check form-switch card-switch mb-0">
+                  <input 
+                    class="form-check-input" 
+                    type="checkbox" 
+                    id="theme-switch" 
+                    :checked="store.theme === 'dark'"
+                    @change="toggleTheme"
+                  >
+                </div>
+              </li>
+            </ul>
+          </li>
           <router-link to="/profile" custom v-slot="{ navigate, href, isActive }">
             <li :class="{ active: isActive }">
               <a :href="href" @click="navigate" class="">
@@ -268,7 +291,20 @@
 </template>
 
 <script>
-export default { name: 'SidebarMenu' }
+import { store } from '../store'
+
+export default { 
+  name: 'SidebarMenu',
+  setup() {
+    return { store }
+  },
+  methods: {
+    toggleTheme(e) {
+      const isDark = e.target.checked
+      store.setTheme(isDark ? 'dark' : 'light')
+    }
+  }
+}
 </script>
 
 <style scoped>

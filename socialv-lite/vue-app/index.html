@@ -13,6 +13,16 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <!-- Early Theme Detection Script (Prevents Flash of Inaccurate Theme) -->
+    <script>
+      (function() {
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.body.classList.add('dark-mode');
+        }
+      })();
+    </script>
     <div id="app"></div>
 
     <script src="assets/js/libs.min.js"></script>

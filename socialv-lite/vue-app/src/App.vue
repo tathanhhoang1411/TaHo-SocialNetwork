@@ -53,6 +53,13 @@ export default {
     
     // Connect on startup IF not in auth layout
     onMounted(() => {
+      // Initialize Theme
+      if (store.theme === 'dark') {
+          document.body.classList.add('dark-mode')
+      } else {
+          document.body.classList.remove('dark-mode')
+      }
+      
       if (!isAuth.value) {
         signalRService.startConnection()
       }

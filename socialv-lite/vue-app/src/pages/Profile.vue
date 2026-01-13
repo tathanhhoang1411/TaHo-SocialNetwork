@@ -17,7 +17,7 @@
           </div>
           <div class="user-detail text-center mb-3">
             <div class="profile-img">
-              <img :src="getAvatar(user?.userId || user?.id, user?.avatar)" alt="profile-img" class="avatar-130 img-fluid" />
+              <img :src="getAvatar(user?.userId || user?.id, user?.avatar)" alt="profile-img" class="avatar-profile-large" />
             </div>
             <div class="profile-detail">
               <h3 v-if="user" class="">{{ user.firstName }} {{ user.lastName }}</h3>

@@ -13,6 +13,7 @@ export const store = reactive({
             lastMessageAt: new Date().toISOString()
         }
     ],
+    theme: localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     updateConversations(newConversations) {
         // Giữ lại AI Chat và gộp với dữ liệu mới
         const aiEntry = this.conversations.find(c => c.id === 'ai-chat')
@@ -23,6 +24,15 @@ export const store = reactive({
         if (conv) {
             conv.isUnread = false
             conv.unreadCount = 0
+        }
+    },
+    setTheme(newTheme) {
+        this.theme = newTheme
+        localStorage.setItem('theme', newTheme)
+        if (newTheme === 'dark') {
+            document.body.classList.add('dark-mode')
+        } else {
+            document.body.classList.remove('dark-mode')
         }
     }
 })

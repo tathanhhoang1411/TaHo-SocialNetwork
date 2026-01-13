@@ -8,7 +8,7 @@
     <div class="card-body">
       <div class="d-flex align-items-center">
         <div class="user-img">
-          <img :src="userImg" alt="userimg" class="avatar-60 rounded-circle">
+          <img :src="userImg" alt="userimg" class="avatar-60">
         </div>
         <form class="post-text ms-3 w-100" data-bs-toggle="modal" data-bs-target="#post-modal" action="javascript:void();">
           <input type="text" class="form-control rounded" placeholder="Write something here..." style="border:none;">

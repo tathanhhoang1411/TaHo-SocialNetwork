@@ -1,0 +1,291 @@
+/* Light Mode Defaults */
+:root {
+  --body-bg: #f8f9fa;
+  --card-bg: #ffffff;
+  --text-main: #212529;
+  --text-muted: #6c757d;
+  --border-color: #efefef;
+  --sidebar-bg: #ffffff;
+  --navbar-bg: #ffffff;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode {
+  --body-bg: #151521;
+  --card-bg: #1c1c2b;
+  --text-main: #e9ecef;
+  --text-muted: #adb5bd;
+  --border-color: #2b2b3f;
+  --sidebar-bg: #1c1c2b;
+  --navbar-bg: #1c1c2b;
+
+  background-color: var(--body-bg) !important;
+  color: var(--text-main) !important;
+}
+
+/* Generic Utility Overrides */
+body.dark-mode .bg-white,
+body.dark-mode .bg-light,
+body.dark-mode .card,
+body.dark-mode .iq-card,
+body.dark-mode .modal-content,
+body.dark-mode .iq-top-navbar,
+body.dark-mode .iq-sidebar,
+body.dark-mode .iq-sidebar-logo,
+body.dark-mode .dropdown-menu,
+body.dark-mode .sub-drop,
+body.dark-mode .iq-sub-card,
+body.dark-mode .card-header,
+body.dark-mode .card-body,
+body.dark-mode .card-footer,
+body.dark-mode .header-title.bg-white {
+  background-color: var(--card-bg) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+/* Specific component overrides from screenshot */
+body.dark-mode .iq-search-bar {
+  background: transparent !important;
+}
+
+body.dark-mode .iq-search-bar input {
+  background-color: #252535 !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+/* Dropdown Tabs in TopNavbar */
+body.dark-mode .header-title:not(.bg-primary) {
+  background-color: #252535 !important;
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .header-title.bg-primary {
+  background-color: #50b5ff !important;
+  color: #ffffff !important;
+}
+
+/* Navigation Icons and Badges */
+body.dark-mode .navbar-list li a i {
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .badge.bg-light {
+  background-color: #3f3f5a !important;
+  color: #ffffff !important;
+}
+
+/* Inputs and forms */
+body.dark-mode .form-control,
+body.dark-mode .post-text input {
+  background-color: #252535 !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .form-control::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 0.7;
+}
+
+/* Typography */
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6,
+body.dark-mode span,
+body.dark-mode p,
+body.dark-mode a,
+body.dark-mode label,
+body.dark-mode li {
+  color: var(--text-main) !important;
+  /* Force text visibility */
+}
+
+body.dark-mode .text-primary {
+  color: #50b5ff !important;
+}
+
+body.dark-mode .text-secondary,
+body.dark-mode .text-muted {
+  color: var(--text-muted) !important;
+}
+
+/* Sidebar Menu Tweaks */
+body.dark-mode .iq-sidebar-menu .iq-menu li a {
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .iq-sidebar-menu .iq-menu li.active>a,
+body.dark-mode .iq-sidebar-menu .iq-menu li a:hover {
+  color: #50b5ff !important;
+  background-color: rgba(80, 181, 255, 0.1) !important;
+}
+
+/* Horizontal Rules and Borders */
+body.dark-mode hr {
+  border-top-color: var(--border-color) !important;
+  background-color: var(--border-color) !important;
+  opacity: 0.3;
+}
+
+body.dark-mode .border,
+body.dark-mode .border-bottom,
+body.dark-mode .border-top {
+  border-color: var(--border-color) !important;
+}
+
+/* Chat Popup Specifics */
+body.dark-mode .chat-popup,
+body.dark-mode .chat-content,
+body.dark-mode .chat-footer,
+body.dark-mode .chat-header {
+  background-color: var(--card-bg) !important;
+}
+
+body.dark-mode .chat-message-received .bubble-content {
+  background-color: #2b2b3f !important;
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .chat-message-sent .bubble-content {
+  background-color: #50b5ff !important;
+  color: #ffffff !important;
+}
+
+/* Buttons */
+body.dark-mode .btn-soft-primary {
+  background-color: rgba(80, 181, 255, 0.1) !important;
+  color: #50b5ff !important;
+}
+
+body.dark-mode .btn-secondary,
+body.dark-mode .btn-soft-danger {
+  background-color: #3f3f5a !important;
+  border-color: #3f3f5a !important;
+  color: var(--text-main) !important;
+}
+
+/* AVATAR STANDARDIZATION */
+.avatar-standard,
+.avatar-profile-large,
+.avatar-130,
+.avatar-70,
+.avatar-60,
+.avatar-50,
+.avatar-40 {
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  display: inline-block !important;
+}
+
+/* Specialized handling for containers that have children icons (like EditProfile) */
+.profile-img-edit {
+  overflow: visible !important;
+  /* Allow icon to overflow */
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.avatar-standard img,
+.avatar-profile-large img,
+.avatar-130 img,
+.avatar-70 img,
+.avatar-60 img,
+.avatar-50 img,
+.avatar-40 img,
+img.profile-pic {
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.avatar-profile-large {
+  width: 150px !important;
+  height: 150px !important;
+  border: 4px solid var(--card-bg) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.avatar-130 {
+  width: 130px !important;
+  height: 130px !important;
+}
+
+.avatar-70 {
+  width: 70px !important;
+  height: 70px !important;
+}
+
+.avatar-60 {
+  width: 60px !important;
+  height: 60px !important;
+}
+
+.avatar-50 {
+  width: 50px !important;
+  height: 50px !important;
+}
+
+.avatar-40 {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* EditProfile Avatar specific fixes */
+.profile-img-edit {
+  width: 150px !important;
+  height: 150px !important;
+  position: relative !important;
+  margin: 0 auto 20px !important;
+}
+
+.profile-img-edit img.profile-pic {
+  width: 150px !important;
+  height: 150px !important;
+  border: 3px solid #50b5ff !important;
+  background: #eee;
+}
+
+.profile-img-edit .p-image {
+  position: absolute !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  background: #50b5ff !important;
+  border-radius: 50% !important;
+  padding: 5px !important;
+  width: 35px !important;
+  height: 35px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 10 !important;
+  cursor: pointer !important;
+  border: 2px solid var(--card-bg) !important;
+}
+
+/* FRIEND LIST UI FIXES */
+.iq-friendlist-block,
+.iq-friend-request,
+.iq-card.card-block.card-stretch.card-height {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.iq-friendlist-block .d-flex {
+  border-bottom: none !important;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+/* Fix text contrast specifically for Friend List names in Dark Mode */
+body.dark-mode .friend-info h5,
+body.dark-mode .iq-friend-request h6,
+body.dark-mode .profile-detail h3 {
+  color: #ffffff !important;
+}
