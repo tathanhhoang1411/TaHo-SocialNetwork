@@ -289,3 +289,40 @@ body.dark-mode .iq-friend-request h6,
 body.dark-mode .profile-detail h3 {
   color: #ffffff !important;
 }
+
+/* RESPONSIVE & MOBILE FIXES */
+
+/* iPhone Zoom Fix: Ensure font-size is at least 16px to prevent iOS auto-zoom on focus */
+@media (max-width: 767px) {
+
+  input,
+  select,
+  textarea,
+  .form-control {
+    font-size: 16px !important;
+  }
+}
+
+/* Responsive Navbar Dark Mode Overrides */
+@media (max-width: 991px) {
+  body.dark-mode #navbarSupportedContent {
+    background-color: var(--card-bg) !important;
+  }
+
+  /* Ensure search input in mobile header respects dark mode */
+  body.dark-mode .iq-search-bar .search-input {
+    background-color: #252535 !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border-color) !important;
+  }
+
+  body.dark-mode .navbar-toggler {
+    color: var(--text-main) !important;
+  }
+}
+
+/* Generic Navbar Dark Mode support */
+body.dark-mode .navbar,
+body.dark-mode .iq-navbar-custom {
+  background-color: var(--navbar-bg) !important;
+}
