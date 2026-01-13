@@ -292,6 +292,22 @@ body.dark-mode .profile-detail h3 {
 
 /* RESPONSIVE & MOBILE FIXES */
 
+/* Prevent Horizontal Overflow on mobile (crucial for iPhone) */
+html,
+body {
+  overflow-x: hidden !important;
+  width: 100% !important;
+  position: relative !important;
+}
+
+.sign-in-page,
+#container-inside {
+  overflow: hidden !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  position: relative !important;
+}
+
 /* iPhone Zoom Fix: Ensure font-size is at least 16px to prevent iOS auto-zoom on focus */
 @media (max-width: 767px) {
 
