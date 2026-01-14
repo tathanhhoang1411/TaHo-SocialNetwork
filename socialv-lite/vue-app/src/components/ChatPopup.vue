@@ -3,7 +3,7 @@
     <div class="chat-header d-flex align-items-center justify-content-between p-2 bg-primary text-white">
       <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(user)">
         <div class="iq-profile-avatar status-online avatar-35 me-2">
-          <img :src="getAvatar(user.id || user.userId, user.img || user.avatar)" class="rounded-circle" alt="user">
+          <img :src="getAvatar(user.receiverId || user.userId || user.id, user.img || user.avatar)" class="rounded-circle" alt="user">
         </div>
         <div>
            <h6 class="mb-0 text-white font-size-14">{{ user.name }}</h6>
@@ -88,7 +88,7 @@
 
             <!-- Thinking Indicator -->
             <div v-if="isThinking" class="d-flex mb-3 align-items-end">
-                <img :src="getAvatar(user.id || user.userId, user.img || user.avatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                <img :src="getAvatar(user.receiverId || user.userId || user.id, user.img || user.avatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
                 <div class="bubble-container">
                     <div class="p-2 font-size-13 shadow-sm bubble-content chat-message-received">
                         <div class="typing-indicator">
@@ -728,7 +728,7 @@ export default {
     },
     goToUserProfile(target) {
         if (!target || target.id === 'ai-chat') return
-        const targetId = target.userId || target.id || target.receiverId
+        const targetId = target.receiverId || target.userId || target.id
         if (!targetId) return
         
         const currentId = this.currentUserId

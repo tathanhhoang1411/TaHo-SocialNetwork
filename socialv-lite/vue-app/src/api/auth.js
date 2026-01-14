@@ -42,3 +42,10 @@ export const uploadAvatar = async (formData) => {
     const response = await client.post('/User/UploadAvatar', formData, config)
     return response.data
 }
+
+export const getStrangers = async (skip = 0, take = 10) => {
+    const response = await client.get('/User/GetStrangers', {
+        params: { skip, take }
+    })
+    return response.data
+}
