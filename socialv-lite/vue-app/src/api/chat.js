@@ -8,7 +8,7 @@ export const getConversations = async (skip = 0, take = 10) => {
     return response.data
 }
 
-export const getChatMessages = async (id, skip = 0, take = 20) => {
+export const getChatMessages = async (id, skip = 0, take = 10) => {
     const response = await client.get(`/Chat/${id}/messages`, {
         params: { skip, take }
     })

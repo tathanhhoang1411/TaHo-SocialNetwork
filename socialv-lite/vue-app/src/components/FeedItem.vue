@@ -4,7 +4,7 @@
       <div class="user-post-data">
         <div class="d-flex justify-content-between">
           <div class="me-3">
-            <img class="rounded-circle img-fluid" :src="authorImg" alt="">
+            <img class="rounded-circle img-fluid avatar-50" :src="getAvatar(authorImg)" alt="">
           </div>
           <div class="w-100">
             <div class="d-flex justify-content-between">
@@ -160,6 +160,9 @@ export default {
   methods: {
     icon(name) {
       return `/assets/images/icon/${name}`;
+    },
+    getAvatar(img) {
+      return img || '/assets/images/user/user-1.jpg';
     }
   }
 }

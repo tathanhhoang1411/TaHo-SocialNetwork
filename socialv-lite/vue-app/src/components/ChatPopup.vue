@@ -19,7 +19,11 @@
       </div>
     </div>
     <div v-if="!minimized" class="chat-main animate__animated animate__fadeInUp animate__faster">
-        <div class="chat-content p-3" ref="chatContent">
+        <div class="chat-content p-3" ref="chatContent" @scroll="handleScroll">
+            <!-- Loading Old Messages Spinner -->
+            <div v-if="loadingMore" class="text-center py-2">
+              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            </div>
             <!-- Loading State (Overlay or top spinner) -->
             <div v-if="loading && messages.length === 0" class="text-center my-5">
               <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
@@ -201,7 +205,13 @@ export default {
       selectedFile: null,
       selectedFileType: 3, // Default to voice if recording, set to 1 if image chosen
       viewingImage: null, // For image viewer modal
-      observer: null
+      observer: null,
+      // Infinite Scroll State
+      skip: 0,
+      take: 10,
+      hasMore: true,
+      loadingMore: false,
+      initialLoad: true
     }
   },
   mounted() {
@@ -226,14 +236,32 @@ export default {
   },
   watch: {
     'user.id': function() {
+      this.resetChatState()
       this.fetchMessages()
     },
     'user.conversationId': function(newId) {
        if (newId) signalRService.joinConversation(newId)
     },
     messages: {
-      handler() {
-        this.scrollToBottom()
+      handler(newVal, oldVal) {
+        // Only scroll to bottom if:
+        // 1. It's the initial load
+        // 2. We are NOT loading older messages (loadingMore is false)
+        // 3. New messages were ADDED (length increased)
+        // 4. The last message is different implies a new message arrived/sent at the bottom
+        
+        const isNewMessageAdded = newVal.length > oldVal.length;
+        const lastMessageChanged = newVal.length > 0 && oldVal.length > 0 && newVal[newVal.length - 1].id !== oldVal[oldVal.length - 1].id;
+        
+        if (this.initialLoad || (isNewMessageAdded && !this.loadingMore && lastMessageChanged)) {
+             this.scrollToBottom()
+             this.initialLoad = false
+             // Also force scroll if user was already at bottom (optional enhancement)
+        } else if (newVal.length > oldVal.length && !this.loadingMore && oldVal.length === 0) {
+            // Case where messages loaded from 0 to N (initial fetch or switch user)
+            this.scrollToBottom()
+        }
+        
         this.$nextTick(() => {
             this.observeMessages()
         })
@@ -464,22 +492,94 @@ export default {
             console.log('[ChatPopup] Current User ID:', this.currentUserId)
         } catch (e) { console.error('Token Decode Error:', e) }
     },
+    resetChatState() {
+        this.messages = []
+        this.skip = 0
+        this.take = 10
+        this.hasMore = true
+        this.loadingMore = false
+        this.initialLoad = true
+    },
     async fetchMessages() {
-      if (this.user.id === 'ai-chat') {
-          // AI Chat không lưu lịch sử tin nhắn trong DB, có thể load từ local nếu cần
-          return
-      }
+      if (this.user.id === 'ai-chat') return
+
       const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
       if (!convId) return (this.messages = [])
       
       this.loading = true
       try {
-        const res = await getChatMessages(convId)
+        const res = await getChatMessages(convId, 0, this.take)
         let data = (Array.isArray(res) ? res : (res.data || res.success && res.data || []))
+        
+        // Reverse to show oldest first (standard chat behavior) if backend returns newest first
+        // But if backend supports skip/take, it typically returns newest messages. 
+        // We usually want to display them in chronological order.
+        // Assuming backend returns [Newest, ..., Oldest] or [Oldest, ..., Newest]
+        // Let's sort by timestamp just to be safe
+        data.sort((a, b) => new Date(a.createdAt || a.timestamp) - new Date(b.createdAt || b.timestamp))
 
         const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
 
-        this.messages = data.map(m => {
+        this.messages = this.processMessages(data, currentIdStr)
+        
+        // Update skip for next load
+        this.skip = data.length
+        if (data.length < this.take) {
+            this.hasMore = false
+        }
+      } catch (err) { console.error('Fetch Error:', err) } finally { this.loading = false }
+    },
+    async loadMoreMessages() {
+        if (this.loadingMore || !this.hasMore) return
+
+        const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+        if (!convId) return
+
+        this.loadingMore = true
+        // Capture current scroll height to maintain position
+        const container = this.$refs.chatContent
+        const oldScrollHeight = container.scrollHeight
+        const oldScrollTop = container.scrollTop
+
+        try {
+            const res = await getChatMessages(convId, this.skip, this.take)
+            let data = (Array.isArray(res) ? res : (res.data || res.success && res.data || []))
+            
+            if (data.length > 0) {
+                // Sort old messages chronologically
+                data.sort((a, b) => new Date(a.createdAt || a.timestamp) - new Date(b.createdAt || b.timestamp))
+                
+                const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
+                const newMessages = this.processMessages(data, currentIdStr)
+                
+                // Prepend old messages
+                this.messages = [...newMessages, ...this.messages]
+                
+                this.skip += data.length
+                
+                // Restore scroll position
+                this.$nextTick(() => {
+                    const newScrollHeight = container.scrollHeight
+                    container.scrollTop = newScrollHeight - oldScrollHeight + oldScrollTop
+                })
+            }
+
+            if (data.length < this.take) {
+                this.hasMore = false
+            }
+        } catch (err) {
+            console.error('Load more error:', err)
+        } finally {
+            this.loadingMore = false
+        }
+    },
+    handleScroll(e) {
+        if (e.target.scrollTop === 0 && this.hasMore && !this.loadingMore) {
+            this.loadMoreMessages()
+        }
+    },
+    processMessages(data, currentIdStr) {
+        return data.map(m => {
           const senderId = m.senderId || m.SenderId || m.userId || m.UserId
           const isMine = currentIdStr && senderId && String(senderId) === currentIdStr
           
@@ -499,7 +599,6 @@ export default {
             timestamp: m.createdAt || m.CreatedAt || m.timestamp || m.Timestamp || m.createdDate || m.CreatedDate
           }
         })
-      } catch (err) { console.error('Fetch Error:', err) } finally { this.loading = false }
     },
     async handleSendMessage() {
       if ((!this.message.trim() && !this.selectedFile) || this.sending || this.isThinking) return
