@@ -7,8 +7,7 @@ import PrivacySetting from './pages/PrivacySetting.vue'
 import Group from './pages/Group.vue'
 import Todo from './pages/Todo.vue'
 import Calendar from './pages/Calendar.vue'
-import Login from './pages/Login.vue'
-import SignUp from './pages/SignUp.vue'
+import Auth from './pages/Auth.vue'
 import RecoverPassword from './pages/RecoverPassword.vue'
 import LockScreen from './pages/LockScreen.vue'
 import EmailInbox from './pages/EmailInbox.vue'
@@ -116,8 +115,8 @@ const routes = [
   { path: '/faq', component: Faq },
   { path: '/friends', component: FriendList },
   { path: '/search-result/:id', component: () => import('./pages/SearchResult.vue') },
-  { path: '/login', component: Login, meta: { layout: 'auth', requiresAuth: false } },
-  { path: '/signup', component: SignUp, meta: { layout: 'auth', requiresAuth: false } },
+  { path: '/login', component: Auth, meta: { layout: 'auth', requiresAuth: false } },
+  { path: '/signup', component: Auth, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/recover', component: RecoverPassword, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/lock', component: LockScreen, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/confirm-mail', component: ConfirmMail, meta: { layout: 'auth', requiresAuth: false } },

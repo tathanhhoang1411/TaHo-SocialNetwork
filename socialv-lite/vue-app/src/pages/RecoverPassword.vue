@@ -22,8 +22,12 @@
                 <input v-model="email" type="email" class="form-control mb-0" placeholder="Enter email" required>
               </div>
               <div class="d-inline-block w-100">
-                <button type="submit" class="btn btn-primary float-end">Send reset link</button>
+                <button type="submit" class="btn btn-primary float-end" :disabled="loading">
+                  {{ loading ? 'Sending...' : 'Send reset link' }}
+                </button>
               </div>
+              <div v-if="message" class="alert alert-success mt-3">{{ message }}</div>
+              <div v-if="error" class="alert alert-danger mt-3">{{ error }}</div>
             </form>
           </div>
         </div>
@@ -34,16 +38,33 @@
 
 <script>
 import AuthHero from '../components/auth/AuthHero.vue'
+import { forgotPassword } from '../api/auth'
 
 export default {
   name: 'RecoverPassword',
   components: { AuthHero },
   data() {
-    return { email: '' }
+    return { 
+      email: '',
+      loading: false,
+      message: null,
+      error: null
+    }
   },
   methods: {
-    onSubmit() {
-      this.$router.push('/login')
+    async onSubmit() {
+      this.loading = true
+      this.message = null
+      this.error = null
+      
+      try {
+        await forgotPassword({ email: this.email })
+        this.message = 'A new password has been sent to your email. Please check your inbox.'
+      } catch (err) {
+        this.error = err.response?.data?.message || 'Failed to process request. Please check if the email is correct.'
+      } finally {
+        this.loading = false
+      }
     }
   }
 }

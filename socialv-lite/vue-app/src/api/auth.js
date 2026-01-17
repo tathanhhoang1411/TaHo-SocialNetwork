@@ -49,3 +49,23 @@ export const getStrangers = async (skip = 0, take = 10) => {
     })
     return response.data
 }
+
+export const confirmEmail = async (data) => {
+    // data: { email, code }
+    const response = await client.post('/User/ConfirmEmail', data)
+    return response.data
+}
+
+export const resendVerificationCode = async (email) => {
+    // Send email as a raw JSON string
+    const response = await client.post('/User/ResendVerificationCode', JSON.stringify(email), {
+        headers: { 'Content-Type': 'application/json' }
+    })
+    return response.data
+}
+
+export const forgotPassword = async (data) => {
+    // data: { email }
+    const response = await client.post('/User/ForgotPassword', data)
+    return response.data
+}
