@@ -40,21 +40,21 @@
                          @click.stop="activeTab = 'request'"
                          style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
                       <h5 class="mb-0 font-size-14" :class="activeTab === 'request' ? 'text-white' : 'text-primary'">Requests</h5>
-                      <small class="badge bg-light text-dark mt-1">{{ realFriendRequests.length }}</small>
+                      <small class="badge bg-light text-dark mt-1">{{ totalRequests }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
                          :class="activeTab === 'friend' ? 'bg-primary text-white' : 'bg-white text-primary'"
                          @click.stop="activeTab = 'friend'"
                          style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
                       <h5 class="mb-0 font-size-14" :class="activeTab === 'friend' ? 'text-white' : 'text-primary'">Friends</h5>
-                      <small class="badge bg-light text-dark mt-1" v-if="(currentUser?.friendCount || 0) > 0">{{ currentUser?.friendCount }}</small>
+                      <small class="badge bg-light text-dark mt-1">{{ totalFriends }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
                          :class="activeTab === 'sent' ? 'bg-primary text-white' : 'bg-white text-primary'"
                          @click.stop="activeTab = 'sent'"
                          style="flex: 1; transition: all 0.3s ease;">
                       <h5 class="mb-0 font-size-14" :class="activeTab === 'sent' ? 'text-white' : 'text-primary'">Sent</h5>
-                      <small class="badge bg-light text-dark mt-1">{{ sentRequests.length }}</small>
+                      <small class="badge bg-light text-dark mt-1">{{ totalSent }}</small>
                     </div>
                   </div>
                   <div class="card-body p-0">
@@ -291,6 +291,12 @@ export default {
       activeTab: 'request', // 'request', 'friend', 'sent'
       friends: [], 
       sentRequests: [],
+      
+      // Total Counts
+      totalRequests: 0,
+      totalSent: 0,
+      totalFriends: 0,
+
       // Pagination State
       reqPage: 0,
       reqLoading: false,
@@ -440,6 +446,10 @@ export default {
         const res = await getIncomingFriendList(skip, take)
         const incoming = Array.isArray(res) ? res : (res?.data || [])
         
+        // Extract total for Requests
+        if (res.total !== undefined) this.totalRequests = res.total
+        else if (res.data && res.data.total !== undefined) this.totalRequests = res.data.total
+
         if (incoming.length < take) {
             this.reqHasMore = false
         }
@@ -495,6 +505,11 @@ export default {
         const take = 10
         const res = await getFriendList(skip, take) // returns list of friendships
         const rawList = Array.isArray(res) ? res : (res.data || [])
+        
+        // Extract total for Friends, if available, otherwise fallback to currentUser count
+        if (res.total !== undefined) this.totalFriends = res.total
+        else if (res.data && res.data.total !== undefined) this.totalFriends = res.data.total
+        else if (this.currentUser && this.currentUser.friendCount !== undefined) this.totalFriends = this.currentUser.friendCount
         
         if (rawList.length < take) {
             this.friendHasMore = false
@@ -568,6 +583,10 @@ export default {
             const take = 10
             const res = await getSentFriendList(skip, take)
             const allPending = (Array.isArray(res) ? res : (res.data || []))
+
+            // Extract total for Sent Requests
+            if (res.total !== undefined) this.totalSent = res.total
+            else if (res.data && res.data.total !== undefined) this.totalSent = res.data.total
             
             // Filter: Only show requests where I am the SENDER
             const sentItems = allPending.filter(req => {
@@ -629,8 +648,12 @@ export default {
             // Success: Remove from local list
             this.realFriendRequests = this.realFriendRequests.filter(r => (r.senderId || r.SenderId) !== senderId)
             
+            // Update Totals
+            if (this.totalRequests > 0) this.totalRequests--
+            
             // Refresh friends list if accepted
             if (status === 2) {
+                this.totalFriends++
                 this.fetchFriends(false) // Refresh list from scratch
             }
             
@@ -646,6 +669,8 @@ export default {
             await cancelSendFriend(targetId)
             
             this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
+            if (this.totalSent > 0) this.totalSent--
+            
             alert('Request cancelled.')
         } catch (err) {
             console.error('Failed to cancel request:', err)
@@ -660,6 +685,8 @@ export default {
             if (this.currentUser && this.currentUser.friendCount > 0) {
                this.currentUser.friendCount--
             }
+            if (this.totalFriends > 0) this.totalFriends--
+            
             alert('Unfriended successfully.')
         } catch(err) {
             console.error('Failed to unfriend:', err)

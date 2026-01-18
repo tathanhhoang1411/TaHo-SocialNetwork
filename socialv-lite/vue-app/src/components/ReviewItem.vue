@@ -5,7 +5,7 @@
         <div class="d-flex justify-content-between">
           <div class="me-3">
             <a href="javascript:void(0);" @click="navigateToProfile">
-                <img class="rounded-circle img-fluid" :src="getAvatar(authorAvatar)" alt="" style="width: 50px; height: 50px; min-width: 50px; object-fit: cover;">
+                <img class="rounded-circle img-fluid" :src="getAvatar(review.OwnerID, authorAvatar)" alt="" style="width: 50px; height: 50px; min-width: 50px; object-fit: cover;">
             </a>
           </div>
           <div class="w-100">
@@ -85,7 +85,7 @@
                 </div>
              </div>
              <div class="comment-block d-flex align-items-center" @click="openCommentModal" title="Click to view comments" style="cursor: pointer; user-select: none;">
-                <span class="ms-2">20 Comment</span>
+                <span class="ms-2">{{ totalComments > 0 ? totalComments : '' }} Comment{{ totalComments > 1 ? 's' : '' }}</span>
              </div>
           </div>
           <div class="share-block d-flex align-items-center feather-icon">
@@ -170,11 +170,22 @@ export default {
       skipComments: 0,
       takeComments: 20,
       hasMoreComments: true,
-      loadingComments: false
+      loadingComments: false,
+      totalComments: 0
     }
   },
   async mounted() {
-    if (this.review.OwnerID) {
+    console.log('ReviewItem mounted. Review:', this.review)
+    // Check local data first
+    const localAvatar = this.review.userAvatar || this.review.UserAvatar || this.review.avatar || this.review.Avatar || this.review.ownerAvatar || this.review.OwnerAvatar
+    const localName = this.review.userName || this.review.UserName || this.review.authorName || this.review.AuthorName
+    
+    if (localAvatar) this.authorAvatar = localAvatar
+    if (localName) this.authorName = localName
+
+    // Fetch profile if missing or to ensure freshness (optional, but good if local is stale)
+    // Only fetch if we really need it or if we suspect local data is partial
+    if ((!this.authorAvatar || !this.authorName) && this.review.OwnerID) {
         try {
             // OwnerID is the userid of the poster
             const user = await getUserProfile(this.review.OwnerID)
@@ -193,6 +204,8 @@ export default {
             console.error('Failed to fetch reviewer profile', e)
         }
     }
+    // Load comment count immediately
+    this.loadComments()
   },
   computed: {
     images() {
@@ -243,8 +256,19 @@ export default {
         try {
             this.loadingComments = true
             const res = await getListCommentByReviewID(this.review.ReviewId, this.skipComments, this.takeComments)
-            if (res && res.success && res.data) {
-                const newComments = res.data
+            if (res && res.success) {
+                let newComments = []
+                // Check if response has total field directly or nested
+                if (res.total !== undefined) {
+                     this.totalComments = res.total
+                     newComments = res.data || []
+                } else if (res.data && res.data.total !== undefined) {
+                     this.totalComments = res.data.total
+                     newComments = res.data.data || res.data || []
+                } else if (res.data && Array.isArray(res.data)) {
+                    newComments = res.data
+                }
+                
                 if (newComments.length > 0) {
                      this.comments = [...this.comments, ...newComments]
                      this.skipComments += newComments.length
