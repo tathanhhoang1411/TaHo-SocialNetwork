@@ -10,3 +10,8 @@ export const getListCommentByReviewID = async (reviewId, skip = 0, take = 15) =>
     })
     return response.data
 }
+
+export const createAComment = async (data) => {
+    const response = await client.post('/Comment/CreateAComment', data)
+    return response.data
+}

@@ -26,7 +26,7 @@
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
           <ul class="navbar-nav  ms-auto navbar-list">
             <li>
-              <a href="#" class="  d-flex align-items-center">
+              <a href="javascript:void(0);" class="d-flex align-items-center" @click="handleHomeClick">
                 <i class="ri-home-line"></i>
               </a>
             </li>
@@ -352,6 +352,13 @@ export default {
     }
   },
   methods: {
+    handleHomeClick() {
+      if (this.$route.path === '/') {
+          store.triggerNewsfeedRefresh()
+      } else {
+          this.$router.push('/')
+      }
+    },
     handleScroll(e, type) {
         const { scrollTop, scrollHeight, clientHeight } = e.target
         // Load more when scrolled to bottom (within 20px threshold)

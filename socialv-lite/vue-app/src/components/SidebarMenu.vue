@@ -5,7 +5,7 @@
         <ul id="iq-sidebar-toggle" class="iq-menu">
           <router-link to="/" custom v-slot="{ navigate, href, isActive }">
             <li :class="{ active: isActive }">
-              <a :href="href" @click="navigate" class=""> 
+              <a :href="href" @click="handleNewsfeedClick($event, navigate)" class=""> 
                 <i class="las la-newspaper"></i><span>Newsfeed</span>
               </a>
             </li>
@@ -299,6 +299,14 @@ export default {
     return { store }
   },
   methods: {
+    handleNewsfeedClick(e, navigate) {
+      if (this.$route.path === '/') {
+          e.preventDefault()
+          store.triggerNewsfeedRefresh()
+      } else {
+          navigate(e)
+      }
+    },
     toggleTheme(e) {
       const isDark = e.target.checked
       store.setTheme(isDark ? 'dark' : 'light')

@@ -44,7 +44,7 @@
       <div class="mt-3 p-3 bg-light rounded relative">
         <div class="d-flex justify-content-between align-items-center mb-2">
              <div>
-                <h5 class="mb-0 text-primary">{{ review.ProductName }}</h5>
+                <h5 class="mb-0 text-primary" v-html="formatContent(review.ProductName)"></h5>
                 <div class="d-flex align-items-center mt-1">
                     <i v-for="n in 5" :key="n" 
                        :class="['ri-star-fill font-size-18', n <= review.Rating ? 'text-warning' : 'text-secondary opacity-50']">
@@ -52,27 +52,144 @@
                     <span class="ms-2 text-dark fw-bold">({{ review.Rating }}/5)</span>
                 </div>
              </div>
-             <span class="badge bg-success font-size-16 rounded-pill px-3 py-2">${{ review.Price || review.price || 0 }}</span>
+             <span class="badge bg-success font-size-16 rounded-pill px-3 py-2">{{ formatPrice(review.Price || review.price || 0) }}₫</span>
         </div>
       </div>
 
       <div class="mt-3">
-        <p class="font-size-16">{{ review.ReviewText }}</p>
+        <p class="font-size-16" v-html="formatContent(review.ReviewText)"></p>
       </div>
 
-      <!-- Images Grid -->
-      <div v-if="images.length" class="user-post mt-3">
-        <div v-if="images.length > 1" class="d-grid grid-rows-2 grid-flow-col gap-2">
-          <div :class="images.length === 2 ? 'col-6' : 'row-span-2 row-span-md-1'" v-for="(img, index) in images.slice(0, 3)" :key="index">
-            <img :src="getValues(img)" @error="handleImageError" alt="post-image" class="img-fluid rounded w-100 h-100 object-cover" style="min-height: 200px; object-fit: cover;">
-          </div>
+      <!-- Link Preview Card -->
+      <div v-if="linkMetadata" class="mt-3 link-preview-container">
+          <a :href="linkMetadata.url" target="_blank" class="text-decoration-none border rounded d-block overflow-hidden bg-white shadow-sm hover-shadow">
+              <div class="row g-0">
+                  <div v-if="linkMetadata.image" class="col-4 position-relative">
+                      <img :src="linkMetadata.image" class="w-100 h-100 object-cover" style="min-height: 120px;">
+                      <div v-if="linkMetadata.publisher.includes('SHOPEE')" class="position-absolute bottom-0 end-0 p-1 bg-white rounded-start" style="opacity: 0.9;">
+                          <span class="text-orange font-size-10 fw-bold">Shopee</span>
+                      </div>
+                  </div>
+                  <div :class="linkMetadata.image ? 'col-8' : 'col-12'">
+                      <div class="p-3 d-flex flex-column justify-content-center h-100 bg-soft-light">
+                          <div class="mb-1 text-secondary font-size-10 fw-bold letter-spacing-1">{{ linkMetadata.publisher }}</div>
+                          <h6 class="mb-1 text-dark fw-bold text-truncate-2 font-size-14 line-height-1-4">{{ linkMetadata.title }}</h6>
+                          <p v-if="linkMetadata.description" class="mb-0 text-secondary font-size-12 text-truncate-2 line-height-1-4">{{ linkMetadata.description }}</p>
+                      </div>
+                  </div>
+              </div>
+          </a>
+          <button class="btn btn-sm btn-icon btn-soft-danger position-absolute top-0 end-0 m-2 rounded-circle" 
+                  @click.stop="linkMetadata = null" 
+                  style="width: 24px; height: 24px; z-index: 5;">
+              <i class="ri-close-line font-size-14"></i>
+          </button>
+      </div>
+
+      <!-- Images Grid (Facebook Style) -->
+      <div v-if="images.length > 0" class="user-post mt-3">
+        <!-- 1 Image -->
+        <div v-if="images.length === 1">
+           <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
+                class="img-fluid rounded w-100 object-cover cursor-pointer" 
+                style="max-height: 500px;" 
+                @click="openLightbox(0)">
         </div>
-        <div v-else>
-           <img :src="getValues(images[0])" @error="handleImageError" alt="post-image" class="img-fluid rounded w-100">
+
+        <!-- 2 Images -->
+        <div v-if="images.length === 2" class="row gx-2">
+           <div class="col-6" v-for="(img, i) in images" :key="i">
+              <img :src="getProductImageUrl(img)" @error="handleImageError" 
+                   class="img-fluid rounded w-100 h-100 cursor-pointer" 
+                   style="object-fit: cover; height: 300px;"
+                   @click="openLightbox(i)">
+           </div>
+        </div>
+
+        <!-- 3+ Images -->
+        <div v-if="images.length >= 3" class="row gx-2">
+           <!-- Left Column -->
+           <div class="col-6">
+               <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
+                    class="img-fluid rounded w-100 h-100 cursor-pointer" 
+                    style="object-fit: cover; height: 400px;"
+                    @click="openLightbox(0)">
+           </div>
+           
+           <!-- Right Column -->
+           <div class="col-6 d-flex flex-column gap-2" style="height: 400px;">
+               <!-- Top Right -->
+               <div class="flex-grow-1 position-relative overflow-hidden rounded">
+                   <img :src="getProductImageUrl(images[1])" @error="handleImageError" 
+                        class="img-fluid w-100 h-100 cursor-pointer" 
+                        style="object-fit: cover; position: absolute; inset: 0;"
+                        @click="openLightbox(1)">
+               </div>
+               
+                <!-- Bottom Right (with Overlay) -->
+                <div class="flex-grow-1 position-relative overflow-hidden rounded cursor-pointer" @click="openLightbox(2)">
+                    <img :src="getProductImageUrl(images[2])" @error="handleImageError" 
+                         class="img-fluid w-100 h-100" 
+                         style="object-fit: cover; position: absolute; inset: 0; z-index: 1;">
+                    
+                    <!-- Overlay Counter -->
+                    <div v-if="images.length > 3" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
+                         style="background: rgba(0,0,0,0.5); z-index: 2;">
+                        <span class="text-white h2 mb-0 fw-bold">+{{ images.length - 3 }}</span>
+                    </div>
+                </div>
+           </div>
         </div>
       </div>
 
-      <!-- Footer Section -->
+    <!-- Lightbox Modal -->
+    <!-- Lightbox Modal -->
+    <Teleport to="body">
+        <div v-if="showLightbox" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 10000; background-color: black !important;">
+            <!-- Close Button -->
+            <button class="btn btn-icon position-absolute top-0 end-0 m-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
+                    @click="closeLightbox" 
+                    style="z-index: 10010; background: #333; width: 40px; height: 40px;">
+                <i class="ri-close-line font-size-24"></i>
+            </button>
+            
+            <!-- Prev Button -->
+            <button v-if="images.length > 1" class="btn btn-icon position-absolute start-0 ms-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
+                    @click.stop="prevImage" 
+                    style="z-index: 10010; background: #333; width: 40px; height: 40px;">
+                <i class="ri-arrow-left-s-line font-size-24"></i>
+            </button>
+
+            <div class="d-flex flex-column align-items-center w-100 h-100 justify-content-center p-0">
+                <div class="flex-grow-1 d-flex align-items-center justify-content-center w-100 position-relative" style="min-height: 0;">
+                    <img :src="getProductImageUrl(images[currentImageIndex])" 
+                         style="max-height: 100vh; max-width: 100vw; height: auto; width: auto; min-width: 40%; min-height: 40%; object-fit: contain;">
+                </div>
+                
+                <!-- Thumbnails Bar -->
+                <div class="d-flex mb-3 overflow-auto w-100 justify-content-center position-absolute bottom-0" style="height: 80px; z-index: 10010;">
+                    <div class="bg-dark bg-opacity-75 rounded-pill p-2 d-flex align-items-center justify-content-center">
+                        <img v-for="(img, idx) in images" :key="idx" 
+                             :src="getProductImageUrl(img)" 
+                             class="img-thumbnail mx-2 cursor-pointer border-0"
+                             :class="{'opacity-100 ring-2 ring-primary scale-110': idx === currentImageIndex, 'opacity-50': idx !== currentImageIndex}"
+                             style="width: 50px; height: 50px; object-fit: cover; transition: all 0.3s ease;"
+                             :style="idx === currentImageIndex ? 'transform: scale(1.3); z-index: 10;' : ''"
+                             @click.stop="currentImageIndex = idx">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Next Button -->
+            <button v-if="images.length > 1" class="btn btn-icon position-absolute end-0 me-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
+                    @click.stop="nextImage" 
+                    style="z-index: 10010; background: #333; width: 40px; height: 40px;">
+                <i class="ri-arrow-right-s-line font-size-24"></i>
+            </button>
+        </div>
+    </Teleport>
+
+     <!-- Footer Section -->
       <div class="comment-area mt-3">
         <div class="d-flex justify-content-between align-items-center flex-wrap">
           <div class="d-flex align-items-center">
@@ -99,13 +216,15 @@
         <hr class="my-3">
 
         <!-- Comment Input -->
-        <form class="comment-text d-flex align-items-center" action="javascript:void(0);">
+        <form class="comment-text d-flex align-items-center" action="javascript:void(0);" @submit.prevent="submitComment">
           <div class="input-group">
-             <input type="text" class="form-control rounded-pill bg-soft-primary border-0" placeholder="Enter Your Comment">
+             <input type="text" class="form-control rounded-pill bg-soft-primary border-0" 
+                    placeholder="Enter Your Comment"
+                    v-model="newCommentText"
+                    :disabled="isSubmittingComment">
              <div class="input-group-append d-flex align-items-center position-absolute end-0 top-50 translate-middle-y me-3" style="z-index: 5;">
+                <a href="javascript:void(0);" class="me-2 text-secondary" @click="submitComment"><i class="ri-send-plane-fill text-primary" v-if="newCommentText.trim()"></i></a>
                 <a href="javascript:void();" class="me-2 text-secondary"><i class="ri-link"></i></a>
-                <a href="javascript:void();" class="me-2 text-secondary"><i class="ri-user-smile-line"></i></a>
-                <a href="javascript:void();" class="text-secondary"><i class="ri-camera-line"></i></a>
              </div>
           </div>
         </form>
@@ -116,9 +235,15 @@
     <div v-if="showModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-          <div class="modal-header">
+          <div class="modal-header d-flex justify-content-between align-items-center">
             <h5 class="modal-title">Comments</h5>
-            <button type="button" class="btn-close" @click="closeModal"></button>
+            <div class="d-flex align-items-center">
+                <div class="btn-group btn-group-sm me-3">
+                    <button class="btn" :class="sortOrder === 'latest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('latest')">Newest</button>
+                    <button class="btn" :class="sortOrder === 'oldest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('oldest')">Oldest</button>
+                </div>
+                <button type="button" class="btn-close" @click="closeModal"></button>
+            </div>
           </div>
           <div class="modal-body" @scroll="handleCommentScroll">
             <ul class="list-inline m-0 p-0">
@@ -136,8 +261,16 @@
           </div>
           <div class="modal-footer p-2">
              <div class="d-flex w-100 align-items-center">
-                 <input type="text" class="form-control rounded-pill border-0 bg-soft-primary" placeholder="Write a comment...">
-                 <button class="btn btn-primary rounded-pill ms-2 px-3"><i class="ri-send-plane-fill"></i></button>
+                 <input type="text" class="form-control rounded-pill border-0 bg-soft-primary" 
+                        placeholder="Write a comment..." 
+                        v-model="newCommentText" 
+                        @keyup.enter="submitComment"
+                        :disabled="isSubmittingComment">
+                 <button class="btn btn-primary rounded-pill ms-2 px-3" 
+                         @click="submitComment"
+                         :disabled="isSubmittingComment">
+                     <i class="ri-send-plane-fill"></i>
+                 </button>
              </div>
           </div>
         </div>
@@ -146,9 +279,52 @@
   </div>
 </template>
 
+<style scoped>
+.cursor-pointer {
+    cursor: pointer;
+}
+.object-cover {
+    object-fit: cover;
+}
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.letter-spacing-1 {
+    letter-spacing: 0.5px;
+}
+.hover-shadow {
+    transition: all 0.3s ease;
+}
+.hover-shadow:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+    transform: translateY(-2px);
+}
+.link-preview-container {
+    position: relative;
+    max-width: 100%;
+}
+.line-height-1-4 {
+    line-height: 1.4;
+}
+.bg-soft-light {
+    background-color: var(--bs-light);
+}
+
+/* Lightbox specific overrides */
+.ring-2 {
+    outline: 2px solid var(--bs-primary);
+}
+.scale-110 {
+    transform: scale(1.1);
+}
+</style>
+
 <script>
 import { getUserProfile } from '../api/auth'
-import { getListCommentByReviewID } from '../api/comment'
+import { getListCommentByReviewID, createAComment } from '../api/comment'
 import { getAvatar } from '../utils/avatar'
 import CommentItem from './CommentItem.vue'
 
@@ -171,7 +347,16 @@ export default {
       takeComments: 20,
       hasMoreComments: true,
       loadingComments: false,
-      totalComments: 0
+      totalComments: 0,
+      // Lightbox State
+      showLightbox: false,
+      currentImageIndex: 0,
+      newCommentText: '',
+      isSubmittingComment: false,
+      currentUser: null,
+      sortOrder: 'latest', // 'latest' or 'oldest'
+      linkMetadata: null,
+      isFetchingMetadata: false
     }
   },
   async mounted() {
@@ -206,6 +391,12 @@ export default {
     }
     // Load comment count immediately
     this.loadComments()
+    
+    // Fetch Current User for optimistic commenting
+    this.fetchCurrentUser()
+    
+    // Check for link preview
+    this.checkLinkPreview()
   },
   computed: {
     images() {
@@ -220,17 +411,38 @@ export default {
   },
   methods: {
     getAvatar,
+    async fetchCurrentUser() {
+        try {
+            const token = localStorage.getItem('token')
+            if (!token) return
+            const base64Url = token.split('.')[1]
+            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+            const userId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
+            if (userId) {
+                const res = await getUserProfile(userId)
+                this.currentUser = res.data || res
+            }
+        } catch (e) {
+            console.error('Failed to fetch current user profile', e)
+        }
+    },
     formatTime(timestamp) {
         if (!timestamp) return ''
         const date = new Date(timestamp)
         return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     },
-    getValues(img) {
-        if (!img) return ''
-        if (img.startsWith('http')) return img
-        if (img.includes('img5.jpg')) return '/assets/images/page-img/50.jpg' // Placeholder map
-        if (img.includes('img20.jpg')) return '/assets/images/page-img/51.jpg' // Placeholder map
-        return `/assets/images/page-img/${img}`
+    getProductImageUrl(imgRaw) {
+        if (!imgRaw) return ''
+        if (imgRaw.startsWith('http')) return imgRaw
+        
+        // Extract filename from path (e.g. Uploads/Reviews/UserID_1/Review_202/1.jpg -> 1.jpg)
+        const fileName = imgRaw.split(/[/\\]/).pop()
+        
+        // Encode for Vietnamese characters support
+        const encodedName = encodeURIComponent(fileName)
+        
+        const baseUrl = import.meta.env.VITE_API_URL || 'https://hoangapi.tryasp.net/api'
+        return `${baseUrl}/Product/images/${this.review.OwnerID}/${this.review.ReviewId}/${encodedName}`
     },
     handleImageError(e) {
         e.target.src = '/assets/images/small/img-1.jpg'
@@ -271,6 +483,7 @@ export default {
                 
                 if (newComments.length > 0) {
                      this.comments = [...this.comments, ...newComments]
+                     this.sortComments() // Keep entire list sorted based on preference
                      this.skipComments += newComments.length
                 }
                 
@@ -296,6 +509,137 @@ export default {
     navigateToProfile() {
         if (this.review.OwnerID) {
             this.$router.push('/search-result/' + this.review.OwnerID)
+        }
+    },
+    formatPrice(price) {
+        if (!price) return '0'
+        return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+    },
+    formatContent(text) {
+        if (!text) return ''
+        
+        // Escape HTML to prevent XSS
+        let escaped = text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;')
+
+        // Convert newlines to <br>
+        escaped = escaped.replace(/\n/g, '<br>')
+
+        // Detect URLs and wrap in <a> tags
+        const urlRegex = /(https?:\/\/[^\s]+)/g
+        return escaped.replace(urlRegex, '<a href="$1" target="_blank" class="text-primary text-decoration-underline">$1</a>')
+    },
+    checkLinkPreview() {
+        const text = this.review.ReviewText || ''
+        const urlRegex = /(https?:\/\/[^\s]+)/
+        const match = text.match(urlRegex)
+        if (match) {
+            this.fetchLinkMetadata(match[0])
+        }
+    },
+    async fetchLinkMetadata(url) {
+        if (this.isFetchingMetadata) return
+        this.isFetchingMetadata = true
+        try {
+            // Using Microlink API (Free tier)
+            const response = await fetch(`https://api.microlink.io?url=${encodeURIComponent(url)}`)
+            const data = await response.json()
+            if (data && data.status === 'success') {
+                this.linkMetadata = {
+                    url: url,
+                    title: data.data.title,
+                    description: data.data.description,
+                    image: data.data.image?.url || data.data.logo?.url,
+                    publisher: data.data.publisher || new URL(url).hostname.replace('www.', '').toUpperCase()
+                }
+            }
+        } catch (e) {
+            console.error('Failed to fetch link metadata', e)
+        } finally {
+            this.isFetchingMetadata = false
+        }
+    },
+    openLightbox(index) {
+        this.currentImageIndex = index
+        this.showLightbox = true
+        document.body.style.overflow = 'hidden'
+    },
+    closeLightbox() {
+        this.showLightbox = false
+        document.body.style.overflow = ''
+    },
+    setSortOrder(order) {
+        if (this.sortOrder === order) return
+        this.sortOrder = order
+        this.sortComments()
+    },
+    sortComments() {
+        if (this.sortOrder === 'latest') {
+            // Newest at top (descending timestamp or temporary ID)
+            this.comments.sort((a, b) => {
+                const dateA = new Date(a.createdAt || a.CreatedDate || a.commentDate || 0)
+                const dateB = new Date(b.createdAt || b.CreatedDate || b.commentDate || 0)
+                return dateB - dateA
+            })
+        } else {
+            // Oldest at top (ascending)
+            this.comments.sort((a, b) => {
+                const dateA = new Date(a.createdAt || a.CreatedDate || a.commentDate || 0)
+                const dateB = new Date(b.createdAt || b.CreatedDate || b.commentDate || 0)
+                return dateA - dateB
+            })
+        }
+    },
+    nextImage() {
+        this.currentImageIndex = (this.currentImageIndex + 1) % this.images.length
+    },
+    prevImage() {
+        this.currentImageIndex = (this.currentImageIndex - 1 + this.images.length) % this.images.length
+    },
+    async submitComment() {
+        if (!this.newCommentText.trim()) return
+        
+        const textToSubmit = this.newCommentText
+        this.isSubmittingComment = true
+        try {
+            const payload = {
+                ReviewID: this.review.ReviewId,
+                ReviewText: textToSubmit
+            }
+            
+            await createAComment(payload)
+            
+            // Construct local comment object for optimistic update
+            const localComment = {
+                id: Date.now(), // Temporary ID
+                content: textToSubmit, // Some versions use content
+                reviewText: textToSubmit, // User said ReviewText in payload
+                commentText: textToSubmit,
+                createdAt: new Date().toISOString(),
+                userId: this.currentUser?.userId || this.currentUser?.id,
+                userName: this.currentUser?.firstName ? `${this.currentUser.firstName} ${this.currentUser.lastName}` : (this.currentUser?.username || 'You'),
+                userAvatar: this.currentUser?.avatar || this.currentUser?.Avatar
+            }
+
+            // Add to list based on current sort order
+            if (this.sortOrder === 'latest') {
+                this.comments.unshift(localComment)
+            } else {
+                this.comments.push(localComment)
+            }
+            
+            this.totalComments++
+            this.newCommentText = ''
+            
+        } catch (e) {
+            console.error('Failed to submit comment:', e)
+            alert('Failed to post comment.')
+        } finally {
+            this.isSubmittingComment = false
         }
     }
   }

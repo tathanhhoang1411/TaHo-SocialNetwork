@@ -5,7 +5,7 @@ export const store = reactive({
         {
             id: 'ai-chat',
             name: 'AI Chat',
-            img: '/assets/images/user/1.jpg', // Có thể dùng ảnh khác nếu muốn
+            img: '/assets/images/user/1.jpg',
             isAI: true,
             isUnread: false,
             unreadCount: 0,
@@ -15,7 +15,6 @@ export const store = reactive({
     ],
     theme: localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     updateConversations(newConversations) {
-        // Giữ lại AI Chat và gộp với dữ liệu mới
         const aiEntry = this.conversations.find(c => c.id === 'ai-chat')
         this.conversations = aiEntry ? [aiEntry, ...newConversations] : newConversations
     },
@@ -34,5 +33,9 @@ export const store = reactive({
         } else {
             document.body.classList.remove('dark-mode')
         }
+    },
+    newsfeedRefreshKey: 0,
+    triggerNewsfeedRefresh() {
+        this.newsfeedRefreshKey++
     }
 })

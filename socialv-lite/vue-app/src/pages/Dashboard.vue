@@ -3,7 +3,7 @@
     <div class="row">
       <div class="col-lg-8 row m-0 p-0">
         <div class="col-sm-12">
-          <CreatePost />
+          <CreatePost @post-created="initialLoad" />
         </div>
 
         <!-- Dynamic Reviews Section -->
@@ -33,6 +33,7 @@ import CreatePost from '../components/CreatePost.vue'
 import ReviewItem from '../components/ReviewItem.vue'
 import Stories from '../components/Stories.vue'
 import { getAllListReview } from '../api/review'
+import { store } from '../store'
 
 export default {
   name: 'Dashboard',
@@ -42,8 +43,14 @@ export default {
       reviews: [],
       loadingReviews: false,
       skip: 0,
-      take: 10,
-      hasMore: true
+      take: 5,
+      hasMore: true,
+      store
+    }
+  },
+  watch: {
+    'store.newsfeedRefreshKey'() {
+        this.initialLoad()
     }
   },
   async mounted() {
@@ -57,13 +64,17 @@ export default {
     async initialLoad() {
         try {
             this.loadingReviews = true
+            this.reviews = [] // Clear immediately for visual feedback
+            this.skip = 0
+            this.hasMore = true
+            window.scrollTo(0, 0)
             const res = await getAllListReview(this.skip, this.take)
             if (res.success && res.data) {
                 this.reviews = res.data
                 if (res.data.length < this.take) {
                     this.hasMore = false
                 }
-                this.skip += this.take
+                this.skip = res.data.length
             }
         } catch (e) {
             console.error('Failed to load reviews', e)

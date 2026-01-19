@@ -11,3 +11,17 @@ export const getAllListReview = async (skip = 0, take = 10) => {
     })
     return response.data
 }
+
+export const createAReview = async (data) => {
+    const response = await client.post('/Review/CreateAReview', data)
+    return response.data
+}
+
+export const createAProductReview = async (formData) => {
+    const response = await client.post('/Product/CreateAProductReview', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    })
+    return response.data
+}
