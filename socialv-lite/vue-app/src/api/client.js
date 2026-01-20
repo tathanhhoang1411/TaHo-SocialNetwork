@@ -42,6 +42,13 @@ const performSilentLogin = async () => {
 
     try {
         const credentials = JSON.parse(atob(credsBase64))
+
+        // Google accounts don't have a password in local storage, so we can't do regular silent login
+        if (credentials.method === 'google') {
+            console.log('SilentLogin: Google account session expired, redirecting to login')
+            throw new Error('Google session requires re-authentication')
+        }
+
         console.log('SilentLogin: Attempting refresh for user:', credentials.username || credentials.email)
 
         // Use a clean axios instance to avoid interceptor loops

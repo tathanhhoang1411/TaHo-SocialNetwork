@@ -102,15 +102,6 @@
                   {{ loginForm.error }}
                 </div>
               </form>
-
-              <!-- Social Login -->
-              <div class="social-divider">
-                <span>or continue with</span>
-              </div>
-              <div class="social-buttons">
-                <!-- Google Standard Button Container -->
-                <div id="google-login-btn"></div>
-              </div>
             </div>
 
             <!-- Signup Form (Step 1) -->
@@ -248,6 +239,17 @@
               </form>
             </div>
           </transition>
+
+          <!-- Social Login (Persistent) -->
+          <div v-show="!verifyMode && activeTab !== 'verify'" class="social-login-section">
+            <div class="social-divider">
+              <span>or continue with</span>
+            </div>
+            <div class="social-buttons">
+              <!-- Google Standard Button Container -->
+              <div id="google-login-btn"></div>
+            </div>
+          </div>
         </div>
       </div><!-- End col-md-6 -->
     </div><!-- End row -->
@@ -515,23 +517,39 @@ export default {
       this.loginForm.error = null
 
       try {
-        const data = await googleLogin(idToken)
-        const responseData = data.data
-        const token = responseData?.token || responseData?.accessToken || data.token
-
+        const res = await googleLogin(idToken)
+        const responseData = res.data || res // Handle potential axios data unwrapping
+        
+        const token = responseData?.token || responseData?.accessToken || (typeof responseData === 'string' ? responseData : null)
+        const user = responseData?.user || responseData
+        
         if (token) {
           localStorage.setItem('token', token)
-          // Store basic user info for refresh (if backend provides it)
-          if (responseData?.email) {
-            const credentials = { email: responseData.email, method: 'google' }
-            localStorage.setItem('encryptedCredentials', btoa(JSON.stringify(credentials)))
+          
+          // Store user info if available
+          if (user && typeof user === 'object') {
+            localStorage.setItem('user', JSON.stringify(user))
           }
+          
+          // For credentials, we store email and a marker that this is a Google login
+          // We don't store a password for Google accounts
+          const credentials = { 
+            email: user?.email || user?.Email, 
+            method: 'google' 
+          }
+          localStorage.setItem('encryptedCredentials', btoa(JSON.stringify(credentials)))
+          
+          // Redirect to main page and reload to sync all components
           this.$router.push('/')
+          setTimeout(() => {
+            window.location.reload()
+          }, 100)
         } else {
-          this.loginForm.error = 'Google login failed to retrieve local token.'
+          this.loginForm.error = 'Google login successful but no access token was returned.'
         }
       } catch (err) {
-        this.loginForm.error = err.response?.data?.message || 'Google Login failed. Please try again.'
+        console.error('Auth: Google Login Error:', err)
+        this.loginForm.error = err.response?.data?.message || err.response?.data || 'Google Login failed. Please try again.'
       } finally {
         this.loginForm.loading = false
       }
