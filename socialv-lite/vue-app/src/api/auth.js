@@ -69,3 +69,9 @@ export const forgotPassword = async (data) => {
     const response = await client.post('/User/ForgotPassword', data)
     return response.data
 }
+
+export const googleLogin = async (idToken) => {
+    // idToken: string returned by Google
+    const response = await client.post('/User/GoogleLogin', { idToken })
+    return response.data
+}

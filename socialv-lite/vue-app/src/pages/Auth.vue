@@ -108,7 +108,8 @@
                 <span>or continue with</span>
               </div>
               <div class="social-buttons">
-                <button class="social-btn"><i class="ri-google-fill"></i></button>
+                <!-- Google Standard Button Container -->
+                <div id="google-login-btn"></div>
               </div>
             </div>
 
@@ -256,7 +257,7 @@
 
 <script>
 import AuthHero from '../components/auth/AuthHero.vue'
-import { login, register, confirmEmail, resendVerificationCode } from '../api/auth'
+import { login, register, confirmEmail, resendVerificationCode, googleLogin } from '../api/auth'
 
 export default {
   name: 'Auth',
@@ -308,6 +309,9 @@ export default {
         this.loginForm.rememberMe = true
       } catch (e) {}
     }
+
+    // Initialize Google Login
+    this.initGoogleLogin()
   },
   methods: {
     async onLogin() {
@@ -464,6 +468,73 @@ export default {
       this.verifyForm.error = null
       this.verifyForm.success = null
       this.resendCooldown = 0
+    },
+
+    initGoogleLogin() {
+      if (typeof window.google === 'undefined') {
+        // Retry if script not loaded yet
+        setTimeout(() => this.initGoogleLogin(), 500)
+        return
+      }
+
+      const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+      console.log('GoogleLogin: Initializing with ClientID:', clientId)
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: this.handleGoogleResponse,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      })
+
+      // Render the standard Google button
+      window.google.accounts.id.renderButton(
+        document.getElementById('google-login-btn'),
+        { 
+          theme: 'filled_blue', // Use blue theme for the classic 'G' logo
+          size: 'large', 
+          shape: 'circle',
+          type: 'icon',
+        }
+      )
+    },
+
+    triggerGoogleLogin() {
+      // Standard button handles its own click, 
+      // but we keep the method for one-tap/prompt if needed
+      if (typeof window.google !== 'undefined') {
+        window.google.accounts.id.prompt()
+      }
+    },
+
+    async handleGoogleResponse(response) {
+      const idToken = response.credential
+      if (!idToken) return
+
+      this.loginForm.loading = true
+      this.loginForm.error = null
+
+      try {
+        const data = await googleLogin(idToken)
+        const responseData = data.data
+        const token = responseData?.token || responseData?.accessToken || data.token
+
+        if (token) {
+          localStorage.setItem('token', token)
+          // Store basic user info for refresh (if backend provides it)
+          if (responseData?.email) {
+            const credentials = { email: responseData.email, method: 'google' }
+            localStorage.setItem('encryptedCredentials', btoa(JSON.stringify(credentials)))
+          }
+          this.$router.push('/')
+        } else {
+          this.loginForm.error = 'Google login failed to retrieve local token.'
+        }
+      } catch (err) {
+        this.loginForm.error = err.response?.data?.message || 'Google Login failed. Please try again.'
+      } finally {
+        this.loginForm.loading = false
+      }
     }
   }
 }
@@ -712,8 +783,23 @@ export default {
 
 .social-buttons {
   display: flex;
-  gap: 1rem;
   justify-content: center;
+  margin-top: 1rem;
+}
+
+#google-login-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 44px; /* Align slightly smaller for the icon */
+  height: 44px;
+  background: transparent; /* Remove background to see the logo */
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+
+#google-login-btn:hover {
+  transform: translateY(-2px) scale(1.05);
 }
 
 .social-btn {
