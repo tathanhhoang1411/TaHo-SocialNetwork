@@ -10,11 +10,17 @@
           </div>
           <div class="w-100">
             <div class="d-flex justify-content-between">
-              <div>
-                <h5 class="mb-0 d-inline-block">
+              <div class="user-data-block ms-3">
+                <h5 class="mb-0">
                     <a href="javascript:void(0);" @click="navigateToProfile" class="text-body">{{ authorName || 'Unknown User' }}</a>
                 </h5>
-                <span class="mb-0 d-inline-block text-secondary ms-1">reviewed</span>
+                <span class="mb-0 d-inline-block text-secondary ms-1">{{ review.ProductName || review.Rating > 0 ? 'reviewed' : 'posted' }}</span>
+                <span v-if="taggedUsers && taggedUsers.length > 0" class="mb-0 d-inline-block text-secondary font-size-12 ms-1">
+                    — with 
+                    <template v-for="(user, index) in taggedUsers" :key="user.id">
+                        <a href="javascript:void(0);" @click="$router.push('/search-result/' + user.id)" class="fw-bold text-dark">{{ user.name }}</a><span v-if="index < taggedUsers.length - 1">, </span>
+                    </template>
+                </span>
                 <p class="mb-0 text-primary">{{ formatTime(review.CreatedAt) }}</p>
               </div>
               <div class="card-post-toolbar">
@@ -40,24 +46,28 @@
         </div>
       </div>
       
-      <!-- Product Info Section -->
-      <div class="mt-3 p-3 bg-light rounded relative">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-             <div>
-                <h5 class="mb-0 text-primary" v-html="formatContent(review.ProductName)"></h5>
-                <div class="d-flex align-items-center mt-1">
-                    <i v-for="n in 5" :key="n" 
-                       :class="['ri-star-fill font-size-18', n <= review.Rating ? 'text-warning' : 'text-secondary opacity-50']">
-                    </i>
-                    <span class="ms-2 text-dark fw-bold">({{ review.Rating }}/5)</span>
-                </div>
-             </div>
-             <span class="badge bg-success font-size-16 rounded-pill px-3 py-2">{{ formatPrice(review.Price || review.price || 0) }}₫</span>
-        </div>
+      <!-- Product Info Section (Only for Review Posts) -->
+      <div v-if="review.ProductName || (review.Rating > 0)" class="mt-3 p-3 bg-light rounded shadow-sm border border-light">
+          <div class="d-flex justify-content-between align-items-center">
+              <div class="flex-grow-1 me-3">
+                  <h5 v-if="review.ProductName" class="mb-1 text-primary fw-bold" v-html="formatContent(review.ProductName)"></h5>
+                  <div v-if="review.Rating > 0" class="d-flex align-items-center">
+                      <div class="d-flex gap-1">
+                          <i v-for="n in 5" :key="n" 
+                             :class="['ri-star-fill font-size-18', n <= review.Rating ? 'text-warning' : 'text-secondary opacity-50']">
+                          </i>
+                      </div>
+                      <span class="ms-2 text-secondary font-size-14">({{ review.Rating }}/5)</span>
+                  </div>
+              </div>
+              <div v-if="review.Price > 0" class="flex-shrink-0 text-end">
+                  <span class="badge bg-success font-size-14 rounded-pill px-3 py-2 shadow-sm">{{ formatPrice(review.Price || review.price || 0) }}₫</span>
+              </div>
+          </div>
       </div>
 
       <div class="mt-3">
-        <p class="font-size-16" v-html="formatContent(review.ReviewText)"></p>
+        <p class="font-size-15 line-height-1-5" v-html="formatContent(review.ReviewText)"></p>
       </div>
 
       <!-- Link Preview Card -->
@@ -71,19 +81,14 @@
                       </div>
                   </div>
                   <div :class="linkMetadata.image ? 'col-8' : 'col-12'">
-                      <div class="p-3 d-flex flex-column justify-content-center h-100 bg-soft-light">
-                          <div class="mb-1 text-secondary font-size-10 fw-bold letter-spacing-1">{{ linkMetadata.publisher }}</div>
+                      <div class="p-3 d-flex flex-column justify-content-center h-100 bg-soft-light" style="min-height: 120px;">
+                          <div class="mb-1 text-secondary font-size-10 fw-bold letter-spacing-1 text-uppercase">{{ linkMetadata.publisher || 'LINK' }}</div>
                           <h6 class="mb-1 text-dark fw-bold text-truncate-2 font-size-14 line-height-1-4">{{ linkMetadata.title }}</h6>
                           <p v-if="linkMetadata.description" class="mb-0 text-secondary font-size-12 text-truncate-2 line-height-1-4">{{ linkMetadata.description }}</p>
                       </div>
                   </div>
               </div>
           </a>
-          <button class="btn btn-sm btn-icon btn-soft-danger position-absolute top-0 end-0 m-2 rounded-circle" 
-                  @click.stop="linkMetadata = null" 
-                  style="width: 24px; height: 24px; z-index: 5;">
-              <i class="ri-close-line font-size-14"></i>
-          </button>
       </div>
 
       <!-- Images Grid (Facebook Style) -->
@@ -107,37 +112,38 @@
         </div>
 
         <!-- 3+ Images -->
-        <div v-if="images.length >= 3" class="row gx-2">
-           <!-- Left Column -->
-           <div class="col-6">
-               <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
-                    class="img-fluid rounded w-100 h-100 cursor-pointer" 
-                    style="object-fit: cover; height: 400px;"
-                    @click="openLightbox(0)">
-           </div>
-           
-           <!-- Right Column -->
-           <div class="col-6 d-flex flex-column gap-2" style="height: 400px;">
-               <!-- Top Right -->
-               <div class="flex-grow-1 position-relative overflow-hidden rounded">
-                   <img :src="getProductImageUrl(images[1])" @error="handleImageError" 
-                        class="img-fluid w-100 h-100 cursor-pointer" 
-                        style="object-fit: cover; position: absolute; inset: 0;"
-                        @click="openLightbox(1)">
+        <div v-if="images.length >= 3" class="image-grid-container-3 px-2">
+           <div class="row gx-2 h-100">
+               <!-- Left Column -->
+               <div class="col-6 h-100">
+                   <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
+                        class="img-fluid rounded w-100 h-100 cursor-pointer object-cover" 
+                        @click="openLightbox(0)">
                </div>
                
-                <!-- Bottom Right (with Overlay) -->
-                <div class="flex-grow-1 position-relative overflow-hidden rounded cursor-pointer" @click="openLightbox(2)">
-                    <img :src="getProductImageUrl(images[2])" @error="handleImageError" 
-                         class="img-fluid w-100 h-100" 
-                         style="object-fit: cover; position: absolute; inset: 0; z-index: 1;">
-                    
-                    <!-- Overlay Counter -->
-                    <div v-if="images.length > 3" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
-                         style="background: rgba(0,0,0,0.5); z-index: 2;">
-                        <span class="text-white h2 mb-0 fw-bold">+{{ images.length - 3 }}</span>
+               <!-- Right Column -->
+               <div class="col-6 d-flex flex-column gap-2 h-100">
+                   <!-- Top Right -->
+                   <div class="flex-grow-1 position-relative overflow-hidden rounded">
+                       <img :src="getProductImageUrl(images[1])" @error="handleImageError" 
+                            class="img-fluid w-100 h-100 cursor-pointer object-cover" 
+                            style="position: absolute; inset: 0;"
+                            @click="openLightbox(1)">
+                   </div>
+                   
+                    <!-- Bottom Right (with Overlay) -->
+                    <div class="flex-grow-1 position-relative overflow-hidden rounded cursor-pointer" @click="openLightbox(2)">
+                        <img :src="getProductImageUrl(images[2])" @error="handleImageError" 
+                             class="img-fluid w-100 h-100 object-cover" 
+                             style="position: absolute; inset: 0; z-index: 1;">
+                        
+                        <!-- Overlay Counter -->
+                        <div v-if="images.length > 3" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
+                             style="background: rgba(0,0,0,0.5); z-index: 2;">
+                            <span class="text-white h1 mb-0 fw-bold">+{{ images.length - 3 }}</span>
+                        </div>
                     </div>
-                </div>
+               </div>
            </div>
         </div>
       </div>
@@ -313,6 +319,16 @@
     background-color: var(--bs-light);
 }
 
+.image-grid-container-3 {
+    height: 480px;
+    width: 100%;
+}
+@media (max-width: 768px) {
+    .image-grid-container-3 {
+        height: 350px;
+    }
+}
+
 /* Lightbox specific overrides */
 .ring-2 {
     outline: 2px solid var(--bs-primary);
@@ -356,7 +372,8 @@ export default {
       currentUser: null,
       sortOrder: 'latest', // 'latest' or 'oldest'
       linkMetadata: null,
-      isFetchingMetadata: false
+      isFetchingMetadata: false,
+      taggedUsers: []
     }
   },
   async mounted() {
@@ -397,6 +414,9 @@ export default {
     
     // Check for link preview
     this.checkLinkPreview()
+
+    // Parse tagged friends
+    this.parseTags()
   },
   computed: {
     images() {
@@ -518,8 +538,17 @@ export default {
     formatContent(text) {
         if (!text) return ''
         
+        // Remove [tags:...] metadata from display
+        let displayData = text.replace(/\[tags:[\d,]+\]/, '').trim()
+
+        // If we have link preview, remove the primary URL from the text as requested by user
+        if (this.linkMetadata && this.linkMetadata.url) {
+            // We want to remove the specific URL that is being previewed
+            displayData = displayData.replace(this.linkMetadata.url, '').trim()
+        }
+
         // Escape HTML to prevent XSS
-        let escaped = text
+        let escaped = displayData
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -561,6 +590,38 @@ export default {
             console.error('Failed to fetch link metadata', e)
         } finally {
             this.isFetchingMetadata = false
+        }
+    },
+    parseTags() {
+        const text = this.review.ReviewText || ''
+        const tagRegex = /\[tags:([\d,]+)\]/
+        const match = text.match(tagRegex)
+        
+        if (match) {
+            const rawIds = match[1].split(',')
+            this.fetchTaggedProfiles(rawIds)
+        }
+    },
+    async fetchTaggedProfiles(ids) {
+        try {
+            const profiles = await Promise.all(ids.map(async (id) => {
+                try {
+                    const res = await getUserProfile(id)
+                    if (res?.success && res.data) {
+                        return {
+                            id: id,
+                            name: `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim() || res.data.username || `User ${id}`,
+                            avatar: res.data.avatar || res.data.Avatar
+                        }
+                    }
+                } catch (err) {
+                    console.error('ReviewItem: Error fetching tagged profile', id, err)
+                }
+                return null
+            }))
+            this.taggedUsers = profiles.filter(p => p !== null)
+        } catch (e) {
+            console.error('ReviewItem: Failed to fetch tagged profiles', e)
         }
     },
     openLightbox(index) {

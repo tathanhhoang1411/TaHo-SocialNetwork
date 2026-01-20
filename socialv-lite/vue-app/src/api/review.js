@@ -12,6 +12,14 @@ export const getAllListReview = async (skip = 0, take = 10) => {
     return response.data
 }
 
+export const getListReview = async (userId, skip = 0, take = 5) => {
+    const response = await client.get(`/Review/GetListReview`, {
+        params: { userId, skip, take }
+    })
+    return response.data
+}
+
+
 export const createAReview = async (data) => {
     const response = await client.post('/Review/CreateAReview', data)
     return response.data
