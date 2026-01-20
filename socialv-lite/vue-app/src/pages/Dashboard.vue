@@ -13,7 +13,7 @@
            </div>
         </div>
         <div class="col-sm-12" v-for="review in reviews" :key="review.ReviewId">
-           <ReviewItem :review="review" />
+           <ReviewItem :review="review" @delete="handleReviewDeleted" />
         </div>
         <div class="col-sm-12" v-if="loadingReviews && reviews.length > 0">
            <div class="text-center py-3">
@@ -110,6 +110,9 @@ export default {
         if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 500) {
             this.loadMoreReviews()
         }
+    },
+    handleReviewDeleted(reviewId) {
+        this.reviews = this.reviews.filter(r => r.ReviewId !== reviewId)
     }
   }
 }

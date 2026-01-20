@@ -35,25 +35,42 @@ const subscribeTokenRefresh = (cb) => {
 
 const performSilentLogin = async () => {
     const credsBase64 = localStorage.getItem('encryptedCredentials')
-    if (!credsBase64) throw new Error('No credentials for silent login')
-
-    const credentials = JSON.parse(atob(credsBase64))
-    // Use a clean axios instance to avoid interceptor loops
-    const res = await axios.post(`${import.meta.env.VITE_API_URL}/User/Login`, credentials)
-    const token = res.data?.data?.token || res.data?.token
-    if (token) {
-        localStorage.setItem('token', token)
-        return token
+    if (!credsBase64) {
+        console.warn('SilentLogin: No credentials found in localStorage')
+        throw new Error('No credentials for silent login')
     }
-    throw new Error('Silent login failed to get token')
+
+    try {
+        const credentials = JSON.parse(atob(credsBase64))
+        console.log('SilentLogin: Attempting refresh for user:', credentials.username || credentials.email)
+
+        // Use a clean axios instance to avoid interceptor loops
+        const apiUrl = import.meta.env.VITE_API_URL || '/api'
+        const res = await axios.post(`${apiUrl}/User/Login`, credentials)
+
+        const responseData = res.data?.data || res.data
+        const token = responseData?.token || responseData?.accessToken
+
+        if (token) {
+            console.log('SilentLogin: Success, new token received')
+            localStorage.setItem('token', token)
+            return token
+        }
+        throw new Error('Silent login response did not contain a token')
+    } catch (e) {
+        console.error('SilentLogin: Failed', e.message)
+        throw e
+    }
 }
 
 // Request interceptor
 client.interceptors.request.use(async (config) => {
     let token = localStorage.getItem('token')
+    const isAuthPage = ['/login', '/signup', '/auth', '/recover'].includes(window.location.pathname)
 
     // Active Check: If token exists and is about to expire, try silent login
-    if (token && isTokenExpired(token)) {
+    // Don't refresh if we are already on an auth page
+    if (token && isTokenExpired(token) && !isAuthPage) {
         if (!isRefreshing) {
             isRefreshing = true
             try {
@@ -62,10 +79,14 @@ client.interceptors.request.use(async (config) => {
                 onRefreshed(token)
             } catch (err) {
                 isRefreshing = false
-                localStorage.removeItem('token')
-                // If on an auth page, don't redirect to login again to avoid loops
-                if (!['/login', '/signup'].includes(window.location.pathname)) {
+                // Only clear and redirect if it's a definitive auth failure (400, 401, 403)
+                const isAuthError = err.response && [400, 401, 403].includes(err.response.status)
+                if (isAuthError) {
+                    console.warn('SilentLogin: Definitive auth failure, clearing session')
+                    localStorage.removeItem('token')
                     window.location.href = '/login'
+                } else {
+                    console.error('SilentLogin: Network or Server error, keeping existing token for fallback')
                 }
             }
         } else {
@@ -90,8 +111,9 @@ client.interceptors.response.use(
     response => response,
     async (error) => {
         const originalRequest = error.config
+        const isAuthPage = ['/login', '/signup', '/auth', '/recover'].includes(window.location.pathname)
 
-        if (error.response && error.response.status === 401 && !originalRequest._retry) {
+        if (error.response && error.response.status === 401 && !originalRequest._retry && !isAuthPage) {
             originalRequest._retry = true
 
             if (isRefreshing) {
@@ -112,8 +134,9 @@ client.interceptors.response.use(
                 return client(originalRequest)
             } catch (loginErr) {
                 isRefreshing = false
-                localStorage.removeItem('token')
-                if (!['/login', '/signup'].includes(window.location.pathname)) {
+                const isAuthError = loginErr.response && [400, 401, 403].includes(loginErr.response.status)
+                if (isAuthError) {
+                    localStorage.removeItem('token')
                     window.location.href = '/login'
                 }
                 return Promise.reject(loginErr)

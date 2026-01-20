@@ -29,6 +29,15 @@
                     <i class="ri-more-fill"></i>
                   </span>
                   <div class="dropdown-menu m-0 p-0">
+                    <a v-if="isOwner" class="dropdown-item p-3" href="javascript:void(0);" @click="handleDelete">
+                      <div class="d-flex align-items-top">
+                        <div class="h4"><i class="ri-delete-bin-line"></i></div>
+                        <div class="data ms-2">
+                          <h6>Delete Post</h6>
+                          <p class="mb-0">Remove this post forever</p>
+                        </div>
+                      </div>
+                    </a>
                     <a class="dropdown-item p-3" href="#">
                       <div class="d-flex align-items-top">
                         <div class="h4"><i class="ri-save-line"></i></div>
@@ -295,6 +304,7 @@
 .text-truncate-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -341,6 +351,7 @@
 <script>
 import { getUserProfile } from '../api/auth'
 import { getListCommentByReviewID, createAComment } from '../api/comment'
+import { deleteReview } from '../api/review'
 import { getAvatar } from '../utils/avatar'
 import CommentItem from './CommentItem.vue'
 
@@ -427,6 +438,11 @@ export default {
       if (this.review.ProductImage4) imgs.push(this.review.ProductImage4)
       if (this.review.ProductImage5) imgs.push(this.review.ProductImage5)
       return imgs
+    },
+    isOwner() {
+      if (!this.currentUser) return false
+      const myId = this.currentUser.userId || this.currentUser.id || this.currentUser.UserID
+      return String(myId) === String(this.review.OwnerID)
     }
   },
   methods: {
@@ -701,6 +717,28 @@ export default {
             alert('Failed to post comment.')
         } finally {
             this.isSubmittingComment = false
+        }
+    },
+    async handleDelete() {
+        if (!confirm('Bạn có chắc chắn muốn xóa bài viết này không?')) return
+        const rId = this.review.ReviewId || this.review.reviewId || this.review.id || this.review.ReviewID
+        console.log('Delete Request - ID:', rId, 'Full Review Object:', JSON.parse(JSON.stringify(this.review)))
+        
+        try {
+            const res = await deleteReview(rId)
+            console.log('Delete Success:', res)
+            if (res && res.success) {
+                this.$emit('delete', rId)
+            } else {
+                alert(res?.message || 'Xóa bài viết thất bại')
+            }
+        } catch (e) {
+            console.error('Delete Failure - Full Error:', e)
+            if (e.response) {
+                console.error('Error Response Data:', e.response.data)
+                console.error('Error Response Status:', e.response.status)
+            }
+            alert(`Lỗi 500: Server từ chối xóa bài viết. \n\nReviewID gửi đi: ${rId}\nChi tiết lỗi trong Console.`)
         }
     }
   }

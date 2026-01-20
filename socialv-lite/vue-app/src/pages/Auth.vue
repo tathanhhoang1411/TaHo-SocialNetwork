@@ -108,9 +108,7 @@
                 <span>or continue with</span>
               </div>
               <div class="social-buttons">
-                <button class="social-btn"><i class="ri-facebook-fill"></i></button>
                 <button class="social-btn"><i class="ri-google-fill"></i></button>
-                <button class="social-btn"><i class="ri-twitter-fill"></i></button>
               </div>
             </div>
 
@@ -821,17 +819,76 @@ body.dark-mode .glass-btn.primary {
 
 /* Responsive */
 @media (max-width: 768px) {
+  .sign-in-page {
+    padding: 1rem 0 !important;
+    align-items: center !important; /* Center vertically in the viewport */
+    justify-content: flex-start !important;
+  }
+  
+  .container {
+    max-width: 100% !important;
+    padding: 0 1rem !important;
+  }
+
+  .row {
+    flex-direction: column !important; /* Force 1 column, 2 rows */
+    align-items: center !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .col-md-6:first-child {
+    margin-bottom: 0.5rem !important; /* Move higher */
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
   .col-md-6 {
-    padding: 1rem;
+    padding: 0 !important;
+    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .tab-pills {
+    width: 100%;
+    margin-bottom: 1rem !important;
+    padding: 0.25rem !important;
   }
 
   .pill-btn {
-    font-size: 0.9rem;
-    padding: 0.65rem 1rem;
+    font-size: 0.85rem;
+    padding: 0.6rem 0.5rem;
+    white-space: nowrap;
+    flex: 1;
   }
 
   .forms-wrapper {
-    min-height: 380px;
+    min-height: auto;
+    width: 100%;
+  }
+  
+  .auth-form {
+    padding: 0;
+    width: 100% !important;
+  }
+
+  .input-group-glass input {
+    padding: 0.85rem 0.85rem 0.85rem 2.75rem;
+    font-size: 1rem;
+    width: 100%;
+  }
+
+  .glass-btn {
+    padding: 1rem !important;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .pill-btn span {
+    display: inline; /* Keep text visible but small */
   }
 }
 </style>

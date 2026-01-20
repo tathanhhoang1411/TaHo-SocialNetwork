@@ -146,7 +146,7 @@
                     </div>
 
                     <div v-for="(review, index) in reviews" :key="review.ReviewId || review.reviewId || index" class="col-sm-12 mb-3">
-                        <ReviewItem :review="review" />
+                        <ReviewItem :review="review" @delete="handleReviewDeleted" />
                     </div>
 
                     <div v-if="loadingReviews && reviews.length > 0" class="col-sm-12 text-center py-3">
@@ -414,6 +414,9 @@ export default {
         } catch (e) {
             console.error('Profile: Failed to load friends', e)
         }
+    },
+    handleReviewDeleted(reviewId) {
+        this.reviews = this.reviews.filter(r => (r.ReviewId || r.reviewId) !== reviewId)
     }
   }
 }
