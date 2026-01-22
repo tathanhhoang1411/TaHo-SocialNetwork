@@ -46,10 +46,10 @@
                     <div class="form-group row align-items-center">
                       <div class="col-md-12">
                         <div class="profile-img-edit">
-                           <img class="profile-pic" :src="getAvatarUrl" alt="profile-pic">
+                           <img class="iq-profile-pic" :src="getAvatarUrl" alt="profile-pic">
                           <div class="p-image">
-                            <i class="ri-pencil-line upload-button text-white"></i>
-                            <input class="file-upload" type="file" accept="image/*" @change="handleFileUpload" />
+                            <i class="ri-pencil-line iq-upload-button text-white"></i>
+                            <input class="iq-file-upload" type="file" accept="image/*" @change="handleFileUpload" />
                           </div>
                         </div>
                       </div>
@@ -330,7 +330,7 @@ export default {
         // but for now we just store the file for submission.
         const reader = new FileReader()
         reader.onload = (e) => {
-            const img = document.querySelector('.profile-pic')
+            const img = document.querySelector('.iq-profile-pic')
             if (img) img.src = e.target.result
         }
         reader.readAsDataURL(this.avatarFile)

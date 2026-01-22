@@ -65,15 +65,15 @@ const PagesComingSoon = () => import('./pages/PagesComingSoon.vue')
 
 const routes = [
   { path: '/', component: Dashboard },
-  { path: '/profile/:userId?', component: Profile },
   { path: '/profile/edit', component: EditProfile },
-  { path: '/account-setting', component: AccountSetting },
-  { path: '/privacy-setting', component: PrivacySetting },
   { path: '/profile/images', component: ProfileImages },
   { path: '/profile/videos', component: ProfileVideos },
   { path: '/profile/forum', component: ProfileForum },
   { path: '/profile/badges', component: ProfileBadges },
   { path: '/profile/events', component: ProfileEvents },
+  { path: '/profile/:userId?', component: Profile },
+  { path: '/account-setting', component: AccountSetting },
+  { path: '/privacy-setting', component: PrivacySetting },
   { path: '/group', component: Group },
   { path: '/group/detail', component: GroupDetail },
   { path: '/todo', component: Todo },
