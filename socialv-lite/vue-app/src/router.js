@@ -216,7 +216,7 @@ router.beforeEach(async (to, from, next) => {
     const decoded = parseJwt(token)
     if (decoded && decoded.exp) {
       const currentTime = Date.now() / 1000
-      if (decoded.exp < currentTime) {
+      if (decoded.exp < currentTime + 60) {
         // Token expired, try silent login
         console.log('Token expired. Attempting silent login...')
         const encryptedCredentials = localStorage.getItem('encryptedCredentials')

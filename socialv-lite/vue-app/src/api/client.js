@@ -24,8 +24,8 @@ const isTokenExpired = (token) => {
 let isRefreshing = false
 let refreshSubscribers = []
 
-const onRefreshed = (token) => {
-    refreshSubscribers.map(cb => cb(token))
+const onRefreshed = (token, error = null) => {
+    refreshSubscribers.map(cb => cb(token, error))
     refreshSubscribers = []
 }
 
@@ -86,6 +86,7 @@ client.interceptors.request.use(async (config) => {
                 onRefreshed(token)
             } catch (err) {
                 isRefreshing = false
+                onRefreshed(null, err)
                 // Only clear and redirect if it's a definitive auth failure (400, 401, 403)
                 const isAuthError = err.response && [400, 401, 403].includes(err.response.status)
                 if (isAuthError) {
@@ -98,8 +99,11 @@ client.interceptors.request.use(async (config) => {
             }
         } else {
             // Wait for refresh to finish
-            return new Promise((resolve) => {
-                subscribeTokenRefresh((newToken) => {
+            return new Promise((resolve, reject) => {
+                subscribeTokenRefresh((newToken, error) => {
+                    if (error) {
+                        return reject(error)
+                    }
                     config.headers.Authorization = `Bearer ${newToken}`
                     resolve(config)
                 })
@@ -124,8 +128,11 @@ client.interceptors.response.use(
             originalRequest._retry = true
 
             if (isRefreshing) {
-                return new Promise((resolve) => {
-                    subscribeTokenRefresh((token) => {
+                return new Promise((resolve, reject) => {
+                    subscribeTokenRefresh((token, error) => {
+                        if (error) {
+                            return reject(error)
+                        }
                         originalRequest.headers.Authorization = `Bearer ${token}`
                         resolve(client(originalRequest))
                     })
@@ -141,6 +148,7 @@ client.interceptors.response.use(
                 return client(originalRequest)
             } catch (loginErr) {
                 isRefreshing = false
+                onRefreshed(null, loginErr)
                 const isAuthError = loginErr.response && [400, 401, 403].includes(loginErr.response.status)
                 if (isAuthError) {
                     localStorage.removeItem('token')

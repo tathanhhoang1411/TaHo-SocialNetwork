@@ -6,7 +6,7 @@
           <img :src="getAvatar(user.receiverId || user.userId || user.id, user.img || user.avatar)" class="rounded-circle" alt="user">
         </div>
         <div>
-           <h6 class="mb-0 text-white font-size-14">{{ user.name }}</h6>
+           <h6 class="mb-0 text-white font-size-14">{{ formatDisplayName(user.name) }}</h6>
            <small class="font-size-11 text-white-50">Online</small>
         </div>
       </div>
@@ -49,7 +49,7 @@
                          alt="" @click="goToUserProfile({ id: m.senderId })">
                     <div class="bubble-container">
                         <small :class="['sender-name d-flex align-items-center font-size-10 text-secondary mb-1 px-1', m.isSent ? 'justify-content-end' : '']">
-                            <span class="fw-bold">{{ m.senderName || (m.isSent ? 'Bạn' : 'Người dùng') }}</span>
+                            <span class="fw-bold">{{ formatDisplayName(m.senderName || (m.isSent ? 'Bạn' : 'Người dùng')) }}</span>
                             <span class="mx-1 opacity-50">•</span>
                             <span class="opacity-70">{{ formatTime(m.timestamp) }}</span>
                         </small>
@@ -303,7 +303,15 @@ export default {
             }
         })
     },
-    handleReceiveMessage(m) {
+    handleReceiveMessage(data) {
+        // SignalR may send data as an object OR an array [senderId, messageData]
+        let m = data
+        if (Array.isArray(data)) {
+            // If it's an array, the actual message data is usually the second element
+            // or we might need to combine them. Based on signalR.js, it passes args directly.
+            m = data.length > 1 ? data[1] : data[0]
+        }
+
         const msgConvId = m.conversationId || m.ConversationId
         const senderId = m.senderId || m.SenderId
         const receiverId = m.receiverId || m.ReceiverId
@@ -445,7 +453,8 @@ export default {
         
         // Prevent duplication & Handle Optimistic UI Replacement
         const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
-        const isMine = currentIdStr && senderId && String(senderId) === currentIdStr
+        const realSenderId = senderId || m.senderId || m.SenderId || m.userId || m.UserId
+        const isMine = currentIdStr && realSenderId && String(realSenderId) === currentIdStr
 
         // Nếu là tin nhắn của chính mình, hãy tìm xem có tin nhắn tạm (sending) nào không để thay thế
         if (isMine) {
@@ -453,7 +462,7 @@ export default {
             if (tempMsg) {
                 tempMsg.id = msgId;
                 tempMsg.status = 'sent';
-                tempMsg.content = m.content || m.Content;
+                tempMsg.content = m.content || m.Content || m.message || m.Message || tempMsg.content;
                 return;
             }
         }
@@ -468,7 +477,7 @@ export default {
             id: msgId,
             content: m.mediaUrl || m.MediaUrl || m.content || m.Content || m.message || m.Message || '',
             messageType: isImage ? 1 : (isVoice ? 2 : 0),
-            senderId: senderId,
+            senderId: realSenderId,
             senderName: m.senderName || m.SenderName || (isMine ? 'Bạn' : 'Người dùng'),
             senderAvatar: m.senderAvatar || m.SenderAvatar || null,
             isSent: !!isMine,
@@ -721,27 +730,26 @@ export default {
         const res = await sendMessage(payload)
         console.log('[ChatPopup] Send Response:', res)
         
-        if (res.success && res.data) {
-            const serverMsgId = res.data.messageId || res.data.MessageId || res.data.id
-            const newConvId = res.data.conversationId || res.data.ConversationId
-            
-            // Sync Conversation Context
-            if (newConvId && !this.user.conversationId) {
-                this.user.conversationId = newConvId
-            }
-            
-            // Sync Optimistic Message with Real ID
-            const msg = this.messages.find(m => m.id === tempId)
-            if (msg && serverMsgId) {
-                msg.id = serverMsgId
-                msg.status = 'sent'
-            }
-        } else {
-            // Remove if failed
-            this.messages = this.messages.filter(m => m.id !== tempId)
+        // Be flexible with the response structure
+        const data = res.data || (res.success ? res.data : res) || {}
+        const serverMsgId = data.messageId || data.MessageId || data.id || data.Id
+        const newConvId = data.conversationId || data.ConversationId
+        
+        // Sync Conversation Context
+        if (newConvId && !this.user.conversationId) {
+            this.user.conversationId = newConvId
+        }
+        
+        // Sync Optimistic Message with Real ID
+        const msg = this.messages.find(m => m.id === tempId)
+        if (msg) {
+            if (serverMsgId) msg.id = serverMsgId
+            msg.status = 'sent'
         }
       } catch (err) {
         console.error('Failed to send message:', err)
+        // Keep the message but show error status instead of removing it immediately?
+        // Or remove if it's a critical failure. For now, following current logic of removal:
         this.messages = this.messages.filter(m => m.id !== tempId)
       } finally {
         this.sending = false
@@ -801,6 +809,13 @@ export default {
             this.abortController.abort()
             this.isThinking = false
         }
+    },
+    formatDisplayName(name) {
+        if (!name) return ''
+        const trimmed = name.trim()
+        
+        // Return full name, template/CSS will handle truncation if too long
+        return trimmed
     },
     handleLike() {
         console.log('Liked!')
@@ -1016,6 +1031,19 @@ export default {
 .message-status {
     opacity: 0.8;
     font-weight: 500;
+}
+
+.sender-name {
+    max-width: 130px; /* Limit overall width */
+}
+
+.sender-name span.fw-bold {
+    display: inline-block;
+    max-width: 140px; /* Allow more space for full name */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
 }
 
 .image-wrapper {
