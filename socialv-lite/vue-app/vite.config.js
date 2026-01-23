@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
-  base: './', // Thêm dòng này
+  base: '/', // Change to absolute path for proper routing in production
   plugins: [vue()],
   build: {
     // Vite handles assets in 'public' and 'src/assets' automatically.
