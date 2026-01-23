@@ -89,9 +89,9 @@
                       <div class="form-group col-sm-6">
                         <label class="form-label">Marital Status:</label>
                         <select v-model="user.material" class="form-select" aria-label="Default select example">
-                          <option :value="0">Chưa xác định</option>
-                          <option :value="1">Độc thân</option>
-                          <option :value="2">Đã kết hôn</option>
+                          <option :value="0">Not specified</option>
+                          <option :value="1">Single</option>
+                          <option :value="2">Married</option>
                         </select>
                       </div>
                       <div class="form-group col-sm-6">

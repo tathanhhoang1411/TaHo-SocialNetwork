@@ -128,8 +128,8 @@
                         <p>{{ user.countryCode }}</p>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <h6 class="mb-1">Material:</h6>
-                        <p>{{ user.material }}</p>
+                        <h6 class="mb-1"><i class="ri-heart-line text-danger me-1"></i> Marital Status:</h6>
+                        <p>{{ getMaritalStatus(user.material) }}</p>
                     </div>
                  </div>
             </div>
@@ -316,6 +316,14 @@ export default {
     },
     getAvatarUrl(userId, avatarPath) {
         return getAvatar(userId, avatarPath)
+    },
+    getMaritalStatus(code) {
+        const status = Number(code)
+        switch(status) {
+            case 1: return 'Single';
+            case 2: return 'Married';
+            default: return 'Not specified';
+        }
     }
   }
 }
