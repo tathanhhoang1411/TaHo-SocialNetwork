@@ -36,10 +36,14 @@ export const createAProductReview = async (formData) => {
 
 export const deleteReview = async (reviewId) => {
     console.log('API: deleteReview called with ID:', reviewId)
-    // Switching to query params as seen in Friend/DeleteFriend pattern
-    // despite the curl showing --data, since body is failing with 500.
-    const response = await client.post(`/Review/DeleteAReview`, null, {
-        params: { reviewID: reviewId }
+    // Sending numeric value and multiple casing variants to ensure backend compatibility.
+    // The user's curl showed 'reviewID', but the object itself has 'ReviewId'.
+    const idNum = Number(reviewId)
+    const response = await client.post(`/Review/DeleteAReview`, {
+        reviewID: idNum,
+        reviewId: idNum,
+        ReviewID: idNum,
+        ReviewId: idNum
     })
     return response.data
 }
