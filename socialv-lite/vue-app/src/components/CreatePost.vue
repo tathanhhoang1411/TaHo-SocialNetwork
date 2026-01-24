@@ -185,6 +185,7 @@ import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
 import { createAReview, createAProductReview } from '../api/review'
 import { getFriendList } from '../api/friend'
+import { store } from '../store'
 
 export default {
   name: 'CreatePost',
@@ -261,7 +262,6 @@ export default {
                 }
             }
         } catch (e) {
-            console.error('CreatePost: Failed to fetch user profile:', e)
         }
     },
     smallImg(name) {
@@ -275,7 +275,7 @@ export default {
     handleFileSelect(event) {
         const files = Array.from(event.target.files)
         if (this.selectedFiles.length + files.length > 5) {
-            alert('You can only upload a maximum of 5 images.')
+            store.addNotification('You can only upload a maximum of 5 images.', 'warning')
             return
         }
 
@@ -314,7 +314,6 @@ export default {
                 }
             }
         } catch (e) {
-            console.error('Failed to fetch link metadata', e)
         } finally {
             this.isFetchingMetadata = false
         }
@@ -322,11 +321,9 @@ export default {
     async fetchFriends() {
         if (this.loadingFriends) return
         this.loadingFriends = true
-        console.log('CreatePost: Fetching friends...')
         try {
             const token = localStorage.getItem('token')
             if (!token) {
-                console.warn('CreatePost: No token found for fetching friends')
                 return
             }
             
@@ -334,15 +331,9 @@ export default {
             const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
             const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
             
-            console.log('CreatePost: currentUserId =', currentUserId)
             const res = await getFriendList(0, 100)
-            console.log('CreatePost: getFriendList response =', res)
             const rawList = Array.isArray(res) ? res : (res.data || [])
             
-            if (rawList.length === 0) {
-                console.log('CreatePost: Friend list is empty from API')
-            }
-
             const friendProfiles = await Promise.all(rawList.map(async (f) => {
                 const targetId = String(f.senderId || f.SenderId) === String(currentUserId) 
                     ? (f.receiverId || f.ReceiverId) 
@@ -359,27 +350,22 @@ export default {
                         }
                     }
                 } catch (err) {
-                    console.error('CreatePost: Error fetching friend profile', targetId, err)
                 }
                 return null
             }))
             this.friends = friendProfiles.filter(p => p !== null)
-            console.log('CreatePost: Successfully loaded friends:', this.friends.length)
         } catch (e) {
-            console.error('CreatePost: Failed to fetch friends', e)
         } finally {
             this.loadingFriends = false
         }
     },
     openFriendPicker() {
-        console.log('CreatePost: Opening friend picker...')
         this.showFriendPicker = true
         if (this.friends.length === 0) {
             this.fetchFriends()
         }
     },
     onModalHidden() {
-        console.log('CreatePost: Modal hidden, resetting picker state')
         this.showFriendPicker = false
         this.searchFriendQuery = ''
     },
@@ -403,11 +389,11 @@ export default {
     },
     async submitPost() {
         if (this.postType === 'review' && !this.rating) {
-            alert('Please select a rating for the product review.')
+            store.addNotification('Please select a rating for the product review.', 'warning')
             return
         }
         if (!this.postText.trim()) {
-            alert('Please write something.')
+            store.addNotification('Please write something.', 'warning')
             return
         }
 
@@ -443,7 +429,7 @@ export default {
                      
                      await createAProductReview(formData)
                      
-                     alert(this.postType === 'review' ? 'Review posted!' : 'Post shared!')
+                     // Post created successfully (Toast not needed for simple success)
                      this.resetForm()
                      const modalBtn = document.querySelector('[data-bs-dismiss="modal"]')
                      if (modalBtn) modalBtn.click()
@@ -451,8 +437,7 @@ export default {
                 }
             }
         } catch (e) {
-            console.error('Failed to post review:', e)
-            alert('An error occurred while posting.')
+            store.addNotification('An error occurred while posting.', 'error')
         } finally {
             this.isSubmitting = false
         }

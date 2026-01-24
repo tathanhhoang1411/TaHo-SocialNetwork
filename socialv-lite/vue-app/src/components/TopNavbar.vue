@@ -492,7 +492,6 @@ export default {
             this.reqPage++
         }
       } catch (err) {
-        console.error('TopNavbar: Failed to fetch data:', err)
         this.reqHasMore = false
       } finally {
         this.reqLoading = false
@@ -570,7 +569,6 @@ export default {
           }
 
       } catch (err) { 
-          console.error('TopNavbar: Failed to fetch friends:', err)
           this.friendHasMore = false
       } finally {
           this.friendLoading = false
@@ -637,7 +635,6 @@ export default {
                  this.sentPage++
             }
         } catch (err) { 
-            console.error('TopNavbar: Failed to sent requests:', err)
             this.sentHasMore = false
         } finally {
             this.sentLoading = false
@@ -664,10 +661,8 @@ export default {
                 this.fetchFriends(false) // Refresh list from scratch
             }
             
-            alert(status === 2 ? 'Friend request confirmed!' : 'Friend request deleted.')
         } catch (err) {
-            console.error('TopNavbar: Failed to set friend status:', err)
-            alert('Failed to update status. Please try again.')
+            store.addNotification('Failed to update status. Please try again.', 'error')
         }
     },
     async cancelSentRequest(req) {
@@ -678,10 +673,8 @@ export default {
             this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
             if (this.totalSent > 0) this.totalSent--
             
-            alert('Request cancelled.')
         } catch (err) {
-            console.error('Failed to cancel request:', err)
-            alert('Failed to cancel request.')
+            store.addNotification('Failed to cancel request.', 'error')
         }
     },
     async handleUnfriend(friend) {
@@ -694,10 +687,8 @@ export default {
             }
             if (this.totalFriends > 0) this.totalFriends--
             
-            alert('Unfriended successfully.')
         } catch(err) {
-            console.error('Failed to unfriend:', err)
-            alert('Failed to unfriend.')
+            store.addNotification('Failed to unfriend.', 'error')
         }
     }
   },

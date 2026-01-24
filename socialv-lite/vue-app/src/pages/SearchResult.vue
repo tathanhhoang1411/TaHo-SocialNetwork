@@ -144,6 +144,7 @@ import { getUserProfile } from '../api/auth'
 import { sendFriendRequest, setFriendStatus, unfriendUser, cancelSendFriend, getFriendList, getIncomingFriendList } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
 import { inject } from 'vue'
+import { store } from '../store'
 
 export default {
   name: 'SearchResult',
@@ -216,7 +217,6 @@ export default {
             return
           }
         } else {
-          console.error('Profile fetch failed:', profileSettled.reason)
           this.error = 'User not found'
           return
         }
@@ -251,7 +251,6 @@ export default {
             }
         }
       } catch (err) {
-        console.error('SearchResult: Search error:', err)
         this.error = 'Failed to fetch data'
       } finally {
         this.loading = false
@@ -267,7 +266,6 @@ export default {
             if (action === 'add') {
                 await sendFriendRequest(id)
                 this.friendStatus = 'sent'
-                alert('Sent friend request successfully!')
             } else if (action === 'cancel' || action === 'reject' || action === 'unfriend') {
                  if (action === 'unfriend') {
                      if (!confirm('Are you sure you want to unfriend?')) {
@@ -279,15 +277,12 @@ export default {
                      await setFriendStatus(id, 0)
                  }
                  this.friendStatus = 'none'
-                 alert(action === 'unfriend' ? 'Unfriended successfully.' : 'Request cancelled/rejected.')
             } else if (action === 'accept') {
                 await setFriendStatus(id, 2)
                 this.friendStatus = 'friends'
-                alert('Accepted friend request!')
             }
         } catch (err) {
-            console.error('Friend action error:', err)
-            alert('Failed to perform action. Please try again.')
+            store.addNotification('Failed to perform action. Please try again.', 'error')
         } finally {
             this.statusLoading = false
         }

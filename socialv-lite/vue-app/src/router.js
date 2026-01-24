@@ -218,7 +218,6 @@ router.beforeEach(async (to, from, next) => {
       const currentTime = Date.now() / 1000
       if (decoded.exp < currentTime + 60) {
         // Token expired, try silent login
-        console.log('Token expired. Attempting silent login...')
         const encryptedCredentials = localStorage.getItem('encryptedCredentials')
 
         if (encryptedCredentials) {
@@ -230,18 +229,15 @@ router.beforeEach(async (to, from, next) => {
             const newToken = responseData?.token || responseData?.accessToken || (typeof responseData === 'string' ? responseData : null) || data.token
 
             if (newToken) {
-              console.log('Silent login successful.')
               localStorage.setItem('token', newToken)
               // Proceed to destination
               return next()
             }
           } catch (err) {
-            console.error('Silent login failed:', err)
           }
         }
 
         // If silent login failed or no credentials
-        console.log('Silent login failed or credentials missing. Logging out.')
         localStorage.removeItem('token')
         localStorage.removeItem('encryptedCredentials')
         return next('/login')

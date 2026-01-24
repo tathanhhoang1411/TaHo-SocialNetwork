@@ -12,7 +12,6 @@ class SignalRService {
 
         const token = localStorage.getItem('token')
         if (!token) {
-            console.warn('[SignalR] No token found, postponing connection...')
             return
         }
 
@@ -24,12 +23,11 @@ class SignalRService {
             .configureLogging(signalR.LogLevel.Trace)
             .build()
 
-        this.connection.onreconnecting((error) => console.warn('[SignalR] Reconnecting...', error))
-        this.connection.onreconnected((id) => console.log('[SignalR] Reconnected. ID:', id))
-        this.connection.onclose((error) => console.error('[SignalR] Connection closed.', error))
+        this.connection.onreconnecting((error) => { })
+        this.connection.onreconnected((id) => { })
+        this.connection.onclose((error) => { })
 
         const handleIncoming = (eventName, ...args) => {
-            console.log(`[SignalR] Event Fired: ${eventName}:`, args)
             // Nếu có nhiều đối số (vd: senderId, data), truyền cả mảng. Nếu chỉ 1, truyền đối tượng đó.
             const message = args.length === 1 ? args[0] : args;
             this.lastMessage = message
@@ -57,14 +55,12 @@ class SignalRService {
             } catch (e) { }
 
             await this.connection.start()
-            console.log('SignalR Connected. ID:', this.connection.connectionId)
 
             if (identity !== 'unknown') {
                 await this.joinUserGroup(identity)
             }
             window.signalRService = this
         } catch (err) {
-            console.error('SignalR Start Error:', err)
             setTimeout(() => this.startConnection(), 5000)
         }
     }
@@ -73,8 +69,7 @@ class SignalRService {
         if (this.connection && this.connection.state === 'Connected') {
             try {
                 await this.connection.invoke('JoinUserGroup', String(userId))
-                console.log(`[SignalR] Joined identity group: User_${userId}`)
-            } catch (err) { console.warn('[SignalR] JoinUserGroup failed:', err) }
+            } catch (err) { }
         }
     }
 
@@ -82,8 +77,7 @@ class SignalRService {
         if (this.connection && this.connection.state === 'Connected') {
             try {
                 await this.connection.invoke('JoinConversation', String(conversationId))
-                console.log(`[SignalR] Joined conversation group: Conversation_${conversationId}`)
-            } catch (err) { console.warn('[SignalR] JoinConversation failed:', err) }
+            } catch (err) { }
         }
     }
 
@@ -97,7 +91,6 @@ class SignalRService {
         if (this.connection) {
             try {
                 await this.connection.stop()
-                console.log('SignalR Disconnected.')
             } catch (err) { } finally { this.connection = null }
         }
     }

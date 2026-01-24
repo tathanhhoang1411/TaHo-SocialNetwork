@@ -107,8 +107,6 @@ export default {
           this.$router.push('/login')
         }, 1500)
       } catch (err) {
-        console.error('Registration failed:', err)
-        console.log('Error Response:', err.response)
         
         let errorMsg = 'Đăng ký thất bại. Vui lòng thử lại.'
         

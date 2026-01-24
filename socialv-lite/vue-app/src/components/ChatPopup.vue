@@ -170,6 +170,7 @@ import { getChatMessages, sendMessage, uploadFile, updateMessageReadStatus } fro
 import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
 import { getAvatar } from '../utils/avatar'
+import { store } from '../store'
 import SecureImage from './SecureImage.vue'
 import SecureAudio from './SecureAudio.vue'
 
@@ -372,7 +373,6 @@ export default {
             this.mediaRecorder.start()
             this.isRecording = true
         } catch (err) {
-            console.error('Không khởi động được ghi âm:', err)
         }
     },
     stopRecording() {
@@ -399,7 +399,6 @@ export default {
         try {
             // Bước 1: Upload voice
             const resUpload = await uploadVoice(file, activeConvId || 0)
-            console.log('[ChatPopup] Server upload-voice response:', resUpload)
 
             // Lấy đường dẫn: Ưu tiên chuỗi nếu server trả về trực tiếp, sau đó mới tìm trong object
             let audioPath = null
@@ -414,7 +413,6 @@ export default {
             }
             
             if (!audioPath) {
-                console.error('[ChatPopup] Failed to extract audio path from:', resUpload)
                 throw new Error('Không lấy được đường dẫn file âm thanh từ Server')
             }
 
@@ -443,9 +441,8 @@ export default {
                 }
             }
         } catch (err) {
-            console.error('Lỗi gửi tin nhắn thoại:', err)
             this.messages = this.messages.filter(m => m.id !== tempId)
-            alert('Gửi tin nhắn thoại thất bại: ' + (err.response?.data?.title || err.message))
+            store.addNotification('Gửi tin nhắn thoại thất bại: ' + (err.response?.data?.title || err.message), 'error')
         }
     },
     pushNewMessage(m, senderId) {
@@ -498,8 +495,7 @@ export default {
             }).join(''))
             const decoded = JSON.parse(jsonPayload)
             this.currentUserId = decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
-            console.log('[ChatPopup] Current User ID:', this.currentUserId)
-        } catch (e) { console.error('Token Decode Error:', e) }
+        } catch (e) { }
     },
     resetChatState() {
         this.messages = []
@@ -536,7 +532,7 @@ export default {
         if (data.length < this.take) {
             this.hasMore = false
         }
-      } catch (err) { console.error('Fetch Error:', err) } finally { this.loading = false }
+      } catch (err) { } finally { this.loading = false }
     },
     async loadMoreMessages() {
         if (this.loadingMore || !this.hasMore) return
@@ -577,7 +573,6 @@ export default {
                 this.hasMore = false
             }
         } catch (err) {
-            console.error('Load more error:', err)
         } finally {
             this.loadingMore = false
         }
@@ -642,9 +637,7 @@ export default {
 
         try {
             // Step 1: Upload File
-            console.log('Uploading file...', fileToSend.name)
             const uploadRes = await uploadFile(fileToSend, activeConvId, typeToSend)
-            console.log('Upload Result:', uploadRes)
 
             // Extract Path (Support multiple response formats)
             let filePath = null
@@ -669,7 +662,6 @@ export default {
             }
 
             const sendRes = await sendMessage(payload)
-            console.log('Send Message Result:', sendRes)
 
             // Step 3: Update Optimistic Message
             const msg = this.messages.find(m => m.id === tempId)
@@ -688,9 +680,8 @@ export default {
                 }
             }
         } catch (err) {
-             console.error('File Send Process Error:', err)
              this.messages = this.messages.filter(m => m.id !== tempId)
-             alert('Gửi file thất bại: ' + (err.message || 'Lỗi không xác định'))
+             store.addNotification('Gửi file thất bại: ' + (err.message || 'Lỗi không xác định'), 'error')
         }
         return
       }
@@ -728,7 +719,6 @@ export default {
       this.sending = true
       try {
         const res = await sendMessage(payload)
-        console.log('[ChatPopup] Send Response:', res)
         
         // Be flexible with the response structure
         const data = res.data || (res.success ? res.data : res) || {}
@@ -747,7 +737,6 @@ export default {
             msg.status = 'sent'
         }
       } catch (err) {
-        console.error('Failed to send message:', err)
         // Keep the message but show error status instead of removing it immediately?
         // Or remove if it's a critical failure. For now, following current logic of removal:
         this.messages = this.messages.filter(m => m.id !== tempId)
@@ -788,7 +777,6 @@ export default {
             })
         } catch (err) {
             if (err.name === 'AbortError' || err.message === 'canceled' || axios.isCancel(err)) {
-                console.log('AI response stopped by user')
             } else {
                 this.messages.push({
                     id: 'error-' + Date.now(),

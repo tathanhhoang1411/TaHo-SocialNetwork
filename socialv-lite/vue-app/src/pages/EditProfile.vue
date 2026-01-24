@@ -274,6 +274,7 @@
 <script>
 import { getUserProfile, updateUserProfile, uploadAvatar, changePassword } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import { store } from '../store'
 
 export default {
   name: 'EditProfile',
@@ -394,7 +395,6 @@ export default {
              this.user.avatar = data.avatar || ''
           }
         } catch (err) {
-          console.error('Failed to fetch profile:', err)
         } finally {
           this.loading = false
         }
@@ -406,7 +406,7 @@ export default {
         // 1. Check and upload avatar first if exists
         if (this.avatarFile) {
             if (!this.user.email) {
-                alert('Email is required for avatar upload. Please ensure your email is set.')
+                store.addNotification('Email is required for avatar upload. Please ensure your email is set.', 'warning')
                 // Depending on requirements, we might stop here or continue.
                 // Assuming we should stop if API requires email.
                 this.submitLoading = false
@@ -416,9 +416,7 @@ export default {
             formData.append('Avatar', this.avatarFile)
             formData.append('requestEmail', this.user.email)
             
-            console.log('Uploading avatar...')
             await uploadAvatar(formData)
-            console.log('Avatar upload successful')
         }
 
         // 2. Update user info
@@ -436,17 +434,15 @@ export default {
           email: this.user.email
         }
         
-        console.log('Updating profile with payload (camelCase):', payload)
         const res = await updateUserProfile(payload)
         
         if (res && res.success) {
-           alert('Cập nhật thông tin thành công!')
+           // Success
         } else {
-           alert(res.message || 'Cập nhật thông tin thất bại.')
+           store.addNotification(res.message || 'Cập nhật thông tin thất bại.', 'error')
         }
       } catch (err) {
-        console.error('Update failed:', err)
-        alert('Có lỗi xảy ra khi cập nhật (Avatar hoặc Thông tin).')
+        store.addNotification('Có lỗi xảy ra khi cập nhật (Avatar hoặc Thông tin).', 'error')
       } finally {
         this.submitLoading = false
       }
@@ -454,11 +450,11 @@ export default {
     async onChangePassword() {
       // Validate
       if (this.pwdData.newPassword !== this.pwdData.verifyPassword) {
-          alert('Mật khẩu mới và xác nhận mật khẩu không khớp.')
+          store.addNotification('Mật khẩu mới và xác nhận mật khẩu không khớp.', 'warning')
           return
       }
       if (!this.user.username || !this.user.email) {
-          alert('Thiếu thông tin username hoặc email. Vui lòng tải lại trang.')
+          store.addNotification('Thiếu thông tin username hoặc email. Vui lòng tải lại trang.', 'warning')
           return
       }
 
@@ -472,15 +468,13 @@ export default {
         }
         const res = await changePassword(payload)
         // API usually returns success msg
-        alert(res.message || 'Đổi mật khẩu thành công!')
         
         // Reset form
         this.pwdData.oldPass = ''
         this.pwdData.newPassword = ''
         this.pwdData.verifyPassword = ''
       } catch (err) {
-        console.error('Change password error:', err)
-        alert(err.response?.data?.message || 'Đổi mật khẩu thất bại.')
+        store.addNotification(err.response?.data?.message || 'Đổi mật khẩu thất bại.', 'error')
       } finally {
         this.pwdLoading = false
       }

@@ -21,6 +21,8 @@
       @voice-call="handleVoiceCall"
     />
     <VideoCall ref="videoCallRef" />
+    <NotificationToast />
+    <ConfirmationModal />
   </div>
   <div v-else>
     <router-view />
@@ -40,9 +42,12 @@ import FooterBar from './components/FooterBar.vue'
 import signalRService from './services/signalR'
 import { store } from './store'
 
+import NotificationToast from './components/NotificationToast.vue'
+import ConfirmationModal from './components/ConfirmationModal.vue'
+
 export default {
   name: 'App',
-  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall },
+  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall, NotificationToast, ConfirmationModal },
   setup() {
     const route = useRoute()
     const videoCallRef = ref(null)
@@ -72,7 +77,6 @@ export default {
     // Re-connect when switching from auth layout to main dashboard
     watch(isAuth, (newVal) => {
       if (newVal === false) {
-          console.log('[App] Auth layout exited, connecting SignalR...')
           signalRService.startConnection()
       } else {
           signalRService.stopConnection()

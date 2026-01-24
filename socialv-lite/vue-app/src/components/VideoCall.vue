@@ -86,6 +86,7 @@ import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
 import Peer from 'simple-peer/simplepeer.min.js'; 
 import signalRService from '../services/signalR';
 import { Buffer } from 'buffer';
+import { store } from '../store';
 
 // Robust global polyfill for simple-peer (Vite compatible)
 if (typeof window !== 'undefined') {
@@ -195,7 +196,6 @@ onMounted(() => {
         const id = data?.callId || data?.CallId || (Array.isArray(args) ? args[0] : null);
         if (id) {
             currentCallId = id;
-            console.log('[VideoCall] SignalR: callinitiated set ID to', currentCallId);
         }
     });
 
@@ -242,10 +242,9 @@ const startCall = async (user, type = 'video') => {
     const { name: cleanName, type: taggedType } = parseSmartTag(user.name);
     const finalType = taggedType || type;
 
-    console.log(`[VideoCall] Attempting to ${finalType} call. MyID: ${myId}, TargetID: ${user.id}`);
     
     if (myId && String(user.id) === String(myId)) {
-        alert('Bạn không thể gọi cho chính mình.');
+        store.addNotification('Bạn không thể gọi cho chính mình.', 'warning');
         return;
     }
     
@@ -267,10 +266,8 @@ const startCall = async (user, type = 'video') => {
         const res = await signalRService.initiateCall(user.id, finalType);
         if (res) {
             currentCallId = res.callId || res.CallId || res;
-            console.log('[VideoCall] Initiator logic: CallID set to', currentCallId);
         }
     } catch (err) {
-        console.error('[VideoCall] Media Error:', err);
         cleanup();
     }
 };
@@ -294,7 +291,6 @@ const handleIncomingCall = (args) => {
 
     // Nếu mình chính là người gọi đi, bỏ qua thông báo cuộc gọi đến
     if (myId && cid && String(myId) === String(cid)) {
-        console.log('[VideoCall] Skipping loopback incoming call');
         return;
     }
 
@@ -311,7 +307,6 @@ const handleIncomingCall = (args) => {
     isOpen.value = true;
     callStatus.value = 'incoming';
     ringtone.play().catch(e => {
-        console.warn('Autoplay blocked ringtone');
     });
 };
 
@@ -334,7 +329,6 @@ const acceptCall = async () => {
         
         await signalRService.answerCall(currentCallId, targetId, true);
     } catch (err) {
-        console.error('[VideoCall] Accept Error:', err);
         cleanup();
     }
 };
@@ -347,17 +341,14 @@ const rejectCall = async () => {
 
 // Peer Connection Logic
 const handleCallAnswered = (args) => {
-    console.log('[VideoCall] SignalR: CallAccepted/Answered received:', args);
     
     // 1. Chỉ xử lý nếu mình là người gọi đi
     if (!isInitiator.value) {
-        console.log('[VideoCall] Ignoring CallAnswered because we are the receiver');
         return;
     }
 
     // 2. Chống trùng lặp: Nếu đã bắt đầu kết nối thì bỏ qua các tín hiệu chấp nhận sau đó
     if (callStatus.value === 'connecting' || callStatus.value === 'active') {
-        console.log('[VideoCall] Connection already in progress, ignoring duplicate signal');
         return;
     }
 
@@ -370,7 +361,6 @@ const handleCallAnswered = (args) => {
     }
     
     if (!accepted) {
-        console.log('[VideoCall] Call was explicitly rejected');
         cleanup();
         return;
     }
@@ -435,12 +425,10 @@ const extractSignalingData = (args) => {
         }
     }
     
-    console.warn('[VideoCall] Could not find standard WebRTC structure, returning as-is:', current);
     return current;
 };
 
 const handleWebRTCOffer = (args) => {
-    console.log('[VideoCall] SignalR: WebRTCOffer received');
     try {
         const rawData = extractSignalingData(args);
         const offer = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
@@ -460,7 +448,6 @@ const handleWebRTCOffer = (args) => {
 };
 
 const handleWebRTCAnswer = (args) => {
-    console.log('[VideoCall] SignalR: WebRTCAnswer received');
     try {
         const rawData = extractSignalingData(args);
         const answer = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
@@ -470,14 +457,12 @@ const handleWebRTCAnswer = (args) => {
             callType.value = answer.callType;
         }
 
-        console.log('[VideoCall] Signaling: Applying answer to peer');
         if (peer && !peer.destroyed) {
             peer.signal(answer);
         } else {
-            console.log('[VideoCall] Peer not ready, queuing answer');
             signalingQueue.push(answer);
         }
-    } catch (e) { console.error('[VideoCall] Answer Error:', e); }
+    } catch (e) { }
 };
 
 const handleICECandidate = (args) => {
@@ -495,7 +480,6 @@ const handleICECandidate = (args) => {
 const setupPeer = (initiatorRole, otherUserId) => {
     console.log(`[VideoCall] setupPeer: role=${initiatorRole ? 'initiator' : 'receiver'}, target=${otherUserId}`);
     if (peer) {
-        console.log('[VideoCall] Destroying existing peer before new setup');
         peer.destroy();
     }
 
@@ -578,9 +562,7 @@ const setupPeer = (initiatorRole, otherUserId) => {
         });
 
         peer.on('error', err => {
-            console.error('[VideoCall] Peer Event: error', err);
             if (err.code === 'ERR_CONNECTION_FAILURE' || String(err).includes('connection failure')) {
-                console.log('[VideoCall] Connection failure detected, cleaning up...');
                 cleanup();
             }
         });
@@ -605,7 +587,6 @@ const endCall = async () => {
         try {
             await signalRService.endCall(id);
         } catch (err) {
-            console.warn('[VideoCall] EndCall invoke failed (possibly already ended):', err);
         }
     }
     cleanup();
@@ -671,7 +652,6 @@ const saveCallLog = async (targetId, status, durationSec) => {
             messageType: 0
         });
     } catch (e) {
-        console.warn('[VideoCall] Failed to save call log:', e);
     }
 };
 const toggleMic = () => {

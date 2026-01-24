@@ -36,7 +36,6 @@ export default {
     }
   },
   async mounted() {
-    console.log('CommentItem mounted. Comment:', this.comment)
     
     // Check local data first
     const localAvatar = this.comment.userAvatar || this.comment.UserAvatar || this.comment.avatar || this.comment.Avatar
@@ -57,7 +56,6 @@ export default {
                 this.authorAvatar = userData.avatar || userData.Avatar
             }
         } catch (e) {
-            console.error('Failed to fetch comment author profile', e)
         }
     }
   },

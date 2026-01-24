@@ -71,6 +71,7 @@ import { getStrangers } from '../api/auth'
 import { sendFriendRequest } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
 import { inject } from 'vue'
+import { store } from '../store'
 
 export default {
   name: 'FriendList',
@@ -113,7 +114,6 @@ export default {
         this.strangers = [...this.strangers, ...mappedData]
         this.skip += this.take
       } catch (err) {
-        console.error('Failed to fetch strangers:', err)
         this.hasMore = false
       } finally {
         this.loading = false
@@ -136,12 +136,10 @@ export default {
       user.loadingStatus = true
       try {
         await sendFriendRequest(user.userId)
-        alert(`Friend request sent to ${user.username}!`)
         // Filter out the user after request sent to keep suggestions fresh
         this.strangers = this.strangers.filter(u => u.userId !== user.userId)
       } catch (err) {
-        console.error('Failed to send friend request:', err)
-        alert('Failed to send request. Maybe already sent?')
+        store.addNotification('Failed to send request. Maybe already sent?', 'warning')
       } finally {
         user.loadingStatus = false
       }
@@ -168,7 +166,7 @@ export default {
           const base64Url = token.split('.')[1]
           const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
           currentUserId = decoded.id || decoded.nameid || decoded.UserID || decoded.sub || decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
-        } catch (e) { console.error('Token Decode Error:', e) }
+        } catch (e) { }
       }
 
       if (currentUserId && String(targetId) === String(currentUserId)) {

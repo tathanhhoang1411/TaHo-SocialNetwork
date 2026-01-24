@@ -353,6 +353,7 @@ import { getUserProfile } from '../api/auth'
 import { getListCommentByReviewID, createAComment } from '../api/comment'
 import { deleteReview } from '../api/review'
 import { getAvatar } from '../utils/avatar'
+import { store } from '../store'
 import CommentItem from './CommentItem.vue'
 
 export default {
@@ -388,7 +389,6 @@ export default {
     }
   },
   async mounted() {
-    console.log('ReviewItem mounted. Review:', this.review)
     // Check local data first
     const localAvatar = this.review.userAvatar || this.review.UserAvatar || this.review.avatar || this.review.Avatar || this.review.ownerAvatar || this.review.OwnerAvatar
     const localName = this.review.userName || this.review.UserName || this.review.authorName || this.review.AuthorName
@@ -414,7 +414,6 @@ export default {
                 this.authorAvatar = userData.avatar || userData.Avatar
             }
         } catch (e) {
-            console.error('Failed to fetch reviewer profile', e)
         }
     }
     // Load comment count immediately
@@ -459,7 +458,6 @@ export default {
                 this.currentUser = res.data || res
             }
         } catch (e) {
-            console.error('Failed to fetch current user profile', e)
         }
     },
     formatTime(timestamp) {
@@ -530,7 +528,6 @@ export default {
                 this.hasMoreComments = false
             }
         } catch (e) {
-            console.error('Failed to load comments', e)
             this.hasMoreComments = false
         } finally {
             this.loadingComments = false
@@ -631,13 +628,11 @@ export default {
                         }
                     }
                 } catch (err) {
-                    console.error('ReviewItem: Error fetching tagged profile', id, err)
                 }
                 return null
             }))
             this.taggedUsers = profiles.filter(p => p !== null)
         } catch (e) {
-            console.error('ReviewItem: Failed to fetch tagged profiles', e)
         }
     },
     openLightbox(index) {
@@ -713,32 +708,25 @@ export default {
             this.newCommentText = ''
             
         } catch (e) {
-            console.error('Failed to submit comment:', e)
-            alert('Failed to post comment.')
+            store.addNotification('Failed to post comment.', 'error')
         } finally {
             this.isSubmittingComment = false
         }
     },
     async handleDelete() {
-        if (!confirm('Bạn có chắc chắn muốn xóa bài viết này không?')) return
+        const confirmed = await store.showConfirm('Bạn có chắc chắn muốn xóa bài viết này không?')
+        if (!confirmed) return
         const rId = this.review.ReviewId || this.review.reviewId || this.review.id || this.review.ReviewID
-        console.log('Delete Request - ID:', rId, 'Full Review Object:', JSON.parse(JSON.stringify(this.review)))
         
         try {
             const res = await deleteReview(rId)
-            console.log('Delete Success:', res)
             if (res && res.success) {
                 this.$emit('delete', rId)
             } else {
-                alert(res?.message || 'Xóa bài viết thất bại')
+                store.addNotification(res?.message || 'Xóa bài viết thất bại', 'error')
             }
         } catch (e) {
-            console.error('Delete Failure - Full Error:', e)
-            if (e.response) {
-                console.error('Error Response Data:', e.response.data)
-                console.error('Error Response Status:', e.response.status)
-            }
-            alert(`Lỗi 500: Server từ chối xóa bài viết. \n\nReviewID gửi đi: ${rId}\nChi tiết lỗi trong Console.`)
+            store.addNotification(`Lỗi 500: Server từ chối xóa bài viết. (ReviewID: ${rId})`, 'error')
         }
     }
   }

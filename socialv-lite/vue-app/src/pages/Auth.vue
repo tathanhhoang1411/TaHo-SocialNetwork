@@ -480,7 +480,6 @@ export default {
       }
 
       const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-      console.log('GoogleLogin: Initializing with ClientID:', clientId)
 
       window.google.accounts.id.initialize({
         client_id: clientId,
@@ -548,7 +547,6 @@ export default {
           this.loginForm.error = 'Google login successful but no access token was returned.'
         }
       } catch (err) {
-        console.error('Auth: Google Login Error:', err)
         this.loginForm.error = err.response?.data?.message || err.response?.data || 'Google Login failed. Please try again.'
       } finally {
         this.loginForm.loading = false

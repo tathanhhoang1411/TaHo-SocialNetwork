@@ -105,7 +105,6 @@ export default {
           email: this.email
         })
         
-        console.log('Login success:', data)
         const responseData = data.data
         const token = responseData?.token || responseData?.accessToken || (typeof responseData === 'string' ? responseData : null) || data.token
         
@@ -130,11 +129,9 @@ export default {
            
            this.$router.push('/')
         } else {
-           console.error('Token not found. Response structure:', data)
            this.error = 'Login successful but could not retrieve token.'
         }
       } catch (err) {
-        console.error('Login failed:', err)
         this.error = err.response?.data?.message || 'Login failed. Please check your credentials.'
       } finally {
         this.loading = false

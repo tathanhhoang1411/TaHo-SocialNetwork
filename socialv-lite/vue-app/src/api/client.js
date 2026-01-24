@@ -36,7 +36,6 @@ const subscribeTokenRefresh = (cb) => {
 const performSilentLogin = async () => {
     const credsBase64 = localStorage.getItem('encryptedCredentials')
     if (!credsBase64) {
-        console.warn('SilentLogin: No credentials found in localStorage')
         throw new Error('No credentials for silent login')
     }
 
@@ -44,12 +43,10 @@ const performSilentLogin = async () => {
         const credentials = JSON.parse(atob(credsBase64))
 
         // Google accounts don't have a password in local storage, so we can't do regular silent login
+        // Google accounts don't have a password in local storage, so we can't do regular silent login
         if (credentials.method === 'google') {
-            console.log('SilentLogin: Google account session expired, redirecting to login')
             throw new Error('Google session requires re-authentication')
         }
-
-        console.log('SilentLogin: Attempting refresh for user:', credentials.username || credentials.email)
 
         // Use a clean axios instance to avoid interceptor loops
         const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -59,13 +56,12 @@ const performSilentLogin = async () => {
         const token = responseData?.token || responseData?.accessToken
 
         if (token) {
-            console.log('SilentLogin: Success, new token received')
             localStorage.setItem('token', token)
             return token
         }
         throw new Error('Silent login response did not contain a token')
+        throw new Error('Silent login response did not contain a token')
     } catch (e) {
-        console.error('SilentLogin: Failed', e.message)
         throw e
     }
 }
@@ -90,7 +86,6 @@ client.interceptors.request.use(async (config) => {
                 // Only clear and redirect if it's a definitive auth failure (400, 401, 403)
                 const isAuthError = err.response && [400, 401, 403].includes(err.response.status)
                 if (isAuthError) {
-                    console.warn('SilentLogin: Definitive auth failure, clearing session')
                     localStorage.removeItem('token')
                     window.location.href = '/login'
                 } else {

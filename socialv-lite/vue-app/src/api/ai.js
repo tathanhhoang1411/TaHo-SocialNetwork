@@ -19,10 +19,8 @@ export async function askAI(prompt, signal) {
         return response.data
     } catch (error) {
         if (axios.isCancel(error)) {
-            console.log('AI request cancelled')
             throw error
         }
-        console.error('AI API error:', error)
         return 'Xin lỗi, tôi đang gặp chút sự cố kỹ thuật. Vui lòng thử lại sau.'
     }
 }

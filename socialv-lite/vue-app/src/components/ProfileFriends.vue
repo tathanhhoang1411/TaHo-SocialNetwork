@@ -72,6 +72,7 @@ import FriendItem from './FriendItem.vue'
 import { getFriendList, setFriendStatus, unfriendUser, cancelSendFriend } from '../api/friend'
 import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import { store } from '../store'
 
 export default {
   name: 'ProfileFriends',
@@ -141,16 +142,15 @@ export default {
         if (action === 'unfriend') {
             try {
                 const friendId = friend.id || friend.userId || friend.UserId || friend.UserID
-                if (!confirm(`Bạn có chắc chắn muốn huỷ kết bạn với ${friend.name}?`)) return
+                const confirmed = await store.showConfirm(`Bạn có chắc chắn muốn huỷ kết bạn với ${friend.name}?`)
+                if (!confirmed) return
                 
                 await unfriendUser(friendId)
-                alert('Đã huỷ kết bạn thành công.')
                 // Remove from local list
                 this.allFriends = this.allFriends.filter(f => (f.id || f.userId) !== friendId)
                 this.recentlyAdded = this.recentlyAdded.filter(f => (f.id || f.userId) !== friendId)
             } catch (err) {
-                console.error('Failed to unfriend:', err)
-                alert('Có lỗi xảy ra khi huỷ kết bạn.')
+                store.addNotification('Có lỗi xảy ra khi huỷ kết bạn.', 'error')
             }
         }
     }
