@@ -73,5 +73,18 @@ export const store = reactive({
             this.confirmState.resolve(result)
             this.confirmState.resolve = null
         }
+    },
+    // Global Lightbox System
+    lightboxState: {
+        show: false,
+        image: ''
+    },
+    showLightbox(imageUrl) {
+        this.lightboxState.image = imageUrl
+        this.lightboxState.show = true
+    },
+    hideLightbox() {
+        this.lightboxState.show = false
+        this.lightboxState.image = ''
     }
 })

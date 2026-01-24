@@ -27,7 +27,10 @@
               </div>
               <div class="user-detail text-center mb-3">
                 <div class="profile-img">
-                  <img :src="getAvatarUrl(user.userId || user.id, user.avatar)" alt="profile-img" class="avatar-profile-large" />
+                  <img :src="getAvatarUrl(user.userId || user.id, user.avatar)" 
+                       alt="profile-img" 
+                       class="avatar-profile-large cursor-zoom-in" 
+                       @click="zoomAvatar" />
                 </div>
                 <div class="profile-detail">
                   <h3 class="">{{ user.firstName }} {{ user.lastName }}</h3>
@@ -319,7 +322,24 @@ export default {
             case 2: return 'Married';
             default: return 'Not specified';
         }
+    },
+    zoomAvatar() {
+        if (this.user) {
+            const url = this.getAvatarUrl(this.user.userId || this.user.id, this.user.avatar)
+            store.showLightbox(url)
+        }
     }
   }
 }
 </script>
+
+<style scoped>
+.cursor-zoom-in {
+    cursor: zoom-in;
+    transition: transform 0.3s ease, filter 0.3s ease;
+}
+.cursor-zoom-in:hover {
+    transform: scale(1.02);
+    filter: brightness(1.05);
+}
+</style>

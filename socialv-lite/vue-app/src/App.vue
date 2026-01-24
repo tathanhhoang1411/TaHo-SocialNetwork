@@ -23,6 +23,7 @@
     <VideoCall ref="videoCallRef" />
     <NotificationToast />
     <ConfirmationModal />
+    <ImageLightbox />
   </div>
   <div v-else>
     <router-view />
@@ -44,10 +45,11 @@ import { store } from './store'
 
 import NotificationToast from './components/NotificationToast.vue'
 import ConfirmationModal from './components/ConfirmationModal.vue'
+import ImageLightbox from './components/ImageLightbox.vue'
 
 export default {
   name: 'App',
-  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall, NotificationToast, ConfirmationModal },
+  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall, NotificationToast, ConfirmationModal, ImageLightbox },
   setup() {
     const route = useRoute()
     const videoCallRef = ref(null)
