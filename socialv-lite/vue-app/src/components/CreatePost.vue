@@ -110,37 +110,16 @@
                 </div>
 
                 <!-- Friend Picker (Now below the buttons) -->
-                <div v-if="showFriendPicker" class="mb-3 border border-primary rounded p-2 shadow-lg bg-dark" style="max-height: 300px; overflow: hidden; z-index: 100;">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-white fw-bold font-size-12 ms-1">Tag Friends Only</span>
-                        <button type="button" class="btn btn-sm text-secondary p-0" @click="fetchFriends">
-                            <i class="ri-refresh-line"></i>
-                        </button>
-                    </div>
-                    <div class="input-group input-group-sm mb-2">
-                        <span class="input-group-text bg-dark border-secondary border-end-0 text-white"><i class="ri-search-line"></i></span>
-                        <input type="text" class="form-control bg-dark border-secondary border-start-0 text-white font-size-12" 
-                               placeholder="Search friends..." v-model="searchFriendQuery">
-                    </div>
-                    
-                    <div class="friend-list-container" style="max-height: 200px; overflow-y: auto;">
-                        <div v-if="loadingFriends" class="text-center py-3">
-                            <div class="spinner-border spinner-border-sm text-primary"></div>
-                            <div class="text-secondary font-size-10 mt-1">Loading...</div>
-                        </div>
-                        <div v-else-if="filteredFriends.length === 0" class="text-center py-3 text-secondary">
-                            <i class="ri-user-unfollow-line d-block font-size-24 mb-1"></i>
-                            <span class="font-size-12">{{ friends.length === 0 ? 'Friend list is empty' : 'No results found' }}</span>
-                        </div>
-                        <div v-else v-for="friend in filteredFriends" :key="friend.id" 
-                             class="d-flex align-items-center p-2 rounded cursor-pointer hover-bg-dark"
-                             @click="toggleFriendTag(friend)">
-                            <img :src="getAvatar(friend.id, friend.avatar)" class="avatar-30 rounded-circle me-2 border shadow-sm">
-                            <span class="flex-grow-1 font-size-14 text-white text-start">{{ friend.name }}</span>
-                            <i v-if="isFriendSelected(friend.id)" class="ri-checkbox-circle-fill text-primary font-size-18"></i>
-                            <i v-else class="ri-checkbox-blank-circle-line text-secondary opacity-50 font-size-18"></i>
-                        </div>
-                    </div>
+                <div v-if="showFriendPicker" class="mb-3 border border-primary rounded p-2 shadow-lg" style="background: var(--card-bg); overflow: hidden; z-index: 100;">
+                    <UserSelectionList 
+                        :users="friends"
+                        :selected-ids="selectedFriendIds"
+                        :loading="loadingFriends"
+                        title="Tag Friends"
+                        placeholder="Search friends..."
+                        max-height="200px"
+                        @toggle="toggleFriendTag"
+                    />
                 </div>
 
                 <!-- Hidden File Input -->
@@ -186,9 +165,11 @@ import { getAvatar } from '../utils/avatar'
 import { createAReview, createAProductReview } from '../api/review'
 import { getFriendList } from '../api/friend'
 import { store } from '../store'
+import UserSelectionList from './UserSelectionList.vue'
 
 export default {
   name: 'CreatePost',
+  components: { UserSelectionList },
   data() {
     return {
       userImg: '/assets/images/user/1.jpg',
@@ -239,10 +220,8 @@ export default {
     }
   },
   computed: {
-    filteredFriends() {
-        if (!this.searchFriendQuery.trim()) return this.friends
-        const q = this.searchFriendQuery.toLowerCase()
-        return this.friends.filter(f => f.name.toLowerCase().includes(q))
+    selectedFriendIds() {
+        return this.selectedFriends.map(f => f.id)
     }
   },
   methods: {

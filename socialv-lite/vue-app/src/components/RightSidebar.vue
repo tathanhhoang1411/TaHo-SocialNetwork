@@ -6,12 +6,24 @@
           <div id="sidebar-scroll-container" class="p-3">
             <!-- Conversations (Groups/Private) -->
             <div v-if="conversations.length" class="mb-3">
-              <h5 class="mb-3 font-size-14 text-uppercase">Conversations</h5>
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="m-0 font-size-14 text-uppercase">Conversations</h5>
+                <button class="btn btn-primary btn-sm btn-circle-mini shadow-primary" @click="showGroupModal = true" title="New Group">
+                  <i class="ri-add-line"></i>
+                </button>
+              </div>
               <div v-for="c in sortedConversations" :key="'conv-' + c.id" 
                    :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
                    @click="handleOpenChat(c)">
                 <div class="iq-profile-avatar status-online position-relative cursor-pointer" @click.stop="goToUserProfile(c)">
-                  <img class="rounded-circle avatar-50" :src="c.img" alt="">
+                  <!-- Composite Avatar for Groups -->
+                  <div v-if="c.isGroup && c.participants && c.participants.length > 0" class="composite-avatar-sidebar">
+                    <img v-for="(p, i) in c.participants.slice(0, 4)" :key="p.id" 
+                         :src="getAvatar(p.id, p.avatar)" 
+                         :class="'comp-sidebar-img-' + i"
+                         alt="member">
+                  </div>
+                  <img v-else class="rounded-circle avatar-50" :src="c.img" alt="">
                   <span v-if="c.isUnread" class="unread-dot"></span>
                 </div>
                 <div class="ms-3 flex-grow-1">
@@ -38,6 +50,9 @@
         </div>
       </div>
     </div>
+    
+    <!-- Group Creation Modal -->
+    <CreateGroupModal :show="showGroupModal" @close="showGroupModal = false" @success="onGroupCreated" />
   </div>
 </template>
 
@@ -46,11 +61,13 @@ import { getUserProfile } from '../api/auth'
 import { getConversations } from '../api/chat'
 import signalRService from '../services/signalR'
 import { getAvatar } from '../utils/avatar'
+import CreateGroupModal from './CreateGroupModal.vue'
 
 import { store } from '../store'
 
 export default {
   name: 'RightSidebar',
+  components: { CreateGroupModal },
   data() {
     return {
       // conversations: [], // Removed local state
@@ -58,6 +75,7 @@ export default {
       isSidebarClosed: false,
       search: '',
       processedMessageIds: new Set(),
+      showGroupModal: false,
       
       // Pagination
       convPage: 0,
@@ -164,15 +182,19 @@ export default {
       this.convLoading = true
       try {
           await store.fetchConversations()
-          // Note: Store only fetches first 50. 
-          // For a true infinite scroll in sidebar, we'd need store to support pagination.
-          // For now, this fixes the "disappearing on reload" issue.
+          // Since store.fetchConversations currently fetches all (or first 50),
+          // we set hasMore to false to prevent the infinite scroll from firing repeatedly.
           this.convHasMore = false 
+      } catch (err) {
+          console.error('Sidebar fetch error:', err)
+          this.convHasMore = false
       } finally {
           this.convLoading = false
       }
     },
-
+    getAvatar(userId, avatarPath) {
+        return getAvatar(userId, avatarPath)
+    },
     handleOpenChat(item) {
         if (item.role === 'Conversation') {
             const latestMsgId = item.latestMessageId || null
@@ -197,6 +219,17 @@ export default {
         } else {
             this.$router.push('/search-result/' + targetId)
         }
+    },
+    onGroupCreated(group) {
+        // Conversation list is already refreshed by modal success handler calling store.fetchConversations()
+        // We can automatically open the chat for the new group if we want
+        this.handleOpenChat({
+            id: group.id,
+            name: group.title,
+            img: '/assets/images/user/1.jpg',
+            role: 'Conversation',
+            isGroup: true
+        })
     }
   }
 }
@@ -271,4 +304,49 @@ export default {
 .fw-500 {
   font-weight: 500;
 }
+
+.btn-circle-mini {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  max-width: 32px;
+  max-height: 32px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50% !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.shadow-primary {
+  box-shadow: 0 4px 6px rgba(var(--bs-primary-rgb), 0.2);
+}
+
+/* Composite Avatar for Sidebar */
+.composite-avatar-sidebar {
+    position: relative;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #eef1f6;
+}
+
+.composite-avatar-sidebar img {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 2px solid white;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.comp-sidebar-img-0 { top: 0; left: 0; z-index: 4; }
+.comp-sidebar-img-1 { top: 0; right: 0; z-index: 3; }
+.comp-sidebar-img-2 { bottom: 0; left: 0; z-index: 2; }
+.comp-sidebar-img-3 { bottom: 0; right: 0; z-index: 1; }
 </style>

@@ -43,3 +43,9 @@ export const updateMessageReadStatus = async (messageId, isRead = true) => {
     return response.data
 }
 
+export const createGroupChat = async (data) => {
+    // data: { title, memberIds }
+    const response = await client.post('/Chat/group', data)
+    return response.data
+}
+

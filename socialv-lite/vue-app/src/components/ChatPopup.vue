@@ -1,22 +1,48 @@
 <template>
   <div class="chat-popup shadow" :style="{ right: offset + 'px' }">
     <div class="chat-header d-flex align-items-center justify-content-between p-2 bg-primary text-white">
-      <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(user)">
+      <div class="d-flex align-items-center cursor-pointer" @click="handleHeaderClick">
         <div class="iq-profile-avatar status-online avatar-35 me-2">
-          <img :src="getAvatar(user.receiverId || user.userId || user.id, user.img || user.avatar)" class="rounded-circle" alt="user">
+          <!-- Composite Avatar for Groups -->
+          <div v-if="user.isGroup && user.participants && user.participants.length > 0" class="composite-avatar">
+            <img v-for="(p, i) in user.participants.slice(0, 4)" :key="p.id" 
+                 :src="getAvatar(p.id, p.avatar)" 
+                 :class="'comp-img-' + i"
+                 alt="member">
+          </div>
+          <img v-else :src="getAvatar(user.receiverId || user.userId || user.id, user.img || user.avatar)" class="rounded-circle" alt="user">
         </div>
-        <div>
-           <h6 class="mb-0 text-white font-size-14">{{ formatDisplayName(user.name) }}</h6>
-           <small class="font-size-11 text-white-50">Online</small>
+        <div class="header-info flex-grow-1 overflow-hidden">
+           <h6 class="mb-0 text-white font-size-14 text-truncate">{{ formatDisplayName(user.name) }}</h6>
+           <small v-if="user.isGroup" class="font-size-11 text-white-50">
+             {{ user.participants ? user.participants.length : 0 }} members
+           </small>
+           <small v-else class="font-size-11 text-white-50">Online</small>
         </div>
       </div>
-      <div class="chat-header-icons d-flex align-items-center">
-        <template v-if="user.id !== 'ai-chat'">
+      <div class="chat-header-icons d-flex align-items-center ms-2">
+        <template v-if="!user.isGroup && user.id !== 'ai-chat'">
           <i class="ri-phone-line me-2 cursor-pointer header-icon" @click="$emit('voice-call', user)"></i>
           <i class="ri-vidicon-line me-2 cursor-pointer header-icon" @click="$emit('video-call', user)"></i>
         </template>
         <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
       </div>
+    </div>
+
+    <!-- Member List Modal (Local overlay) -->
+    <div v-if="showMemberList" class="member-list-overlay animate__animated animate__fadeIn animate__faster" @click="showMemberList = false">
+        <div class="member-list-card shadow-lg animate__animated animate__slideInDown" @click.stop>
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Thành viên nhóm</h6>
+                <i class="ri-close-line cursor-pointer font-size-20" @click="showMemberList = false"></i>
+            </div>
+            <div class="member-items custom-scrollbar">
+                <div v-for="p in user.participants" :key="p.id" class="d-flex align-items-center p-2 member-row" @click="goToUserProfile(p)">
+                    <img :src="getAvatar(p.id, p.avatar)" class="rounded-circle avatar-30 me-2 border shadow-sm">
+                    <span class="font-size-13 fw-500">{{ p.name || 'Member' }}</span>
+                </div>
+            </div>
+        </div>
     </div>
     <div v-if="!minimized" class="chat-main animate__animated animate__fadeInUp animate__faster">
         <div class="chat-content p-3" ref="chatContent" @scroll="handleScroll">
@@ -53,7 +79,11 @@
                             class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
                             alt="" @click="goToUserProfile({ id: m.senderId })">
                         <div class="bubble-container">
-                            <!-- Header (Name/Time) - Removed as requested -->
+                            <!-- Sender Name for Groups -->
+                            <div v-if="user.isGroup && !m.isSent" class="sender-name font-size-10 mb-1 ps-2">
+                                <span class="fw-bold text-primary">{{ m.senderName }}</span>
+                            </div>
+
                             <div :class="[
                             'p-2 font-size-13 shadow-sm bubble-content', 
                             m.isSent ? 'chat-message-sent' : 'chat-message-received',
@@ -219,7 +249,8 @@ export default {
       take: 10,
       hasMore: true,
       loadingMore: false,
-      initialLoad: true
+      initialLoad: true,
+      showMemberList: false
     }
   },
   mounted() {
@@ -322,6 +353,13 @@ export default {
             signalRService.joinConversation(convId)
         }
         this.focusInput()
+    },
+    handleHeaderClick() {
+        if (this.user.isGroup) {
+            this.showMemberList = !this.showMemberList
+        } else {
+            this.goToUserProfile(this.user)
+        }
     },
     focusInput() {
         this.$nextTick(() => {
@@ -1332,5 +1370,79 @@ export default {
         background: rgba(0,0,0,0.5);
         border-radius: 50%;
     }
+}
+
+/* Group Chat Specific Styles */
+.composite-avatar {
+    position: relative;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #eef1f6;
+}
+
+.composite-avatar img {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 1px solid white;
+    border-radius: 50%;
+}
+
+.comp-img-0 { top: 0; left: 0; z-index: 4; }
+.comp-img-1 { top: 0; right: 0; z-index: 3; }
+.comp-img-2 { bottom: 0; left: 0; z-index: 2; }
+.comp-img-3 { bottom: 0; right: 0; z-index: 1; }
+
+.member-list-overlay {
+    position: absolute;
+    top: 55px; /* Below header */
+    left: 0;
+    width: 100%;
+    height: calc(100% - 55px);
+    background: rgba(0,0,0,0.2);
+    z-index: 500;
+}
+
+.member-list-card {
+    background: var(--card-bg);
+    max-height: 80%;
+    margin-bottom: auto;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    color: var(--text-main);
+}
+
+.member-items {
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.member-row {
+    transition: background 0.2s;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.member-row:hover {
+    background: var(--body-bg);
+}
+
+.avatar-30 {
+    width: 30px;
+    height: 30px;
+    object-fit: cover;
+}
+
+.sender-name {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-family: inherit;
 }
 </style>
