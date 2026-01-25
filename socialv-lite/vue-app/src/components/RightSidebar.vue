@@ -153,7 +153,7 @@ export default {
                     return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
                 }).join(''))
                 const decoded = JSON.parse(jsonPayload)
-                this.currentUserId = decoded.id || decoded.nameid || decoded.UserID || decoded.sub
+                this.currentUserId = decoded.userId || decoded.id || decoded.nameid || decoded.UserID || decoded.sub
             } catch (e) {
                 console.error('Failed to decode token in Sidebar:', e)
             }
@@ -161,117 +161,22 @@ export default {
     },
     async fetchConversations(loadMore = false) {
       if (this.convLoading) return
-      
-      if (!loadMore) {
-          this.convPage = 0
-          this.convHasMore = true
-          // Wait, if we clear store.conversations here, it might flash. 
-          // But infinite scroll usually starts fresh.
-          // Store functionality might be shared, but RightSidebar seems to correspond to the global conversation list.
-          // Let's assume we can clear it on initial load.
-          if (this.convPage === 0) {
-             // We can keep existing data until new data arrives to avoid flicker, 
-             // OR we just clear it if we want to be strict pagination.
-             // Given functionality, let's NOT clear immediately to avoid flicker error, 
-             // but we will simplify overwrite logic.
-          }
-      }
-
       this.convLoading = true
       try {
-        const skip = this.convPage * 10
-        const take = 10
-        const res = await getConversations(skip, take)
-        let data = (Array.isArray(res) ? res : (res.data || res.success && res.data || []))
-
-        if (data.length < take) {
-            this.convHasMore = false
-        }
-
-        if (data && data.length > 0) {
-          const uniqueMap = new Map()
-          const groupChats = []
-
-          data.forEach(c => {
-            const participants = c.participants || []
-            const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== '')
-            
-            if (isGroup) {
-              groupChats.push(c)
-            } else {
-              const partner = participants.find(p => String(p.userId) !== String(this.currentUserId))
-              const partnerId = partner ? String(partner.userId) : 'unknown'
-              const currentAt = new Date(c.lastMessageAt || 0).getTime()
-              const existing = uniqueMap.get(partnerId)
-              const existingAt = existing ? new Date(existing.lastMessageAt || 0).getTime() : -1
-              if (currentAt > existingAt) uniqueMap.set(partnerId, c)
-            }
-          })
-
-          const finalPool = [...groupChats, ...uniqueMap.values()]
-          const mappedPromises = finalPool.map(async (c) => {
-            const participants = c.participants || []
-            const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== '')
-            let partner = (participants.length === 2 && this.currentUserId) ? participants.find(p => String(p.userId) !== String(this.currentUserId)) : null
-            
-            let name = c.title
-            let img = c.avatar || (partner ? partner.avatar : null)
-
-            if (!isGroup && partner) {
-                try {
-                    const profileRes = await getUserProfile(partner.userId)
-                    if (profileRes?.success && profileRes.data) {
-                        const u = profileRes.data
-                        name = `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || partner.username || name
-                        if (u.avatar || u.Avatar) img = u.avatar || u.Avatar
-                    }
-                } catch (err) { if (!name) name = partner.username || 'Private Chat' }
-            }
-
-            if (!name) name = isGroup ? 'Group Chat' : 'Private Chat'
-            if (!img) img = '/assets/images/user/1.jpg'
-            if (img && typeof img === 'string' && !img.startsWith('http') && !img.startsWith('/')) img = '/' + img
-
-            return {
-              id: c.id,
-              img: getAvatar(partner ? partner.userId : null, img),
-              name: name,
-              role: 'Conversation',
-              statusClass: 'status-online',
-              receiverId: partner ? partner.userId : null,
-              isGroup: isGroup,
-              lastMessageAt: c.lastMessageAt,
-              isUnread: c.unreadCount > 0 || c.isUnread || false,
-              unreadCount: 0
-            }
-          })
-          
-          const mapped = await Promise.all(mappedPromises)
-          
-          if (loadMore) {
-              // Append to store
-              store.updateConversations([...store.conversations, ...mapped])
-          } else {
-              // Replace store
-              store.updateConversations(mapped)
-          }
-
-          if (data.length > 0) {
-              this.convPage++
-          }
-        } 
-      } catch (err) {
-        console.error('Failed to fetch conversations:', err)
-        if (!loadMore) store.updateConversations([])
-        this.convHasMore = false
+          await store.fetchConversations()
+          // Note: Store only fetches first 50. 
+          // For a true infinite scroll in sidebar, we'd need store to support pagination.
+          // For now, this fixes the "disappearing on reload" issue.
+          this.convHasMore = false 
       } finally {
-        this.convLoading = false
+          this.convLoading = false
       }
     },
 
     handleOpenChat(item) {
         if (item.role === 'Conversation') {
-            store.markAsRead(item.id)
+            const latestMsgId = item.latestMessageId || null
+            store.markAsRead(item.id, latestMsgId)
         }
         
         if (item.role === 'Friend') {

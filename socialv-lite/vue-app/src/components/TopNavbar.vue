@@ -177,11 +177,13 @@
               </a>
               <div class="sub-drop dropdown-menu" aria-labelledby="mail-drop">
                 <div class="card shadow-none m-0">
-                  <div class="card-header d-flex justify-content-between bg-primary">
-                    <div class="header-title bg-primary">
-                      <h5 class="mb-0 text-white">Unread Messages</h5>
+                  <div class="card-header d-flex justify-content-between align-items-center py-2 px-3 border-bottom">
+                    <div class="header-title">
+                      <h5 class="mb-0 text-primary fw-bold">Unread Messages</h5>
                     </div>
-                    <small class="badge bg-danger text-white">{{ totalUnreadMessages }}</small>
+                    <div class="orange-square-badge d-flex align-items-center justify-content-center text-white fw-bold">
+                        {{ unreadCount }}
+                    </div>
                   </div>
                   <div class="card-body p-0 ">
                     <a v-for="m in topUnreadMessages" href="javascript:void(0);" @click="openChat(m)" class="iq-sub-card" :key="m.id">
@@ -190,10 +192,12 @@
                           <img class="avatar-40 rounded" :src="m.img" alt="">
                         </div>
                         <div class="ms-3 w-100">
-                          <h6 class="mb-0 font-weight-bold text-primary">{{ m.name }}</h6>
-                          <div class="d-flex justify-content-between align-items-center">
-                            <small class="float-left font-size-12 text-dark font-weight-bold">New message</small>
-                            <span class="badge badge-danger rounded-circle" style="width: 8px; height: 8px; display: inline-block;"></span>
+                          <h6 class="mb-0 font-weight-bold text-dark">{{ m.name }}</h6>
+                          <div class="d-flex justify-content-between align-items-center mt-1">
+                            <small class="text-secondary font-size-12">New message</small>
+                            <span v-if="m.unreadCount > 0" class="orange-circle-badge d-flex align-items-center justify-content-center text-white">
+                                {{ m.unreadCount }}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -337,8 +341,8 @@ export default {
       return this.unreadConversations.length
     },
     totalUnreadMessages() {
-      // Sum distinct messages across all conversations
-      return store.conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+      // Sum distinct messages across all conversations, including fallback if count is missing but isUnread is true
+      return store.conversations.reduce((sum, c) => sum + (Number(c.unreadCount) || (c.isUnread ? 1 : 0)), 0)
     },
     topUnreadMessages() {
       return this.unreadConversations.slice(0, 3)
@@ -373,7 +377,16 @@ export default {
         }
     },
     openChat(conversation) {
-        store.markAsRead(conversation.id)
+        const latestMsgId = conversation.latestMessageId || (Array.isArray(conversation.messages) && conversation.messages.length ? conversation.messages[conversation.messages.length-1].id : null)
+        const lastSenderId = conversation.lastSenderId || (Array.isArray(conversation.messages) && conversation.messages.length ? (conversation.messages[conversation.messages.length-1].senderId || conversation.messages[conversation.messages.length-1].SenderId) : null)
+        
+        // Only mark as read if someone ELSE sent the message
+        if (lastSenderId && String(lastSenderId) !== String(this.currentUserId)) {
+            store.markAsRead(conversation.id, latestMsgId)
+        } else {
+            // Still clear local UI state even if we don't call backend
+            store.markAsRead(conversation.id, null)
+        }
         this.$emit('open-chat', conversation)
     },
     openFriendChat(friend) {
@@ -697,6 +710,7 @@ export default {
         this.fetchFriends(false)
         this.fetchSentRequests(false)
     })
+    store.fetchConversations()
   }
 }
 </script>
@@ -713,6 +727,23 @@ export default {
     padding: 0;
     line-height: 1;
     z-index: 10;
+}
+
+.orange-square-badge {
+    background: #ff7043;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.orange-circle-badge {
+    background: #ff7043;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 /* Redesign Search Mobile: Single Row (Logo - Search - Toggler) */

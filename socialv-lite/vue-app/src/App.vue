@@ -69,6 +69,7 @@ export default {
       
       if (!isAuth.value) {
         signalRService.startConnection()
+        store.fetchConversations()
       }
     })
 
@@ -76,10 +77,11 @@ export default {
       signalRService.stopConnection()
     })
 
-    // Re-connect when switching from auth layout to main dashboard
+    // Re-connect and fetch when switching from auth layout to main dashboard
     watch(isAuth, (newVal) => {
       if (newVal === false) {
           signalRService.startConnection()
+          store.fetchConversations()
       } else {
           signalRService.stopConnection()
       }

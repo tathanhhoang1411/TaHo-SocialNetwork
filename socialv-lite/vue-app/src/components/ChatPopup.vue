@@ -482,6 +482,11 @@ export default {
             timestamp: m.createdAt || m.CreatedAt || m.timestamp || m.Timestamp || new Date().toISOString()
         }
         this.messages = [...this.messages, newMessage]
+
+        // Auto-mark as read if chat is active (not minimized) and message is from others
+        if (!this.minimized && !newMessage.isSent) {
+            store.markAsRead(this.user.role === 'Conversation' ? this.user.id : this.user.conversationId, newMessage.id)
+        }
     },
     getCurrentUserId() {
         const token = localStorage.getItem('token')
@@ -526,6 +531,14 @@ export default {
         const currentIdStr = this.currentUserId ? String(this.currentUserId) : null
 
         this.messages = this.processMessages(data, currentIdStr)
+        
+        // Auto-mark the latest unread message as read on load
+        if (this.messages.length > 0) {
+            const latestForeign = [...this.messages].reverse().find(m => !m.isSent)
+            if (latestForeign) {
+                store.markAsRead(convId, latestForeign.id)
+            }
+        }
         
         // Update skip for next load
         this.skip = data.length
