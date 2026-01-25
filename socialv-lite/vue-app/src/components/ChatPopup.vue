@@ -42,50 +42,56 @@
 
             <!-- Messages List (Always render if length > 0) -->
             <template v-if="messages.length > 0">
-                <div v-for="m in messages" :key="m.id" 
-                     :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
-                    <img v-if="!m.isSent" :src="getAvatar(m.senderId, m.senderAvatar)" 
-                         class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
-                         alt="" @click="goToUserProfile({ id: m.senderId })">
-                    <div class="bubble-container">
-                        <small :class="['sender-name d-flex align-items-center font-size-10 text-secondary mb-1 px-1', m.isSent ? 'justify-content-end' : '']">
-                            <span class="fw-bold">{{ formatDisplayName(m.senderName || (m.isSent ? 'Bạn' : 'Người dùng')) }}</span>
-                            <span class="mx-1 opacity-50">•</span>
-                            <span class="opacity-70">{{ formatTime(m.timestamp) }}</span>
-                        </small>
-                        <div :class="[
-                          'p-2 font-size-13 shadow-sm bubble-content', 
-                          m.isSent ? 'chat-message-sent' : 'chat-message-received',
-                          (!m.isSent && !m.isRead) ? 'message-unread-indicator' : ''
-                        ]" 
-                        :data-message-id="m.id"
-                        :style="m.uploading ? 'opacity: 0.6;' : ''">
-                          <template v-if="m.messageType === 1">
-                            <div class="image-wrapper position-relative">
-                               <div v-if="m.status === 'sending'" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
-                                   <div class="spinner-border spinner-border-sm text-light" role="status"></div>
-                               </div>
-                               <SecureImage :path="m.content" class="chat-image" @click="openImageViewer" />
+                <div v-for="(m, index) in messages" :key="m.id">
+                    <!-- Date Separator -->
+                    <div v-if="shouldShowDate(index)" class="chat-date-separator text-center my-3">
+                        <span class="badge bg-light text-secondary font-size-10 px-3 py-1 fw-500 shadow-sm border">{{ formatDateSeparator(m.timestamp) }}</span>
+                    </div>
+
+                    <div :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
+                        <img v-if="!m.isSent" :src="getAvatar(m.senderId, m.senderAvatar)" 
+                            class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
+                            alt="" @click="goToUserProfile({ id: m.senderId })">
+                        <div class="bubble-container">
+                            <!-- Header (Name/Time) - Removed as requested -->
+                            <div :class="[
+                            'p-2 font-size-13 shadow-sm bubble-content', 
+                            m.isSent ? 'chat-message-sent' : 'chat-message-received',
+                            (!m.isSent && !m.isRead) ? 'message-unread-indicator' : ''
+                            ]" 
+                            :data-message-id="m.id"
+                            :style="m.uploading ? 'opacity: 0.6;' : ''">
+                            <template v-if="m.messageType === 1">
+                                <div class="image-wrapper position-relative">
+                                    <div v-if="m.status === 'sending'" class="image-upload-loader position-absolute start-50 top-50 translate-middle">
+                                        <div class="spinner-border spinner-border-sm text-light" role="status"></div>
+                                    </div>
+                                    <SecureImage :path="m.content" class="chat-image" @click="openImageViewer" />
+                                </div>
+                            </template>
+                            <template v-else-if="m.content && m.content.startsWith('[CALL_')">
+                                <div :class="['call-log-message d-flex align-items-center', m.content.includes('SUCCESS') ? 'text-success' : 'text-danger']">
+                                    <i :class="[m.content.includes('SUCCESS') ? (m.content.includes('thoại') ? 'ri-phone-fill' : 'ri-vidicon-fill') : 'ri-phone-missed-fill', 'me-2']"></i>
+                                    <span>{{ m.content.replace('[CALL_SUCCESS]', '').replace('[CALL_MISSED]', '').replace('[CALL_FAILED]', '').trim() }}</span>
+                                </div>
+                            </template>
+                            <template v-else-if="isVoiceMessage(m.messageType)">
+                                <SecureAudio :path="m.content" />
+                            </template>
+                            <template v-else>
+                                {{ m.content }}
+                            </template>
                             </div>
-                          </template>
-                          <template v-else-if="m.content && m.content.startsWith('[CALL_')">
-                             <div :class="['call-log-message d-flex align-items-center', m.content.includes('SUCCESS') ? 'text-success' : 'text-danger']">
-                                <i :class="[m.content.includes('SUCCESS') ? (m.content.includes('thoại') ? 'ri-phone-fill' : 'ri-vidicon-fill') : 'ri-phone-missed-fill', 'me-2']"></i>
-                                <span>{{ m.content.replace('[CALL_SUCCESS]', '').replace('[CALL_MISSED]', '').replace('[CALL_FAILED]', '').trim() }}</span>
-                             </div>
-                          </template>
-                          <template v-else-if="isVoiceMessage(m.messageType)">
-                             <SecureAudio :path="m.content" />
-                          </template>
-                          <template v-else>
-                            {{ m.content }}
-                          </template>
-                        </div>
-                        <div v-if="m.isSent" :class="['message-status font-size-10 mt-1 text-end']">
-                            <span v-if="m.status === 'sending'" class="text-secondary opacity-70">Sending...</span>
-                            <span v-else-if="m.status === 'failed'" class="text-danger">Failed</span>
-                            <span v-else-if="m.isRead" class="text-primary fw-bold">Seen</span>
-                            <span v-else class="text-secondary opacity-70">Sent</span>
+                            <div :class="['message-status font-size-10 mt-1', m.isSent ? 'text-end' : 'text-start ms-1']">
+                                <template v-if="m.isSent">
+                                    <span v-if="m.status === 'sending'" class="text-secondary opacity-70">Sending...</span>
+                                    <span v-else-if="m.status === 'failed'" class="text-danger">Failed</span>
+                                    <span v-else-if="m.isRead" class="text-primary fw-bold">Seen</span>
+                                    <span v-else class="text-secondary opacity-70">Sent</span>
+                                    <span class="mx-1 opacity-50">•</span>
+                                </template>
+                                <span class="text-secondary opacity-70">{{ formatTimeOnly(m.timestamp) }}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -905,6 +911,24 @@ export default {
             this.$router.push('/search-result/' + targetId)
         }
     },
+    shouldShowDate(index) {
+        if (!this.messages[index] || !this.messages[index].timestamp) return false;
+        if (index === 0) return true;
+        
+        const current = new Date(this.messages[index].timestamp).toDateString();
+        const previous = new Date(this.messages[index-1].timestamp).toDateString();
+        
+        return current !== previous;
+    },
+    formatDateSeparator(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleDateString('en-GB'); // Always show DD/MM/YYYY
+    },
+    formatTimeOnly(timestamp) {
+        if (!timestamp) return ''
+        const date = new Date(timestamp)
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    },
     scrollToBottom() {
       this.$nextTick(() => {
         const container = this.$refs.chatContent
@@ -967,6 +991,14 @@ export default {
 </script>
 
 <style scoped>
+.chat-date-separator span {
+    border-radius: 20px;
+    background: #f8f9fa !important;
+    color: #888 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
 .chat-popup {
     position: fixed;
     bottom: 0;
