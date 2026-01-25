@@ -67,11 +67,6 @@
                                </div>
                                <SecureImage :path="m.content" class="chat-image" @click="openImageViewer" />
                             </div>
-                            <div :class="['message-status font-size-10 mt-1', m.isSent ? 'text-end' : 'text-start']">
-                                <span v-if="m.status === 'sending'" class="text-white-50">Sending...</span>
-                                <span v-else-if="m.status === 'failed'" class="text-danger">Sending failed</span>
-                                <span v-else-if="m.isSent" class="text-white-50">Sent</span>
-                            </div>
                           </template>
                           <template v-else-if="m.content && m.content.startsWith('[CALL_')">
                              <div :class="['call-log-message d-flex align-items-center', m.content.includes('SUCCESS') ? 'text-success' : 'text-danger']">
@@ -85,6 +80,12 @@
                           <template v-else>
                             {{ m.content }}
                           </template>
+                        </div>
+                        <div v-if="m.isSent" :class="['message-status font-size-10 mt-1 text-end']">
+                            <span v-if="m.status === 'sending'" class="text-secondary opacity-70">Sending...</span>
+                            <span v-else-if="m.status === 'failed'" class="text-danger">Failed</span>
+                            <span v-else-if="m.isRead" class="text-primary fw-bold">Seen</span>
+                            <span v-else class="text-secondary opacity-70">Sent</span>
                         </div>
                     </div>
                 </div>
@@ -229,6 +230,12 @@ export default {
     if (this.signalRCallback) {
         signalRService.offReceiveMessage(this.signalRCallback)
     }
+    if (this.chatUpdateCallback) {
+        signalRService.off('ChatUpdate', this.chatUpdateCallback)
+        signalRService.off('chatUpdate', this.chatUpdateCallback)
+        signalRService.off('MessageRead', this.chatUpdateCallback)
+        signalRService.off('ReadStatusUpdate', this.chatUpdateCallback)
+    }
     const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
     if (convId) {
         signalRService.leaveConversation(convId)
@@ -291,6 +298,19 @@ export default {
         }
         signalRService.onReceiveMessage(this.signalRCallback)
 
+        this.chatUpdateCallback = (data) => {
+            // console.log('[ChatPopup] Chat Update received:', data)
+            this.handleChatUpdate(data)
+        }
+        signalRService.on('ChatUpdate', this.chatUpdateCallback)
+        signalRService.on('chatUpdate', this.chatUpdateCallback)
+        signalRService.on('MessageRead', this.chatUpdateCallback)
+        signalRService.on('messageRead', this.chatUpdateCallback)
+        signalRService.on('ReadStatusUpdate', this.chatUpdateCallback)
+        signalRService.on('readStatusUpdate', this.chatUpdateCallback)
+        signalRService.on('ReceiveReadStatus', this.chatUpdateCallback)
+        signalRService.on('receiveReadStatus', this.chatUpdateCallback)
+
         const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
         if (convId) {
             signalRService.joinConversation(convId)
@@ -329,6 +349,38 @@ export default {
         } else {
             // Hiển thị thông báo trình duyệt nếu cuộc hội thoại không đang mở hoặc bị thu nhỏ
             this.showBrowserNotification(m)
+        }
+    },
+    handleChatUpdate(data) {
+        // data might be { messageId, conversationId, isRead, ... }
+        if (!data) return
+        
+        console.log('[ChatPopup] Processing Update:', JSON.stringify(data))
+        
+        let updateData = data
+        if (Array.isArray(data)) {
+            updateData = data.length > 1 ? data[1] : data[0]
+        }
+
+        const msgId = updateData.messageId || updateData.MessageId || updateData.id || updateData.Id
+        const isRead = updateData.isRead !== undefined ? updateData.isRead : (updateData.IsRead !== undefined ? updateData.IsRead : true)
+        
+        if (msgId) {
+            const msg = this.messages.find(m => String(m.id) === String(msgId))
+            if (msg) {
+                msg.isRead = isRead
+                // console.log('[ChatPopup] Message status updated to Seen:', msgId)
+            }
+        } else {
+            const convId = updateData.conversationId || updateData.ConversationId
+            const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+            if (convId && activeConvId && String(convId) === String(activeConvId)) {
+                // If it's a conversation-wide update, mark all my sent messages as read
+                this.messages.forEach(m => {
+                    if (m.isSent) m.isRead = true
+                })
+                // console.log('[ChatPopup] All sent messages in conv marked as Seen:', convId)
+            }
         }
     },
     async requestNotificationPermission() {

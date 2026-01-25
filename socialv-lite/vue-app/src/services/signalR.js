@@ -37,6 +37,8 @@ class SignalRService {
         const names = [
             'ReceiveMessage', 'receiveMessage', 'NewMessage', 'newMessage',
             'MessageReceived', 'messageReceived', 'ChatUpdate', 'chatUpdate',
+            'MessageRead', 'messageRead', 'ReadStatusUpdate', 'readStatusUpdate',
+            'ReceiveReadStatus', 'receiveReadStatus',
             'Receive', 'receive', 'Message', 'message', 'Send', 'send',
             'IncomingCall', 'ReceiveWebRTCOffer', 'ReceiveWebRTCAnswer', 'ReceiveICECandidate',
             'CallAnswered', 'CallRejected', 'CallEnded',
