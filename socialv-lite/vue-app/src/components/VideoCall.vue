@@ -3,9 +3,9 @@
     <div class="video-call-modal shadow-lg text-white p-4 text-center border border-secondary shadow-primary">
       
       <!-- Incoming Call UI -->
-      <div v-if="callStatus === 'incoming'" class="animate__animated animate__pulse animate__infinite">
+      <div v-if="callStatus === 'incoming'" class="incoming-call-container animate__animated animate__pulse animate__infinite">
         <div class="user-info mb-4">
-          <img :src="getAvatar(callerInfo?.avatar)" class="rounded-circle avatar-120 mb-3 border border-primary p-1 pulse-avatar" />
+          <img :src="getAvatar(callerInfo?.id, callerInfo?.avatar)" class="rounded-circle avatar-120 mb-3 border border-primary p-1 pulse-avatar" />
           <h3>{{ callerInfo?.name || 'Unknown User' }}</h3>
           <p class="text-primary fw-bold">{{ callerInfo?.type === 'voice' ? 'Cuộc gọi thoại đến...' : 'Cuộc gọi video đến...' }}</p>
         </div>
@@ -36,7 +36,10 @@
           <div v-if="callType === 'video'" class="remote-video-wrapper shadow-lg rounded-xl overflow-hidden bg-black w-100 h-100">
             <video ref="remoteVideo" autoplay playsinline class="remote-v"></video>
             
+            <!-- Outgoing/Connecting Placeholder with Avatar and Name -->
             <div v-if="callStatus === 'connecting' || callStatus === 'outgoing'" class="video-placeholder d-flex flex-column align-items-center justify-content-center text-white">
+               <img :src="getAvatar(targetUser?.id, targetUser?.avatar)" class="rounded-circle avatar-120 mb-3 border border-primary p-1" />
+               <h4 class="text-white mb-2">{{ targetUser?.name || 'Connecting...' }}</h4>
                <div class="spinner-grow text-primary mb-3" role="status"></div>
                <h5 class="text-white">{{ statusText }}</h5>
             </div>
@@ -55,7 +58,7 @@
                     <div class="wave"></div>
                     <div class="wave"></div>
                 </div>
-                <img :src="getAvatar(targetUser?.avatar || callerInfo?.avatar)" class="rounded-circle voice-avatar shadow-lg" />
+                <img :src="getAvatar(targetUser?.id || callerInfo?.id, targetUser?.avatar || callerInfo?.avatar)" class="rounded-circle voice-avatar shadow-lg" />
              </div>
              <h2 class="text-white mb-2">{{ targetUser?.name || callerInfo?.name }}</h2>
              <span class="text-primary fw-bold">{{ statusText }}</span>
@@ -87,6 +90,15 @@ import Peer from 'simple-peer/simplepeer.min.js';
 import signalRService from '../services/signalR';
 import { Buffer } from 'buffer';
 import { store } from '../store';
+import { getAvatar as getAvatarUtil } from '../utils/avatar';
+
+// UNIFIED ID NORMALIZATION
+const _normalizeUserId = (id) => {
+    if (!id) return id;
+    let sId = String(id);
+    if (sId.startsWith('user')) return sId.replace('user', '');
+    return sId;
+};
 
 // Robust global polyfill for simple-peer (Vite compatible)
 if (typeof window !== 'undefined') {
@@ -131,12 +143,12 @@ let signalingQueue = [];
 
 const statusText = computed(() => {
     switch (callStatus.value) {
-        case 'outgoing': return 'Đang đổ chuông...';
-        case 'incoming': return 'Cuộc gọi đến...';
-        case 'connecting': return 'Đang kết nối tín hiệu...';
-        case 'active': return 'Cuộc gọi đang diễn ra';
-        case 'idle': return 'Sẵn sàng';
-        default: return 'Sẵn sàng';
+        case 'outgoing': return 'Calling...';
+        case 'incoming': return 'Incoming call...';
+        case 'connecting': return 'Connecting...';
+        case 'active': return 'Ongoing call';
+        case 'idle': return 'Ready';
+        default: return 'Ready';
     }
 });
 
@@ -158,16 +170,9 @@ const stopRingtone = () => {
     ringtone.currentTime = 0;
 };
 
-const getAvatar = (avatarPath) => {
-    if (!avatarPath) return '/assets/images/user/1.jpg';
-    if (String(avatarPath).includes('Uploads/')) {
-        const idx = String(avatarPath).indexOf('Uploads/');
-        const cleanPath = String(avatarPath).substring(idx);
-        return `${import.meta.env.VITE_API_URL}/Chat/images/${cleanPath}`;
-    }
-    if (String(avatarPath).startsWith('http') || String(avatarPath).startsWith('/assets') || String(avatarPath).startsWith('assets')) return avatarPath;
-    const baseUrl = import.meta.env.VITE_IMG_URL || '';
-    return `${baseUrl}/${avatarPath}`;
+// Avatar helper that uses proper API endpoint
+const getAvatar = (userId, avatarPath) => {
+    return getAvatarUtil(userId, avatarPath);
 };
 
 // Helper: Bóc tách loại cuộc gọi từ Smart Tag trong tên
@@ -188,34 +193,37 @@ const parseSmartTag = (name) => {
 
 // Listen for signaling events
 onMounted(() => {
+    signalRService.on('incomingcall', handleIncomingCall);
     signalRService.on('IncomingCall', handleIncomingCall);
-    
-    // Server confirmation for caller
     signalRService.on('callinitiated', (args) => {
         const data = Array.isArray(args) ? args[1] : args;
         const id = data?.callId || data?.CallId || (Array.isArray(args) ? args[0] : null);
-        if (id) {
-            currentCallId = id;
-        }
+        if (id) currentCallId = id;
     });
 
-    signalRService.on('callaccepted', handleCallAnswered);
-    signalRService.on('callrejected', handleCallEnded);
-    signalRService.on('callended', handleCallEnded);
+    // Listen for both casings
+    ['callaccepted', 'callanswered', 'CallAccepted', 'CallAnswered'].forEach(ev => {
+        signalRService.on(ev, handleCallAnswered);
+    });
+
+    ['callrejected', 'callended', 'hangup', 'rejectcall', 'CallRejected', 'CallEnded', 'HangUp', 'RejectCall', 'calldestroyed', 'CallDestroyed'].forEach(ev => {
+        signalRService.on(ev, handleCallEnded);
+    });
     
-    signalRService.on('CallAnswered', handleCallAnswered);
-    signalRService.on('CallAccepted', handleCallAnswered); 
-    signalRService.on('CallRejected', handleCallEnded);
-    signalRService.on('CallEnded', handleCallEnded);
-    
+    signalRService.on('receivewebrtcoffer', handleWebRTCOffer);
     signalRService.on('ReceiveWebRTCOffer', handleWebRTCOffer);
+    signalRService.on('receivewebrtcanswer', handleWebRTCAnswer);
     signalRService.on('ReceiveWebRTCAnswer', handleWebRTCAnswer);
+    signalRService.on('receiveicecandidate', handleICECandidate);
     signalRService.on('ReceiveICECandidate', handleICECandidate);
 });
 
 onUnmounted(() => {
+    window.removeEventListener('beforeunload', endCall);
     cleanup();
 });
+
+// REMOVED DUPLICATE cleanID HERE -consolidated below-
 
 const getCurrentUserId = () => {
     try {
@@ -224,17 +232,18 @@ const getCurrentUserId = () => {
         const base64Url = token.split('.')[1];
         const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')));
         
-        // Hỗ trợ mọi kiểu định danh ID trong JWT
+        // Unified extraction logic - must match signalR.js exactly
         let id = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || 
-                 decoded.nameid || decoded.sub || decoded.userId || decoded.id;
+                 decoded.nameid || decoded.sub || decoded.userId || decoded.id || decoded.UserID || decoded.Id;
         
-        // Làm sạch ID nếu chứa tiền tố 'user'
-        if (id && typeof id === 'string' && id.startsWith('user')) {
-            id = id.replace('user', '');
-        }
-        return id;
+        return _normalizeUserId(id);
     } catch (e) { return null; }
 };
+
+// Add listener to end call on tab close
+onMounted(() => {
+    window.addEventListener('beforeunload', endCall);
+});
 
 // Logic: Initiation
 const startCall = async (user, type = 'video') => {
@@ -248,7 +257,9 @@ const startCall = async (user, type = 'video') => {
         return;
     }
     
-    targetUser.value = { ...user, name: cleanName };
+    targetUser.value = { ...user, name: cleanName, avatar: user.avatar || user.Avatar };
+    console.log('[VideoCall] Starting call with targetUser:', { id: targetUser.value.id, name: targetUser.value.name, avatar: targetUser.value.avatar });
+    
     callType.value = finalType;
     isInitiator.value = true;
     isOpen.value = true;
@@ -262,6 +273,14 @@ const startCall = async (user, type = 'video') => {
         await nextTick();
         if (localVideo.value) localVideo.value.srcObject = localStream;
 
+        // Outgoing call timeout (60s)
+        setTimeout(() => {
+            if (isOpen.value && callStatus.value === 'outgoing') {
+                console.log('[VideoCall] Outgoing call timed out');
+                cleanup();
+            }
+        }, 60000);
+
         // Truyền cleanName sang server để người nhận bóc tách tag
         const res = await signalRService.initiateCall(user.id, finalType);
         if (res) {
@@ -273,33 +292,87 @@ const startCall = async (user, type = 'video') => {
 };
 
 // Logic: Receiving
-const handleIncomingCall = (args) => {
+const handleIncomingCall = async (args) => {
     const data = Array.isArray(args) ? args[0] : args;
-    const myId = getCurrentUserId();
-    let cid = data.callerId || data.CallerId || (Array.isArray(args) ? args[0] : null);
+    console.log('[VideoCall] CRITICAL: Incoming Call Data received:', JSON.parse(JSON.stringify(data)));
+    console.log('[VideoCall] Data Keys:', Object.keys(data));
     
-    // Ưu tiên bóc tách type từ tên người gọi (Smart Tag)
-    const { name: cleanName, type: taggedType } = parseSmartTag(data.callerName || data.CallerName);
-    const finalType = taggedType || data.type || data.Type || 'video';
+    const myId = getCurrentUserId();
+    let cid = _normalizeUserId(data.callerId || data.CallerId || data.senderId || data.SenderId || (Array.isArray(args) ? args[0] : null));
+    
+    // Parse Smart type: type##name##avatar
+    const rawType = data.callType || data.calltype || data.type || data.Type || 'video';
+    let finalType = 'video';
+    let passedName = 'Người dùng';
+    let passedAvatar = null;
 
-    // Làm sạch CID (vd: user2 -> 2)
-    if (cid && typeof cid === 'string' && cid.startsWith('user')) {
-        cid = cid.replace('user', '');
+    if (String(rawType).includes('##')) {
+        const parts = String(rawType).split('##');
+        finalType = parts[0] && parts[0].trim() ? parts[0].trim() : 'video';
+        passedName = parts[1] && parts[1].trim() ? parts[1].trim() : 'Người dùng';
+        passedAvatar = parts[2] && parts[2].trim() ? parts[2].trim() : null;
+        
+        console.log(`[VideoCall] Parsed Smart Type. Name: "${passedName}", Avatar: "${passedAvatar}"`);
+        console.log('[VideoCall] passedAvatar details:', { exists: !!passedAvatar, type: typeof passedAvatar, value: passedAvatar });
+    } else {
+        // Fallback to old parseSmartTag if not using ## format
+        const { name: originalName, type: taggedType } = parseSmartTag(data.callerName || data.CallerName);
+        finalType = taggedType || rawType;
+        passedName = originalName;
     }
 
-    console.log(`[VideoCall] Incoming Check. Caller: ${cleanName}, Type: ${finalType}, MYID: ${myId}`);
+    console.log(`[VideoCall] Incoming Check. Caller: ${passedName}, Type: ${finalType}, MYID: ${myId}`);
 
     // Nếu mình chính là người gọi đi, bỏ qua thông báo cuộc gọi đến
     if (myId && cid && String(myId) === String(cid)) {
         return;
     }
 
+    // Advanced Name Resolution: 
+    // 1. Try Store
+    let displayName = passedName;
+    if (displayName === 'Người dùng' && cid) {
+        const existingConv = store.conversations.find(c => String(c.receiverId) === String(cid));
+        if (existingConv && existingConv.name && existingConv.name !== 'Người dùng') {
+            displayName = existingConv.name;
+        }
+    }
+
+    // 2. Proactive API Fetch if still generic OR if ID is small (test users)
+    if ((displayName === 'Người dùng' || String(cid).length < 5) && cid) {
+        try {
+            const { getUserProfile } = await import('../api/auth');
+            // Strategy: Try Cleaned ID first, then Original ID if 404
+            let profileRes = await getUserProfile(cid);
+            
+            const originalId = data.callerId || data.CallerId;
+            if (!profileRes?.success && originalId && originalId !== cid) {
+                profileRes = await getUserProfile(originalId);
+            }
+
+            if (profileRes?.success && profileRes.data) {
+                const u = profileRes.data;
+                displayName = `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || displayName;
+                
+                if (isOpen.value && callerInfo.value && String(callerInfo.value.id) === String(cid)) {
+                    callerInfo.value.name = displayName;
+                    if (u.avatar || u.Avatar) callerInfo.value.avatar = u.avatar || u.Avatar;
+                }
+            }
+        } catch (e) {
+            console.log('[VideoCall] Optional profile fetch failed for ID:', cid);
+        }
+    }
+
     callerInfo.value = { 
         id: cid, 
-        name: cleanName, 
-        avatar: data.callerAvatar || data.CallerAvatar || null,
+        name: passedName === 'Người dùng' ? displayName : passedName, 
+        avatar: passedAvatar || data.callerAvatar || data.CallerAvatar || null,
         type: finalType
     };
+    
+    console.log('[VideoCall] Final callerInfo:', { name: callerInfo.value.name, avatar: callerInfo.value.avatar });
+    
     callType.value = finalType;
     currentCallId = data.callId || data.CallId || (Array.isArray(args) ? args[1] : null);
     isInitiator.value = false;
@@ -576,17 +649,28 @@ const setupPeer = (initiatorRole, otherUserId) => {
     }
 };
 
-const handleCallEnded = () => {
-    console.log('[VideoCall] Call ended event received');
+const handleCallEnded = (args) => {
+    console.log('[VideoCall] Call termination signal received:', args);
     cleanup();
 };
 
 const endCall = async () => {
     const id = targetUser.value?.id || callerInfo.value?.id;
     if (id) {
+        console.log(`[VideoCall] User initiated endCall to target: ${id}`);
+        // Robust multi-method termination
         try {
             await signalRService.endCall(id);
         } catch (err) {
+            console.warn('[VideoCall] Primary endCall failed, forcing fallback Hub methods');
+            const fallbacks = ['endcall', 'RejectCall', 'rejectcall', 'HangUp', 'hangup', 'CancelCall', 'CancelCallSync'];
+            for (const method of fallbacks) {
+                try {
+                    await signalRService.connection.invoke(method, String(id));
+                    console.log(`[VideoCall] Fallback ${method} succeeded`);
+                    break;
+                } catch (e) {}
+            }
         }
     }
     cleanup();
@@ -698,6 +782,15 @@ defineExpose({ startCall });
     overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+.incoming-call-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
 }
 
 .video-call-content {

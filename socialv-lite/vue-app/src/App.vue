@@ -58,8 +58,10 @@ export default {
       return route.meta.layout === 'auth' || authPaths.includes(route.path)
     })
     
+    const currentUserProfile = ref(null)
+    
     // Connect on startup IF not in auth layout
-    onMounted(() => {
+    onMounted(async () => {
       // Initialize Theme
       if (store.theme === 'dark') {
           document.body.classList.add('dark-mode')
@@ -70,6 +72,21 @@ export default {
       if (!isAuth.value) {
         signalRService.startConnection()
         store.fetchConversations()
+
+        // Fetch current user profile to pass in calls
+        try {
+            const token = localStorage.getItem('token')
+            if (token) {
+                const base64Url = token.split('.')[1]
+                const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+                const myId = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || 
+                           decoded.nameid || decoded.sub || decoded.userId || decoded.id || decoded.UserID || decoded.Id;
+                
+                const { getUserProfile } = await import('./api/auth')
+                const res = await getUserProfile(String(myId).startsWith('user') ? myId.replace('user', '') : myId)
+                if (res?.success) currentUserProfile.value = res.data
+            }
+        } catch (e) { }
       }
     })
 
@@ -167,19 +184,44 @@ export default {
 
     const handleVideoCall = (user) => {
       if (videoCallRef.value) {
-        const targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
-        // Smart Tag: Thêm hậu tố ẩn vào tên để báo hiệu loại cuộc gọi cho người nhận
-        const callerName = (user.name || 'Người dùng') + ' @@VIDEO@@'
-        videoCallRef.value.startCall({ ...user, id: targetId, name: callerName }, 'video')
+        let targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
+        // Strip 'user' prefix
+        if (targetId && typeof targetId === 'string' && targetId.startsWith('user')) targetId = targetId.replace('user', '')
+        
+        // Identify caller (us)
+        const me = currentUserProfile.value || { firstName: 'Người', lastName: 'dùng' }
+        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'Người dùng'
+        const myAvatar = me.avatar || me.Avatar || ''
+
+        // Smart Hack: Pass CALLER identity in type field since server doesn't broadcast it
+        const smartType = `video##${myFullName}##${myAvatar}`
+        
+        // Ensure avatar is included in user object
+        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'Người dùng', avatar: user.avatar || user.Avatar || user.img };
+        console.log('[App] Calling with userWithAvatar:', { id: userWithAvatar.id, name: userWithAvatar.name, avatar: userWithAvatar.avatar });
+        
+        videoCallRef.value.startCall(userWithAvatar, smartType)
       }
     }
 
     const handleVoiceCall = (user) => {
       if (videoCallRef.value) {
-        const targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
-        // Smart Tag: Thêm hậu tố ẩn vào tên để báo hiệu loại cuộc gọi cho người nhận
-        const callerName = (user.name || 'Người dùng') + ' @@VOICE@@'
-        videoCallRef.value.startCall({ ...user, id: targetId, name: callerName }, 'voice')
+        let targetId = (user.role === 'Conversation' || user.receiverId) ? user.receiverId : user.id
+        // Strip 'user' prefix
+        if (targetId && typeof targetId === 'string' && targetId.startsWith('user')) targetId = targetId.replace('user', '')
+
+        // Identify caller (us)
+        const me = currentUserProfile.value || { firstName: 'Người', lastName: 'dùng' }
+        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'Người dùng'
+        const myAvatar = me.avatar || me.Avatar || ''
+
+        // Smart Hack: Pass CALLER identity in type field
+        const smartType = `voice##${myFullName}##${myAvatar}`
+        
+        // Ensure avatar is included in user object
+        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'Người dùng', avatar: user.avatar || user.Avatar || user.img };
+        
+        videoCallRef.value.startCall(userWithAvatar, smartType)
       }
     }
 
