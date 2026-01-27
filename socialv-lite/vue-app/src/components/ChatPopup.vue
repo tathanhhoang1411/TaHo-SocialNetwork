@@ -25,6 +25,7 @@
           <i class="ri-phone-line me-2 cursor-pointer header-icon" @click="$emit('voice-call', user)"></i>
           <i class="ri-vidicon-line me-2 cursor-pointer header-icon" @click="$emit('video-call', user)"></i>
         </template>
+        <i v-if="user.isGroup" class="ri-settings-3-line me-2 cursor-pointer header-icon" @click.stop="goToGroupSettings" title="Cài đặt nhóm"></i>
         <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
       </div>
     </div>
@@ -1023,6 +1024,13 @@ export default {
             console.error('Failed to update read status', err)
             // Revert if failed (optional, usually not needed for read status)
         }
+    },
+    goToGroupSettings() {
+       const groupId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+       if (groupId) {
+         this.$router.push(`/group-settings/${groupId}`)
+         this.$emit('close') // Optional: close popup when navigating?
+       }
     }
   }
 }

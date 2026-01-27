@@ -49,3 +49,21 @@ export const createGroupChat = async (data) => {
     return response.data
 }
 
+// Remove a member from group chat
+export const removeMemberFromGroup = async (groupChatId, userId) => {
+    const response = await client.post(`/Chat/group/${groupChatId}/remove-member`, userId)
+    return response.data
+}
+
+// Add a member to group chat
+export const addMemberToGroup = async (groupChatId, userId) => {
+    const response = await client.post(`/Chat/group/${groupChatId}/add-member`, userId)
+    return response.data
+}
+
+// Rename a group chat
+export const renameGroup = async (groupChatId, newName) => {
+    const response = await client.patch(`/Chat/group/${groupChatId}/rename`, JSON.stringify(newName))
+    return response.data
+}
+

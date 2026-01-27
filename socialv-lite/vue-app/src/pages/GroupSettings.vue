@@ -1,0 +1,603 @@
+<template>
+  <div class="container group-settings-wrapper py-2 mt-n2">
+    <div class="row h-100 m-0">
+      <div class="col-lg-12 h-100 p-0">
+        <div class="card shadow-sm border-0 h-100 d-flex flex-column mb-0">
+          <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom py-3 px-4 flex-shrink-0">
+            <div class="header-title">
+              <h4 class="card-title text-primary mb-0 fw-600"><i class="ri-settings-3-line me-2"></i>Group Settings</h4>
+            </div>
+            <button class="btn btn-outline-primary btn-sm px-3" @click="$router.back()">
+              <i class="ri-arrow-left-line me-1"></i> Back
+            </button>
+          </div>
+          <div class="card-body p-4 d-flex flex-column overflow-hidden">
+            <div v-if="loading" class="text-center py-5 flex-grow-1">
+              <div class="spinner-border text-primary" role="status"></div>
+            </div>
+            <div v-else-if="!group" class="text-center py-5 text-secondary flex-grow-1">
+              <i class="ri-error-warning-line font-size-32 d-block mb-3"></i>
+              <h5 class="mb-0">Group information not found</h5>
+            </div>
+            <div v-else class="row settings-row g-4 flex-grow-1 overflow-hidden">
+              <!-- Left Column: Rename & Current Members -->
+              <div class="col-lg-7 d-flex flex-column h-100 overflow-hidden">
+                <div class="card shadow-none border bg-transparent h-100 d-flex flex-column mb-0">
+                  <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <h5 class="mb-0 fw-600">General Information</h5>
+                    <div class="d-flex gap-2 align-items-center flex-grow-1 justify-content-end ms-4" style="max-width: 450px;">
+                      <label class="font-size-12 text-uppercase fw-bold text-secondary mb-0 text-nowrap">Group Name:</label>
+                      <input v-model="newGroupName" type="text" class="form-control form-control-sm font-size-14" placeholder="Enter name">
+                      <button class="btn btn-primary btn-sm px-3 shadow-sm text-nowrap" @click="handleRename" :disabled="!newGroupName.trim() || renaming">
+                        <span v-if="!renaming">Save</span>
+                        <i v-else class="ri-loader-4-line rotating"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="card-header bg-white border-bottom border-top py-3">
+                    <h5 class="mb-0 fw-600">Current Members <span class="badge bg-soft-primary text-primary ms-1 rounded-pill">{{ group.participants ? group.participants.length : 0 }}</span></h5>
+                  </div>
+                  <div class="card-body p-2 flex-grow-1 overflow-auto custom-scrollbar bg-soft-light">
+                    <div class="row g-2 m-0 mt-1">
+                      <div v-for="p in group.participants" :key="p.id" class="col-12">
+                        <div class="member-item-premium d-flex align-items-center p-3 bg-white border rounded shadow-sm hover-shadow transition-all">
+                          <div class="position-relative">
+                            <img :src="getAvatarUrl(p.id, p.avatar)" class="rounded-circle avatar-50 border me-3 cursor-pointer" @click="goToProfile(p.id)">
+                            <span class="avatar-status bg-success border border-white rounded-circle"></span>
+                          </div>
+                          <div class="flex-grow-1 overflow-hidden">
+                            <h6 class="mb-0 text-truncate font-size-15 fw-600 cursor-pointer hover-text-primary" @click="goToProfile(p.id || p.userId)">{{ resolveName(p) }}</h6>
+                            <small class="text-secondary font-size-12">Member</small>
+                          </div>
+                          
+                          <!-- Actions Container: Friendship & Remove -->
+                          <div class="d-flex align-items-center gap-2">
+                             <!-- Friendship Actions -->
+                             <div class="friend-actions d-flex gap-2" v-if="String(p.id || p.userId) !== String(currentUserId)">
+                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'friend'" 
+                                        class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                        style="width: 32px; height: 32px;"
+                                        @click="handleFriendAction('unfriend', p.id || p.userId)"
+                                        title="Unfriend">
+                                    <i class="ri-user-unfollow-line font-size-16"></i>
+                                </button>
+                                
+                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'sent'" 
+                                        class="btn btn-soft-secondary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                        style="width: 32px; height: 32px;"
+                                        @click="handleFriendAction('cancel', p.id || p.userId)"
+                                        title="Cancel Request">
+                                    <i class="ri-close-line font-size-18"></i>
+                                </button>
+                                        
+                                <template v-if="getFriendshipStatus(p.id || p.userId) === 'incoming'">
+                                    <button class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                            style="width: 32px; height: 32px;"
+                                            @click="handleFriendAction('accept', p.id || p.userId)"
+                                            title="Accept Request">
+                                        <i class="ri-check-line font-size-18"></i>
+                                    </button>
+                                    <button class="btn btn-soft-light d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                            style="width: 32px; height: 32px;"
+                                            @click="handleFriendAction('reject', p.id || p.userId)"
+                                            title="Reject Request">
+                                        <i class="ri-close-line font-size-18"></i>
+                                    </button>
+                                </template>
+                                
+                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'none'" 
+                                        class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                        style="width: 32px; height: 32px;"
+                                        @click="handleFriendAction('add', p.id || p.userId)"
+                                        title="Add Friend">
+                                    <i class="ri-user-add-line font-size-16"></i>
+                                </button>
+                             </div>
+
+                             <div class="vr bg-light mx-1" style="height: 20px;" v-if="String(p.id || p.userId) !== String(currentUserId)"></div>
+
+                             <!-- Remove Member Button -->
+                             <button v-if="String(p.id || p.userId) !== String(currentUserId)" 
+                                     class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                     style="width: 32px; height: 32px;"
+                                     @click="confirmRemove(p)"
+                                     title="Remove from Group">
+                                <i class="ri-delete-bin-7-line font-size-16"></i>
+                             </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: Add New Members -->
+              <div class="col-lg-5 d-flex flex-column h-100 overflow-hidden">
+                <div class="card shadow-none border bg-transparent h-100 d-flex flex-column mb-0">
+                  <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="mb-0 fw-600">Add New Members</h5>
+                  </div>
+                  <div class="card-body p-3 d-flex flex-column h-100 overflow-hidden">
+                    <div class="search-box-premium mb-3 position-relative flex-shrink-0">
+                      <input v-model="searchQuery" type="text" class="form-control ps-5 font-size-14" placeholder="Search friends to add...">
+                      <i class="ri-search-2-line position-absolute top-50 translate-middle-y start-0 ms-3 opacity-50 font-size-18"></i>
+                    </div>
+
+                    <div class="friends-selection-list flex-grow-1 overflow-auto custom-scrollbar border rounded mb-3 bg-white p-1">
+                      <div v-if="loadingFriends" class="text-center py-5">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <p class="mt-2 font-size-12 text-secondary">Loading friends...</p>
+                      </div>
+                      
+                      <div v-else-if="filteredFriends.length === 0" class="text-center text-secondary py-5">
+                        <i class="ri-user-search-line font-size-32 d-block mb-2 opacity-10"></i>
+                        <span class="font-size-13">No friends available to add</span>
+                      </div>
+
+                      <div v-else v-for="friend in filteredFriends" :key="friend.id" 
+                           class="friend-selection-item d-flex align-items-center p-2 mb-1 rounded cursor-pointer transition-all border-bottom border-light"
+                           :class="{'selected-friend-active': selectedFriendIds.includes(friend.id || friend.userId)}"
+                           @click="toggleFriendSelection(friend.id || friend.userId)">
+                        <div class="position-relative me-2">
+                          <img :src="getAvatarUrl(friend.id || friend.userId, friend.avatar)" class="rounded-circle avatar-35 border">
+                        </div>
+                        <div class="flex-grow-1">
+                          <div class="font-size-14 fw-500">{{ resolveName(friend) }}</div>
+                        </div>
+                        <div class="selection-check ms-2">
+                          <i :class="selectedFriendIds.includes(friend.id || friend.userId) ? 'ri-checkbox-circle-fill text-primary shadow-sm scale-in' : 'ri-checkbox-blank-circle-line text-light'" class="font-size-22"></i>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button class="btn btn-primary w-100 shadow-sm d-flex align-items-center justify-content-center gap-2 py-2 fw-600 transition-all active-scale" 
+                            @click="handleAddMembers" :disabled="selectedFriendIds.length === 0 || adding">
+                       <i class="ri-user-add-line"></i>
+                       Add to Group <span v-if="selectedFriendIds.length > 0" class="ms-1 badge bg-white text-primary rounded-pill">{{ selectedFriendIds.length }}</span>
+                       <i v-if="adding" class="ri-loader-4-line rotating ms-1"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { getConversations, renameGroup, addMemberToGroup, removeMemberFromGroup } from '../api/chat'
+import { getFriendList, sendFriendRequest, confirmFriendRequest, deleteFriend, cancelSendFriend, getSentFriendList, getIncomingFriendList } from '../api/friend'
+import { getUserProfile } from '../api/auth'
+import { getAvatar } from '../utils/avatar'
+import { store } from '../store'
+
+export default {
+  name: 'GroupSettings',
+  data() {
+    return {
+      group: null,
+      loading: true,
+      renaming: false,
+      adding: false,
+      newGroupName: '',
+      searchQuery: '',
+      friends: [],
+      sentRequests: [],
+      incomingRequests: [],
+      loadingFriends: false,
+      selectedFriendIds: [],
+      currentUserId: null
+    }
+  },
+  computed: {
+    filteredFriends() {
+      const q = this.searchQuery.toLowerCase().trim()
+      const existingMemberIds = new Set((this.group?.participants || []).map(p => String(p.id || p.userId).toLowerCase()))
+      
+      return this.friends.filter(f => {
+        const fid = String(f.id || f.userId || f.Id).toLowerCase()
+        const isAlreadyMember = existingMemberIds.has(fid)
+        
+        if (isAlreadyMember) return false
+        
+        if (!q) return true // Show all non-members if search is empty
+        
+        const searchAgainst = [
+            f.name, 
+            f.displayName, 
+            f.username, 
+            f.userName, 
+            f.fullName,
+            f.firstName,
+            f.lastName,
+            f.FirstName,
+            f.LastName
+        ].filter(v => !!v).map(v => v.toLowerCase())
+        
+        return searchAgainst.some(name => name.includes(q))
+      })
+    }
+  },
+  watch: {
+    '$route.params.id': {
+        handler: 'initData',
+        immediate: false
+    }
+  },
+  async mounted() {
+    this.getCurrentUserId()
+    await this.initData()
+  },
+  methods: {
+    async initData() {
+        this.loading = true
+        // Reset state for new group
+        this.group = null
+        this.friends = []
+        this.selectedFriendIds = []
+        
+        // Fail-safe: stop spinning after 5 seconds no matter what
+        const loadingTimer = setTimeout(() => {
+          if (this.loading) this.loading = false
+        }, 5000)
+
+        try {
+          await this.fetchGroupInfo()
+          await this.fetchFriends()
+        } catch (err) {
+          console.error('Data initialization failed:', err)
+        } finally {
+          this.loading = false
+          clearTimeout(loadingTimer)
+          console.log('[GroupSettings] Data Initialized. ID:', this.$route.params.id)
+        }
+    },
+    getCurrentUserId() {
+        const token = localStorage.getItem('token')
+        if (!token) return
+        try {
+            const base64Url = token.split('.')[1]
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+            const decoded = JSON.parse(atob(base64))
+            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId || decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
+        } catch (e) { }
+    },
+    async fetchGroupInfo(forceRefresh = false) {
+      const groupId = String(this.$route.params.id)
+      
+      // 1. Try finding in store first (if not forcing refresh)
+      if (!forceRefresh && store.conversations && store.conversations.length > 0) {
+        const found = store.conversations.find(c => String(c.id) === groupId || String(c.conversationId) === groupId)
+        if (found) {
+          this.group = JSON.parse(JSON.stringify(found)) // Clone to avoid direct mutation
+          this.newGroupName = found.name
+          return
+        }
+      }
+
+      // 2. Fetch from API if not in store
+      try {
+        const res = await getConversations(0, 100)
+        const conversations = Array.isArray(res) ? res : (res.data || (res.success && res.data) || [])
+        
+        const found = conversations.find(c => String(c.id) === groupId || String(c.conversationId) === groupId)
+        if (found) {
+          this.group = found
+          this.newGroupName = found.name || found.title
+        }
+      } catch (err) {
+        console.error('Fetch group failed:', err)
+      }
+    },
+    async fetchFriends() {
+      try {
+        this.loadingFriends = true
+        const res = await getFriendList()
+        const rawList = Array.isArray(res) ? res : (res.data || (res.success && res.data) || [])
+        
+        // Fetch Sent and Incoming requests for relationship mapping
+        const [sent, incoming] = await Promise.all([
+            getSentFriendList().catch(() => []),
+            getIncomingFriendList().catch(() => [])
+        ])
+        this.sentRequests = Array.isArray(sent) ? sent : (sent.data || [])
+        this.incomingRequests = Array.isArray(incoming) ? incoming : (incoming.data || [])
+
+        // Enrichment: Fetch full profiles for friends because the list often only returns limited info/IDs
+        const enriched = await Promise.all(rawList.map(async (item) => {
+            try {
+                // Determine the correct friend ID from the relationship object
+                // In this API, it's often senderId/receiverId vs our currentUserId
+                const friendId = String(item.senderId || item.SenderId) === String(this.currentUserId) 
+                    ? (item.receiverId || item.ReceiverId) 
+                    : (item.senderId || item.SenderId)
+                
+                if (!friendId) return null
+
+                // Fetch full profile to get name and avatar
+                const profileRes = await getUserProfile(friendId)
+                const u = profileRes.data || profileRes
+                if (u && (u.userId || u.id)) {
+                    return {
+                        ...item,
+                        id: friendId,
+                        userId: friendId,
+                        name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || u.userName || 'User',
+                        avatar: u.avatar || u.Avatar
+                    }
+                }
+                return { ...item, id: friendId, userId: friendId }
+            } catch (e) {
+                return item
+            }
+        }))
+        
+        this.friends = enriched.filter(p => !!p)
+      } catch (err) {
+        console.error('[GroupSettings] Fetch friends failed:', err)
+        this.friends = []
+      } finally {
+        this.loadingFriends = false
+      }
+    },
+    async handleRename() {
+      if (!this.newGroupName.trim() || this.newGroupName === this.group?.name) return
+      this.renaming = true
+      try {
+        const gid = this.group.id || this.group.conversationId
+        await renameGroup(gid, this.newGroupName.trim())
+        if (this.group) this.group.name = this.newGroupName.trim()
+        
+        // Match name in global store too
+        const storeConv = store.conversations.find(c => String(c.id) === String(gid))
+        if (storeConv) storeConv.name = this.newGroupName.trim()
+        
+        store.addNotification('Group renamed successfully', 'success')
+      } catch (err) {
+        store.addNotification('Failed to rename group', 'error')
+      } finally {
+        this.renaming = false
+      }
+    },
+    toggleFriendSelection(id) {
+      const idx = this.selectedFriendIds.indexOf(id)
+      if (idx > -1) this.selectedFriendIds.splice(idx, 1)
+      else this.selectedFriendIds.push(id)
+    },
+    async handleAddMembers() {
+      if (this.selectedFriendIds.length === 0) return
+      this.adding = true
+      try {
+        const groupId = this.group.id || this.group.conversationId
+        for (const uid of this.selectedFriendIds) {
+          await addMemberToGroup(groupId, uid)
+        }
+        store.addNotification('Members added successfully', 'success')
+        this.selectedFriendIds = []
+        // Refresh both lists to sync UI state
+        await Promise.all([
+          this.fetchGroupInfo(true),
+          this.fetchFriends()
+        ])
+        
+        // Also refresh global store to sync everywhere (sidebar, popups)
+        store.fetchConversations()
+      } catch (err) {
+        store.addNotification('Failed to add members', 'error')
+      } finally {
+        this.adding = false
+      }
+    },
+    confirmRemove(member) {
+      if (confirm(`Are you sure you want to remove ${this.resolveName(member)} from the group?`)) {
+        this.handleRemove(member.id || member.userId)
+      }
+    },
+    async handleRemove(userId) {
+      try {
+        const groupId = this.group.id || this.group.conversationId
+        await removeMemberFromGroup(groupId, userId)
+        store.addNotification('Member removed successfully', 'success')
+        
+        // Refresh both lists to sync UI state
+        await Promise.all([
+          this.fetchGroupInfo(true),
+          this.fetchFriends()
+        ])
+        
+        // Sync global store
+        store.fetchConversations()
+      } catch (err) {
+        store.addNotification('Failed to remove member', 'error')
+      }
+    },
+    getAvatarUrl(id, path) {
+      return getAvatar(id, path)
+    },
+    resolveName(obj) {
+      if (!obj) return 'Unknown User'
+      
+      // Handle nested user/friend objects often returned by relation APIs (e.g. ListSendFriend)
+      const target = obj.user || obj.User || obj.friend || obj.Friend || obj
+      
+      const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
+                   target.username || target.userName || target.Username || target.UserName ||
+                   (target.firstName ? `${target.firstName} ${target.lastName || ''}`.trim() : null) || 
+                   (target.FirstName ? `${target.FirstName} ${target.LastName || ''}`.trim() : null)
+      
+      const id = target.id || target.userId || target.UserId || target.Id
+      return name || (id ? `User ${id}` : 'Member')
+    },
+    getFriendshipStatus(userId) {
+        if (!userId || String(userId) === String(this.currentUserId)) return 'self'
+        
+        const isFriend = this.friends.some(f => String(f.id || f.userId) === String(userId))
+        if (isFriend) return 'friend'
+        
+        const isSent = this.sentRequests.some(r => String(r.receiverId || r.ReceiverId) === String(userId))
+        if (isSent) return 'sent'
+        
+        const isIncoming = this.incomingRequests.some(r => String(r.senderId || r.SenderId) === String(userId))
+        if (isIncoming) return 'incoming'
+        
+        return 'none'
+    },
+    async handleFriendAction(action, userId) {
+        try {
+            switch(action) {
+                case 'add':
+                    await sendFriendRequest(userId)
+                    store.addNotification('Friend request sent', 'success')
+                    break
+                case 'unfriend':
+                    if (confirm('Are you sure you want to unfriend this user?')) {
+                        await deleteFriend(userId)
+                        store.addNotification('Unfriended successfully', 'success')
+                    }
+                    break
+                case 'cancel':
+                    await cancelSendFriend(userId)
+                    store.addNotification('Request cancelled', 'success')
+                    break
+                case 'accept':
+                    // Need the request ID for confirmation usually, but confirmFriendRequest takes userId in some APIs
+                    // Check friend.js: confirmFriendRequest takes "id" which might be requestId or userId
+                    // Usually it's the requestId. Let's find it.
+                    const req = this.incomingRequests.find(r => String(r.senderId || r.SenderId) === String(userId))
+                    const reqId = req ? (req.id || req.requestId || req.Id) : userId
+                    await confirmFriendRequest(reqId)
+                    store.addNotification('Friend request accepted', 'success')
+                    break
+                case 'reject':
+                    // Using deleteFriend or setStatus=0 for rejection
+                    await deleteFriend(userId)
+                    store.addNotification('Request rejected', 'success')
+                    break
+            }
+            await this.fetchFriends() // Refresh states
+        } catch (err) {
+            console.error('Friend action failed:', err)
+            store.addNotification('Action failed', 'error')
+        }
+    },
+    goToProfile(id) {
+       this.$router.push(`/profile/${id}`)
+    }
+  }
+}
+</script>
+
+<style scoped>
+.fw-600 { font-weight: 600; }
+.fw-500 { font-weight: 500; }
+.rotating { animation: rotate 1s linear infinite; display: inline-block; }
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.transition-all { transition: all 0.2s ease-in-out; }
+.cursor-pointer { cursor: pointer; }
+
+/* Premium Member Item */
+.member-item-premium {
+    border-color: #f0f0f0 !important;
+}
+.member-item-premium:hover {
+    background-color: #f8fbff !important;
+    border-color: #d0e1ff !important;
+    transform: translateY(-1px);
+}
+.hover-text-primary:hover { color: var(--bs-primary) !important; }
+
+/* Status Dot */
+.avatar-status {
+    position: absolute;
+    bottom: 2px;
+    right: 15px;
+    width: 12px;
+    height: 12px;
+}
+
+/* Remove Button */
+.action-btn-remove {
+    width: 30px;
+    height: 30px;
+    background: #fff5f5;
+}
+.action-btn-remove:hover {
+    background: #ffe5e5;
+    transform: scale(1.1);
+}
+
+/* Friend Selection Item */
+.friend-selection-item {
+    border-bottom: 1px solid #f8f9fa !important;
+}
+.friend-selection-item:hover {
+    background-color: #f0f4ff;
+}
+.selected-friend-active {
+    background-color: #eef4ff !important;
+    border-left: 3px solid var(--bs-primary) !important;
+}
+
+/* Animations */
+.scale-in { animation: scaleIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+@keyframes scaleIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.active-scale:active { transform: scale(0.98); }
+
+/* Friendship Buttons - Soft Style */
+.btn-soft-primary { background-color: rgba(80, 181, 255, 0.1); color: #50b5ff; }
+.btn-soft-primary:hover { background-color: #50b5ff; color: #fff; }
+
+.btn-soft-danger { background-color: rgba(246, 95, 95, 0.1); color: #f65f5f; }
+.btn-soft-danger:hover { background-color: #f65f5f; color: #fff; }
+
+.btn-soft-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+.btn-soft-secondary:hover { background-color: #6c757d; color: #fff; }
+
+.btn-soft-light { background-color: rgba(233, 236, 239, 0.5); color: #212529; }
+.btn-soft-light:hover { background-color: #e9ecef; }
+
+.btn-xs { padding: 2px 8px; font-size: 10px; border-radius: 4px; }
+
+/* Layout Shift */
+.mt-n2 { margin-top: -0.5rem !important; }
+
+/* No-Scroll Layout Logic */
+.group-settings-wrapper {
+    height: calc(100vh - 80px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d9e6; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #adb5bd; }
+
+/* Global Grid Overrides */
+.settings-row {
+    margin: 0;
+    height: 100%;
+}
+
+.avatar-45 { width: 45px; height: 45px; object-fit: cover; }
+.avatar-50 { width: 50px; height: 50px; object-fit: cover; }
+.avatar-35 { width: 35px; height: 35px; object-fit: cover; }
+
+.bg-soft-primary { background-color: rgba(80, 181, 255, 0.1) !important; }
+.bg-soft-light { background-color: #f9fbff !important; }
+
+@media (max-width: 991px) {
+    .group-settings-wrapper {
+        height: auto;
+        overflow: visible;
+    }
+}
+</style>

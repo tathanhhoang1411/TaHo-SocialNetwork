@@ -6,7 +6,6 @@
     <div id="content-page" class="content-page">
       <router-view />
     </div>
-    <FooterBar />
 
     <!-- Friend Chat Popups -->
     <ChatPopup 
@@ -39,7 +38,7 @@ import VideoCall from './components/VideoCall.vue'
 import router from './router'
 import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue'
 import { useRoute } from 'vue-router'
-import FooterBar from './components/FooterBar.vue'
+
 import signalRService from './services/signalR'
 import { store } from './store'
 
@@ -49,7 +48,7 @@ import ImageLightbox from './components/ImageLightbox.vue'
 
 export default {
   name: 'App',
-  components: { SidebarMenu, TopNavbar, RightSidebar, FooterBar, ChatPopup, VideoCall, NotificationToast, ConfirmationModal, ImageLightbox },
+  components: { SidebarMenu, TopNavbar, RightSidebar, ChatPopup, VideoCall, NotificationToast, ConfirmationModal, ImageLightbox },
   setup() {
     const route = useRoute()
     const videoCallRef = ref(null)
@@ -115,21 +114,30 @@ export default {
     const chatBaseOffset = computed(() => isSidebarClosed.value ? 80 : 340)
 
     const handleOpenChat = (user) => {
-      // 1. Resolve Target User ID
-      // If user passed is a Conversation, target is receiverId (unless group)
-      // If user passed is a Friend/User, target is id
-      let targetUserId = null
-      if (user.role === 'Conversation') {
-          targetUserId = user.receiverId
+      // 1. Resolve Target Identity
+      // Private chat => identifier is the other user's ID
+      // Group chat => identifier is the Conversation ID
+      let targetId = null
+      if (user.isGroup) {
+          targetId = (user.role === 'Conversation') ? user.id : user.conversationId
       } else {
-          targetUserId = user.id
+          targetId = (user.role === 'Conversation') ? user.receiverId : user.id
       }
       
-      // 2. Check Active Chats for existing window (ignoring role differences)
-      // Match if current chat ID matches target OR current chat receiverId matches target
+      if (!targetId) {
+          console.warn('[App] Could not resolve targetId for chat:', user)
+          return
+      }
+
+      // 2. Check Active Chats for existing window
       const existing = activeChats.value.find(c => {
-         const cTarget = (c.role === 'Conversation') ? c.receiverId : c.id
-         return String(cTarget) === String(targetUserId)
+         if (c.isGroup) {
+             const cId = (c.role === 'Conversation') ? c.id : c.conversationId
+             return String(cId) === String(targetId)
+         } else {
+             const crId = (c.role === 'Conversation') ? c.receiverId : c.id
+             return String(crId) === String(targetId)
+         }
       })
 
       if (existing) {
@@ -137,27 +145,24 @@ export default {
         return
       }
       
-      // 3. Check Store for existing conversation history
-      // If we are opening a 'Friend' chat, check if we already have a 'Conversation' with them
-      if (user.role !== 'Conversation' && targetUserId) {
+      // 3. Check Store for existing conversation history (for private chats only)
+      if (!user.isGroup && user.role !== 'Conversation') {
           const existingConv = store.conversations.find(c => 
-              !c.isGroup && String(c.receiverId) === String(targetUserId)
+              !c.isGroup && String(c.receiverId) === String(targetId)
           )
           
           if (existingConv) {
-              // Switch to the existing conversation object
               user = { ...existingConv }
           }
       }
       
       // Unique key for the popup list (Role + ID)
-      // Note: If we switched to conv above, key will use new role/id
       const popupKey = `${user.role}-${user.id}`
       
-      // Final explicit check just in case
-      const alreadyOpen = activeChats.value.find(c => c.popupKey === popupKey)
-      if (alreadyOpen) {
-          alreadyOpen.minimized = false
+      // Final explicit check
+      if (activeChats.value.some(c => c.popupKey === popupKey)) {
+          const chat = activeChats.value.find(c => c.popupKey === popupKey)
+          if (chat) chat.minimized = false
           return
       }
 
