@@ -106,11 +106,16 @@ export const store = reactive({
                         statusClass: 'status-online',
                         receiverId: partner ? partner.userId : null,
                         isGroup: isGroup,
-                        participants: participants.map(p => ({
-                            id: p.userId || p.id,
-                            name: p.username || p.Username || 'Member',
-                            avatar: p.avatar || p.Avatar
-                        })),
+                        participants: participants.map(p => {
+                            const firstName = p.firstName || p.FirstName || ''
+                            const lastName = p.lastName || p.LastName || ''
+                            const fullName = `${firstName} ${lastName}`.trim()
+                            return {
+                                id: p.userId || p.id,
+                                name: fullName || p.username || p.Username || 'Member',
+                                avatar: p.avatar || p.Avatar
+                            }
+                        }),
                         lastMessageAt: c.lastMessageAt || (c.lastMessage ? (c.lastMessage.createdAt || c.lastMessage.CreatedAt || c.lastMessage.timestamp) : null),
                         isUnread: effectivelyUnread,
                         unreadCount: effectivelyUnread ? uCount : 0,

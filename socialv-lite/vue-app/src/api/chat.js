@@ -51,13 +51,18 @@ export const createGroupChat = async (data) => {
 
 // Remove a member from group chat
 export const removeMemberFromGroup = async (groupChatId, userId) => {
-    const response = await client.post(`/Chat/group/${groupChatId}/remove-member`, userId)
+    const response = await client.delete(`/Chat/group/${groupChatId}/member/${userId}`)
     return response.data
 }
 
 // Add a member to group chat
 export const addMemberToGroup = async (groupChatId, userId) => {
-    const response = await client.post(`/Chat/group/${groupChatId}/add-member`, userId)
+    // Curl shows raw body: --data '{{userID}}'
+    const response = await client.post(`/Chat/group/${groupChatId}/add-member`, userId, {
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
     return response.data
 }
 

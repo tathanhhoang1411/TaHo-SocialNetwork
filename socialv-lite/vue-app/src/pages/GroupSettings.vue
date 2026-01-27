@@ -1,9 +1,9 @@
 <template>
-  <div class="container group-settings-wrapper py-2 mt-n2">
+  <div class="container group-settings-wrapper py-0">
     <div class="row h-100 m-0">
       <div class="col-lg-12 h-100 p-0">
-        <div class="card shadow-sm border-0 h-100 d-flex flex-column mb-0">
-          <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom py-3 px-4 flex-shrink-0">
+        <div class="card shadow-sm border h-100 d-flex flex-column mb-0 overflow-hidden">
+          <div class="card-header d-flex justify-content-between align-items-center bg-transparent border-bottom py-3 px-4 flex-shrink-0 title-bg-none">
             <div class="header-title">
               <h4 class="card-title text-primary mb-0 fw-600"><i class="ri-settings-3-line me-2"></i>Group Settings</h4>
             </div>
@@ -11,7 +11,7 @@
               <i class="ri-arrow-left-line me-1"></i> Back
             </button>
           </div>
-          <div class="card-body p-4 d-flex flex-column overflow-hidden">
+          <div class="card-body pt-0 px-3 pb-2 d-flex flex-column flex-grow-1 min-h-0 overflow-hidden bg-transparent">
             <div v-if="loading" class="text-center py-5 flex-grow-1">
               <div class="spinner-border text-primary" role="status"></div>
             </div>
@@ -21,9 +21,9 @@
             </div>
             <div v-else class="row settings-row g-4 flex-grow-1 overflow-hidden">
               <!-- Left Column: Rename & Current Members -->
-              <div class="col-lg-7 d-flex flex-column h-100 overflow-hidden">
-                <div class="card shadow-none border bg-transparent h-100 d-flex flex-column mb-0">
-                  <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+              <div class="col-lg-7 d-flex flex-column min-h-0 flex-grow-1 overflow-hidden px-2">
+                <div class="card shadow-none border bg-transparent flex-grow-1 d-flex flex-column mb-0 overflow-hidden">
+                  <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between title-bg-none">
                     <h5 class="mb-0 fw-600">General Information</h5>
                     <div class="d-flex gap-2 align-items-center flex-grow-1 justify-content-end ms-4" style="max-width: 450px;">
                       <label class="font-size-12 text-uppercase fw-bold text-secondary mb-0 text-nowrap">Group Name:</label>
@@ -35,70 +35,70 @@
                     </div>
                   </div>
 
-                  <div class="card-header bg-white border-bottom border-top py-3">
+                  <div class="card-header bg-transparent border-bottom border-top py-3 title-bg-none">
                     <h5 class="mb-0 fw-600">Current Members <span class="badge bg-soft-primary text-primary ms-1 rounded-pill">{{ group.participants ? group.participants.length : 0 }}</span></h5>
                   </div>
-                  <div class="card-body p-2 flex-grow-1 overflow-auto custom-scrollbar bg-soft-light">
+                  <div class="card-body p-2 flex-grow-1 overflow-auto custom-scrollbar bg-soft-light d-flex flex-column flex-basis-0">
                     <div class="row g-2 m-0 mt-1">
                       <div v-for="p in group.participants" :key="p.id" class="col-12">
                         <div class="member-item-premium d-flex align-items-center p-3 bg-white border rounded shadow-sm hover-shadow transition-all">
                           <div class="position-relative">
-                            <img :src="getAvatarUrl(p.id, p.avatar)" class="rounded-circle avatar-50 border me-3 cursor-pointer" @click="goToProfile(p.id)">
+                            <img :src="getAvatarUrl(resolveId(p), resolveAvatar(p))" class="rounded-circle avatar-50 border me-3 cursor-pointer" @click="goToProfile(resolveId(p))">
                             <span class="avatar-status bg-success border border-white rounded-circle"></span>
                           </div>
                           <div class="flex-grow-1 overflow-hidden">
-                            <h6 class="mb-0 text-truncate font-size-15 fw-600 cursor-pointer hover-text-primary" @click="goToProfile(p.id || p.userId)">{{ resolveName(p) }}</h6>
+                            <h6 class="mb-0 text-truncate font-size-15 fw-600 cursor-pointer hover-text-primary" @click="goToProfile(resolveId(p))">{{ resolveName(p) }}</h6>
                             <small class="text-secondary font-size-12">Member</small>
                           </div>
                           
                           <!-- Actions Container: Friendship & Remove -->
                           <div class="d-flex align-items-center gap-2">
                              <!-- Friendship Actions -->
-                             <div class="friend-actions d-flex gap-2" v-if="String(p.id || p.userId) !== String(currentUserId)">
-                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'friend'" 
+                             <div class="friend-actions d-flex gap-2" v-if="String(resolveId(p)) !== String(currentUserId)">
+                                <button v-if="getFriendshipStatus(resolveId(p)) === 'friend'" 
                                         class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                         style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('unfriend', p.id || p.userId)"
+                                        @click="handleFriendAction('unfriend', resolveId(p))"
                                         title="Unfriend">
                                     <i class="ri-user-unfollow-line font-size-16"></i>
                                 </button>
                                 
-                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'sent'" 
+                                <button v-if="getFriendshipStatus(resolveId(p)) === 'sent'" 
                                         class="btn btn-soft-secondary d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                         style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('cancel', p.id || p.userId)"
+                                        @click="handleFriendAction('cancel', resolveId(p))"
                                         title="Cancel Request">
                                     <i class="ri-close-line font-size-18"></i>
                                 </button>
                                         
-                                <template v-if="getFriendshipStatus(p.id || p.userId) === 'incoming'">
+                                <template v-if="getFriendshipStatus(resolveId(p)) === 'incoming'">
                                     <button class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                             style="width: 32px; height: 32px;"
-                                            @click="handleFriendAction('accept', p.id || p.userId)"
+                                            @click="handleFriendAction('accept', resolveId(p))"
                                             title="Accept Request">
                                         <i class="ri-check-line font-size-18"></i>
                                     </button>
                                     <button class="btn btn-soft-light d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                             style="width: 32px; height: 32px;"
-                                            @click="handleFriendAction('reject', p.id || p.userId)"
+                                            @click="handleFriendAction('reject', resolveId(p))"
                                             title="Reject Request">
                                         <i class="ri-close-line font-size-18"></i>
                                     </button>
                                 </template>
                                 
-                                <button v-if="getFriendshipStatus(p.id || p.userId) === 'none'" 
+                                <button v-if="getFriendshipStatus(resolveId(p)) === 'none'" 
                                         class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                         style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('add', p.id || p.userId)"
+                                        @click="handleFriendAction('add', resolveId(p))"
                                         title="Add Friend">
                                     <i class="ri-user-add-line font-size-16"></i>
                                 </button>
                              </div>
 
-                             <div class="vr bg-light mx-1" style="height: 20px;" v-if="String(p.id || p.userId) !== String(currentUserId)"></div>
+                             <div class="vr bg-light mx-1" style="height: 20px;" v-if="String(resolveId(p)) !== String(currentUserId)"></div>
 
                              <!-- Remove Member Button -->
-                             <button v-if="String(p.id || p.userId) !== String(currentUserId)" 
+                             <button v-if="String(resolveId(p)) !== String(currentUserId)" 
                                      class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
                                      style="width: 32px; height: 32px;"
                                      @click="confirmRemove(p)"
@@ -114,18 +114,18 @@
               </div>
 
               <!-- Right Column: Add New Members -->
-              <div class="col-lg-5 d-flex flex-column h-100 overflow-hidden">
-                <div class="card shadow-none border bg-transparent h-100 d-flex flex-column mb-0">
-                  <div class="card-header bg-white border-bottom py-3">
+              <div class="col-lg-5 d-flex flex-column min-h-0 flex-grow-1 overflow-hidden px-2">
+                <div class="card shadow-none border bg-transparent flex-grow-1 d-flex flex-column mb-0 overflow-hidden">
+                  <div class="card-header bg-transparent border-bottom py-3 title-bg-none">
                     <h5 class="mb-0 fw-600">Add New Members</h5>
                   </div>
-                  <div class="card-body p-3 d-flex flex-column h-100 overflow-hidden">
+                  <div class="card-body p-3 d-flex flex-column flex-grow-1 min-h-0 overflow-hidden flex-basis-0">
                     <div class="search-box-premium mb-3 position-relative flex-shrink-0">
                       <input v-model="searchQuery" type="text" class="form-control ps-5 font-size-14" placeholder="Search friends to add...">
                       <i class="ri-search-2-line position-absolute top-50 translate-middle-y start-0 ms-3 opacity-50 font-size-18"></i>
                     </div>
 
-                    <div class="friends-selection-list flex-grow-1 overflow-auto custom-scrollbar border rounded mb-3 bg-white p-1">
+                    <div class="friends-selection-list flex-grow-1 overflow-auto custom-scrollbar border rounded mb-2 bg-white p-1" style="flex-basis: 0;">
                       <div v-if="loadingFriends" class="text-center py-5">
                         <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                         <p class="mt-2 font-size-12 text-secondary">Loading friends...</p>
@@ -135,7 +135,7 @@
                         <i class="ri-user-search-line font-size-32 d-block mb-2 opacity-10"></i>
                         <span class="font-size-13">No friends available to add</span>
                       </div>
-
+ 
                       <div v-else v-for="friend in filteredFriends" :key="friend.id" 
                            class="friend-selection-item d-flex align-items-center p-2 mb-1 rounded cursor-pointer transition-all border-bottom border-light"
                            :class="{'selected-friend-active': selectedFriendIds.includes(friend.id || friend.userId)}"
@@ -393,13 +393,24 @@ export default {
         this.adding = false
       }
     },
-    confirmRemove(member) {
-      if (confirm(`Are you sure you want to remove ${this.resolveName(member)} from the group?`)) {
-        this.handleRemove(member.id || member.userId)
+    async confirmRemove(member) {
+      const name = this.resolveName(member)
+      const userId = this.resolveId(member)
+      
+      if (!userId) {
+          console.error('[GroupSettings] Cannot resolve ID for member removal:', member)
+          store.addNotification('Cannot identify this member', 'error')
+          return
+      }
+
+      const confirmed = await store.showConfirm(`Are you sure you want to remove ${name} from the group?`, 'Remove Member')
+      if (confirmed) {
+        this.handleRemove(userId)
       }
     },
     async handleRemove(userId) {
       try {
+        console.log('[GroupSettings] Initiating member removal for userId:', userId)
         const groupId = this.group.id || this.group.conversationId
         await removeMemberFromGroup(groupId, userId)
         store.addNotification('Member removed successfully', 'success')
@@ -413,11 +424,23 @@ export default {
         // Sync global store
         store.fetchConversations()
       } catch (err) {
-        store.addNotification('Failed to remove member', 'error')
+        console.error('[GroupSettings] Remove member failed:', err)
+        const msg = err.response?.data?.message || err.message || 'Failed to remove member'
+        store.addNotification(msg, 'error')
       }
     },
     getAvatarUrl(id, path) {
       return getAvatar(id, path)
+    },
+    resolveId(obj) {
+      if (!obj) return null
+      const target = obj.user || obj.User || obj.friend || obj.Friend || obj
+      return target.id || target.userId || target.UserId || target.Id
+    },
+    resolveAvatar(obj) {
+      if (!obj) return null
+      const target = obj.user || obj.User || obj.friend || obj.Friend || obj
+      return target.avatar || target.Avatar
     },
     resolveName(obj) {
       if (!obj) return 'Unknown User'
@@ -425,12 +448,16 @@ export default {
       // Handle nested user/friend objects often returned by relation APIs (e.g. ListSendFriend)
       const target = obj.user || obj.User || obj.friend || obj.Friend || obj
       
-      const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
-                   target.username || target.userName || target.Username || target.UserName ||
-                   (target.firstName ? `${target.firstName} ${target.lastName || ''}`.trim() : null) || 
-                   (target.FirstName ? `${target.FirstName} ${target.LastName || ''}`.trim() : null)
+      const firstName = target.firstName || target.FirstName || ''
+      const lastName = target.lastName || target.LastName || ''
+      const fullName = `${firstName} ${lastName}`.trim()
       
-      const id = target.id || target.userId || target.UserId || target.Id
+      if (fullName) return fullName
+
+      const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
+                   target.username || target.userName || target.Username || target.UserName
+      
+      const id = this.resolveId(obj)
       return name || (id ? `User ${id}` : 'Member')
     },
     getFriendshipStatus(userId) {
@@ -565,14 +592,27 @@ export default {
 .btn-xs { padding: 2px 8px; font-size: 10px; border-radius: 4px; }
 
 /* Layout Shift */
+.mt-n4 { margin-top: -2.5rem !important; }
+.mt-n1 { margin-top: -1.5rem !important; }
 .mt-n2 { margin-top: -0.5rem !important; }
 
 /* No-Scroll Layout Logic */
 .group-settings-wrapper {
-    height: calc(100vh - 80px);
+    height: calc(100vh - 120px);
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    padding-bottom: 5px !important;
+}
+
+.flex-basis-0 {
+    flex-basis: 0;
+}
+
+.title-bg-none, 
+.title-bg-none * {
+    background-color: transparent !important;
+    background: transparent !important;
 }
 
 /* Custom Scrollbar */
@@ -594,10 +634,49 @@ export default {
 .bg-soft-primary { background-color: rgba(80, 181, 255, 0.1) !important; }
 .bg-soft-light { background-color: #f9fbff !important; }
 
+.min-h-0 { min-height: 0; }
+
 @media (max-width: 991px) {
     .group-settings-wrapper {
-        height: auto;
-        overflow: visible;
+        height: auto !important;
+        min-height: 100vh;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: 10px !important;
+        display: block !important;
+    }
+    .group-settings-wrapper .h-100 {
+        height: auto !important;
+    }
+    .group-settings-wrapper .min-h-0 {
+        min-height: unset !important;
+    }
+    .group-settings-wrapper .overflow-hidden {
+        overflow: visible !important;
+    }
+    .group-settings-wrapper .flex-basis-0 {
+        flex-basis: auto !important;
+        height: auto !important;
+        max-height: 400px; /* Limit height on mobile */
+    }
+    .group-settings-wrapper .row {
+        height: auto !important;
+        display: block !important;
+        margin: 0 !important;
+    }
+    .group-settings-wrapper .col-lg-7,
+    .group-settings-wrapper .col-lg-5,
+    .group-settings-wrapper .col-lg-12 {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+        margin-bottom: 20px;
+    }
+    .group-settings-wrapper .card {
+        margin-bottom: 20px !important;
+        height: auto !important;
     }
 }
 </style>

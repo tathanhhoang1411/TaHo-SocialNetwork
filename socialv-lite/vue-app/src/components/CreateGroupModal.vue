@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, inject } from 'vue'
 import { getFriendList } from '../api/friend'
 import { createGroupChat } from '../api/chat'
 import { getAvatar } from '../utils/avatar'
@@ -65,6 +65,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'success'])
+
+const openChatPopup = inject('openChat')
 
 const title = ref('')
 const searchQuery = ref('')
@@ -171,12 +173,26 @@ const handleCreate = async () => {
         console.log('[CreateGroupModal] Result:', res)
 
         // Check for direct object (has id) OR success flag OR data wrapper
-        if ((res && res.id) || (res && res.success) || (res && res.data)) {
+        const isActuallySuccessful = (res && res.success !== false) && 
+                                    ((res.id) || (res.success) || (res.data) || (res.message && (res.conversation || res.id)))
+
+        if (isActuallySuccessful) {
             console.log('[CreateGroupModal] Success! Triggering notification and fetch.')
-            store.addNotification('Group created successfully!', 'success')
+            
+            // Show server message if present, otherwise default
+            const successMsg = res.message || 'Group created successfully!'
+            store.addNotification(successMsg, res.message ? 'info' : 'success')
+            
             await store.fetchConversations()
             
-            const groupData = res.data || res
+            // Resolve the group/conversation data to open
+            const groupData = res.conversation || res.data || res
+            
+            // Immediately open the chat box for the new/existing group
+            if (openChatPopup && (groupData.id || groupData.conversationId)) {
+                openChatPopup(groupData)
+            }
+
             emit('success', groupData)
             emit('close')
             
@@ -184,11 +200,14 @@ const handleCreate = async () => {
             title.value = ''
             selectedMembers.value = []
         } else {
-            console.warn('[CreateGroupModal] Success check failed', res)
+            // FAILURE: Modal stays open, no chat popup
+            console.warn('[CreateGroupModal] Success check failed or explicitly unsuccessful', res)
+            const errorMsg = res.message || 'Failed to create group'
+            store.addNotification(errorMsg, 'error')
         }
     } catch (err) {
         console.error('[CreateGroupModal] Error:', err)
-        const msg = err.response?.data?.title || err.message || 'Failed to create group'
+        const msg = err.response?.data?.message || err.response?.data?.title || err.message || 'Failed to create group'
         store.addNotification(msg, 'error')
     } finally {
         submitting.value = false

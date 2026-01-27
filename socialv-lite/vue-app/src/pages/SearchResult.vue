@@ -270,13 +270,14 @@ export default {
                 await sendFriendRequest(id)
                 this.friendStatus = 'sent'
             } else if (action === 'cancel' || action === 'reject' || action === 'unfriend') {
-                 if (action === 'unfriend') {
-                     if (!confirm('Are you sure you want to unfriend?')) {
-                         this.statusLoading = false
-                         return
-                     }
-                     await unfriendUser(id)
-                 } else {
+                if (action === 'unfriend') {
+                    const confirmed = await store.showConfirm('Are you sure you want to unfriend this user?', 'Unfriend')
+                    if (!confirmed) {
+                        this.statusLoading = false
+                        return
+                    }
+                    await unfriendUser(id)
+                } else {
                      await setFriendStatus(id, 0)
                  }
                  this.friendStatus = 'none'

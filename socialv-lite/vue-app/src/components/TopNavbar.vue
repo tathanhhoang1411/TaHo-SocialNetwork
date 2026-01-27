@@ -691,7 +691,8 @@ export default {
         }
     },
     async handleUnfriend(friend) {
-        if (!confirm(`Are you sure you want to unfriend ${friend.name}?`)) return
+        const confirmed = await store.showConfirm(`Are you sure you want to unfriend ${friend.name}?`, 'Unfriend')
+        if (!confirmed) return
         try {
             await unfriendUser(friend.id)
             this.friends = this.friends.filter(f => f.id !== friend.id)

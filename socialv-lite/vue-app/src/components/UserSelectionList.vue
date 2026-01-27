@@ -39,9 +39,6 @@
             
             <div class="ms-3 flex-grow-1 overflow-hidden">
                 <h6 class="mb-0 font-size-14 text-main fw-semibold text-truncate">{{ user.name }}</h6>
-                <small class="text-secondary font-size-11">
-                    {{ user.username ? '@' + user.username : '' }}
-                </small>
             </div>
             
             <div class="selection-indicator ms-2">

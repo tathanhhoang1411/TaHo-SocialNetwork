@@ -2,19 +2,19 @@
   <Teleport to="body">
     <Transition name="modal-fade">
       <div v-if="state.show" class="confirm-overlay d-flex align-items-center justify-content-center" @click.self="cancel">
-        <div class="confirm-card shadow-lg animate__animated animate__zoomIn animate__faster">
-          <div class="confirm-header p-3 border-bottom d-flex align-items-center">
+        <div class="confirm-card shadow-lg">
+          <div class="confirm-header p-4 border-bottom d-flex align-items-center">
             <div class="icon-box me-3 bg-soft-primary rounded-circle d-flex align-items-center justify-content-center">
               <i class="ri-question-line text-primary font-size-24"></i>
             </div>
-            <h5 class="mb-0 fw-bold">{{ state.title || 'Confirm Action' }}</h5>
+            <h4 class="mb-0 fw-bold">{{ state.title || 'Confirm Action' }}</h4>
           </div>
           <div class="confirm-body p-4">
-            <p class="mb-0 text-secondary font-size-15 line-height-1-6">{{ state.message }}</p>
+            <p class="mb-0 font-size-16">{{ state.message }}</p>
           </div>
-          <div class="confirm-footer p-3 bg-light d-flex justify-content-end gap-2">
-            <button class="btn btn-soft-secondary px-4 rounded-pill" @click="cancel">Cancel</button>
-            <button class="btn btn-primary px-4 rounded-pill shadow-sm" @click="confirm">Confirm</button>
+          <div class="confirm-footer p-4 d-flex justify-content-end gap-3 border-top">
+            <button class="btn btn-soft-secondary px-4 py-2 rounded-pill font-size-14 fw-600" @click="cancel">Cancel</button>
+            <button class="btn btn-primary px-4 py-2 rounded-pill shadow-sm font-size-14 fw-600" @click="confirm">Confirm</button>
           </div>
         </div>
       </div>
@@ -50,45 +50,75 @@ export default {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(15, 23, 42, 0.4);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
   z-index: 11000;
   transition: all 0.3s ease;
 }
 
 .confirm-card {
   width: 90%;
-  max-width: 420px;
-  background: #ffffff;
-  border-radius: 20px;
+  max-width: 480px;
+  background-color: var(--card-bg) !important;
+  color: var(--text-main) !important;
+  border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--border-color) !important;
+  animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .confirm-header {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-  background: #fff;
+  border-bottom: 1px solid var(--border-color) !important;
+  background: transparent !important;
 }
 
-.confirm-header h5 {
-  color: #0f172a !important; /* Force high contrast */
-  font-weight: 700;
+.confirm-header h4 {
+  color: var(--text-main) !important;
+  letter-spacing: -0.01em;
 }
 
 .icon-box {
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
   flex-shrink: 0;
 }
 
 .confirm-body p {
-  color: #334155 !important; /* Force high contrast dark slate */
-  font-weight: 500;
+  color: var(--text-muted) !important;
+  line-height: 1.6;
 }
 
 .confirm-footer {
-  background: #f1f5f9 !important;
+  background: transparent !important;
+  border-top: 1px solid var(--border-color) !important;
+}
+
+.btn-soft-secondary {
+  background-color: rgba(108, 117, 125, 0.1);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-soft-secondary:hover {
+  background-color: rgba(108, 117, 125, 0.2);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.btn-primary {
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(80, 181, 255, 0.3) !important;
 }
 
 /* Modal Animations */
@@ -102,43 +132,10 @@ export default {
   opacity: 0;
 }
 
-/* Base button overrides for reliability */
-.btn-soft-secondary {
-  background: #e2e8f0;
-  color: #475569;
-}
-
-/* Dark mode overrides - using :global to reach body.dark-mode from inside teleported component */
-:global(body.dark-mode) .confirm-card {
-  background: #1e293b;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-}
-
-:global(body.dark-mode) .confirm-header {
-  background: #1e293b;
-  border-bottom-color: rgba(255, 255, 255, 0.1);
-}
-
-:global(body.dark-mode) .confirm-header h5 {
-  color: #f8fafc !important;
-}
-
-:global(body.dark-mode) .confirm-body p {
-  color: #e2e8f0 !important;
-}
-
-:global(body.dark-mode) .confirm-footer {
-  background: #0f172a !important;
-}
-
-:global(body.dark-mode) .btn-soft-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-}
-
-:global(body.dark-mode) .btn-soft-secondary:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+/* Ensure icons are centered */
+.ri-question-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 </style>
