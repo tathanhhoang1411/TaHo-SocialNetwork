@@ -159,12 +159,12 @@ export default {
       this.pwdError = false
       try {
         const res = await changePassword(this.pwdData)
-        this.pwdMessage = 'Đổi mật khẩu thành công!'
+        this.pwdMessage = 'Password changed successfully!'
         this.resetPwdForm()
       } catch (err) {
         console.error('Change password failed:', err)
         this.pwdError = true
-        this.pwdMessage = err.response?.data?.message || err.message || 'Đổi mật khẩu thất bại. Vui lòng thử lại.'
+        this.pwdMessage = err.response?.data?.message || err.message || 'Password change failed. Please try again.'
       } finally {
         this.pwdLoading = false
       }

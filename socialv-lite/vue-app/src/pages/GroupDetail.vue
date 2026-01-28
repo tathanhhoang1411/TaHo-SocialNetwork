@@ -19,7 +19,6 @@
               <h6>600</h6>
             </li>
             <li class="pe-3 ps-3">
-              <p class="mb-0">Member</p>
               <h6>320</h6>
             </li>
             <li class="pe-3 ps-3">

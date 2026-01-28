@@ -30,7 +30,6 @@
                   <h6>{{ g.post }}</h6>
                 </li>
                 <li class="pe-3 ps-3">
-                  <p class="mb-0">Member</p>
                   <h6>{{ g.member }}</h6>
                 </li>
                 <li class="pe-3 ps-3">

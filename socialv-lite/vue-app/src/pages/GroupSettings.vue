@@ -275,6 +275,7 @@ export default {
         if (found) {
           this.group = JSON.parse(JSON.stringify(found)) // Clone to avoid direct mutation
           this.newGroupName = found.name
+          await this.enrichParticipantNames()
           return
         }
       }
@@ -288,6 +289,7 @@ export default {
         if (found) {
           this.group = found
           this.newGroupName = found.name || found.title
+          await this.enrichParticipantNames()
         }
       } catch (err) {
         console.error('Fetch group failed:', err)
@@ -444,21 +446,64 @@ export default {
     resolveName(obj) {
       if (!obj) return 'Unknown User'
       
-      // Handle nested user/friend objects often returned by relation APIs (e.g. ListSendFriend)
       const target = obj.user || obj.User || obj.friend || obj.Friend || obj
       
       const firstName = target.firstName || target.FirstName || ''
       const lastName = target.lastName || target.LastName || ''
-      const fullName = `${firstName} ${lastName}`.trim()
+      const fullName = (firstName + ' ' + lastName).trim()
       
       if (fullName) return fullName
 
-      // Fallback to username/display name if full name is missing
       const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
                    target.username || target.userName || target.Username || target.UserName
       
       const id = this.resolveId(obj)
       return name || (id ? `User ${id}` : 'Member')
+    },
+    async enrichParticipantNames() {
+      if (!this.group || !this.group.participants) return
+      
+      const participants = this.group.participants
+      const promises = participants.map(async (p) => {
+        const target = p.user || p.User || p.friend || p.Friend || p
+        const firstName = target.firstName || target.FirstName || ''
+        const lastName = target.lastName || target.LastName || ''
+        
+        if (!firstName && !lastName) {
+          try {
+            const userId = String(p.id || p.userId)
+            const res = await getUserProfile(userId)
+            if (res && res.success && res.data) {
+              const u = res.data
+              p.firstName = u.firstName || u.FirstName || ''
+              p.lastName = u.lastName || u.LastName || ''
+              p.username = u.username || u.Username || p.username
+            }
+          } catch (e) {
+            console.error('[GroupSettings] Enrichment failed for participant:', p.id || p.userId)
+          }
+        }
+      })
+      await Promise.all(promises)
+    },
+    async enrichFriendNames() {
+      if (!this.friends || this.friends.length === 0) return
+      
+      const promises = this.friends.map(async (f) => {
+        if (!f.firstName && !f.lastName) {
+          try {
+            const res = await getUserProfile(f.id)
+            if (res && res.success && res.data) {
+              const u = res.data
+              f.firstName = u.firstName || u.FirstName || ''
+              f.lastName = u.lastName || u.LastName || ''
+              f.username = u.username || u.Username || f.username
+              f.name = this.resolveName(f)
+            }
+          } catch (e) { }
+        }
+      })
+      await Promise.all(promises)
     },
     getFriendshipStatus(userId) {
         if (!userId || String(userId) === String(this.currentUserId)) return 'self'
@@ -658,10 +703,14 @@ export default {
         flex-basis: auto !important;
         height: auto !important;
         min-height: 250px !important;
+        flex-grow: 1 !important;
     }
     .friends-selection-list {
         min-height: 300px !important;
         max-height: 450px;
+        flex-grow: 1 !important;
+        height: auto !important;
+        display: block !important;
     }
     .group-settings-wrapper .row {
         height: auto !important;
@@ -682,6 +731,12 @@ export default {
         margin-bottom: 20px !important;
         height: auto !important;
         border-radius: 12px !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    .group-settings-wrapper .card-body {
+        height: auto !important;
+        flex: 1 1 auto !important;
     }
     .settings-rename-wrap {
         max-width: 100% !important;

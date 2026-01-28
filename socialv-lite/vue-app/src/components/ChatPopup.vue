@@ -40,7 +40,7 @@
             <div class="member-items custom-scrollbar">
                 <div v-for="p in user.participants" :key="p.id" class="d-flex align-items-center p-2 member-row" @click="goToUserProfile(p)">
                     <img :src="getAvatar(p.id, p.avatar)" class="rounded-circle avatar-30 me-2 border shadow-sm">
-                    <span class="font-size-13 fw-500">{{ p.name || 'Member' }}</span>
+                    <span class="font-size-13 fw-500">{{ p.name || 'User' }}</span>
                 </div>
             </div>
         </div>

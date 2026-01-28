@@ -7,7 +7,7 @@
         <div class="user-info mb-4">
           <img :src="getAvatar(callerInfo?.id, callerInfo?.avatar)" class="rounded-circle avatar-120 mb-3 border border-primary p-1 pulse-avatar" />
           <h3>{{ callerInfo?.name || 'Unknown User' }}</h3>
-          <p class="text-primary fw-bold">{{ callerInfo?.type === 'voice' ? 'Cuộc gọi thoại đến...' : 'Cuộc gọi video đến...' }}</p>
+          <p class="text-primary fw-bold">{{ callerInfo?.type === 'voice' ? 'Incoming voice call...' : 'Incoming video call...' }}</p>
         </div>
         <div class="d-flex justify-content-center gap-4">
           <button @click="acceptCall" class="btn btn-success btn-circle-lg shadow-green animate__animated animate__pulse animate__infinite">
@@ -46,7 +46,7 @@
 
             <div class="local-video-overlay shadow-lg border border-secondary rounded overflow-hidden">
                <video ref="localVideo" autoplay playsinline muted class="local-v-small"></video>
-               <div class="overlay-label">Bạn</div>
+               <div class="overlay-label">You</div>
             </div>
           </div>
 
@@ -74,7 +74,7 @@
                 <button v-if="callType === 'video'" @click="toggleVideo" :class="['btn-circle shadow-sm', videoOn ? 'bg-white text-dark' : 'bg-danger text-white']" title="Camera">
                     <i :class="videoOn ? 'ri-vidicon-line' : 'ri-vidicon-off-line'"></i>
                 </button>
-                <button @click="endCall" class="btn-circle bg-danger text-white shadow-danger" title="Kết thúc">
+                <button @click="endCall" class="btn-circle bg-danger text-white shadow-danger" title="End Call">
                     <i class="ri-phone-fill rotate-135"></i>
                 </button>
             </div>
@@ -112,7 +112,7 @@ const callStatus = ref('idle');
 const callType = ref('video'); // 'video' or 'voice'
 const isInitiator = ref(true);
 const targetUser = ref(null);
-const callerInfo = ref({ id: null, name: 'Người dùng', avatar: null, type: 'video' });
+const callerInfo = ref({ id: null, name: 'User', avatar: null, type: 'video' });
 const micOn = ref(true);
 const videoOn = ref(true);
 
@@ -177,7 +177,7 @@ const getAvatar = (userId, avatarPath) => {
 
 // Helper: Bóc tách loại cuộc gọi từ Smart Tag trong tên
 const parseSmartTag = (name) => {
-    if (!name) return { name: 'Người dùng', type: null };
+    if (!name) return { name: 'User', type: null };
     let cleanName = name;
     let type = null;
     
@@ -253,7 +253,7 @@ const startCall = async (user, type = 'video') => {
 
     
     if (myId && String(user.id) === String(myId)) {
-        store.addNotification('Bạn không thể gọi cho chính mình.', 'warning');
+        store.addNotification('You cannot call yourself.', 'warning');
         return;
     }
     
@@ -705,7 +705,7 @@ const cleanup = () => {
     callStatus.value = 'idle';
     isOpen.value = false;
     currentCallId = null;
-    callerInfo.value = { id: null, name: 'Người dùng', avatar: null };
+    callerInfo.value = { id: null, name: 'User', avatar: null };
     targetUser.value = null;
     signalingQueue = [];
     isInitiator.value = true;
@@ -715,17 +715,17 @@ const cleanup = () => {
 const saveCallLog = async (targetId, status, durationSec) => {
     try {
         let content = '';
-        const callLabel = callType.value === 'voice' ? 'Cuộc gọi thoại' : 'Cuộc gọi video';
+        const callLabel = callType.value === 'voice' ? 'Voice Call' : 'Video Call';
         
         if (status === 'active') {
             const timeStr = formatDuration(durationSec);
             content = `[CALL_SUCCESS] ${callLabel} (${timeStr})`;
         } else if (status === 'outgoing') {
-            content = `[CALL_MISSED] ${callLabel} đi không thành công`;
+            content = `[CALL_MISSED] ${callLabel} failed`;
         } else if (status === 'incoming') {
-            content = `[CALL_MISSED] Đã nhỡ ${callLabel}`;
+            content = `[CALL_MISSED] Missed ${callLabel}`;
         } else if (status === 'connecting') {
-            content = `[CALL_FAILED] ${callLabel} không thành công`;
+            content = `[CALL_FAILED] ${callLabel} failed`;
         } else {
             return;
         }

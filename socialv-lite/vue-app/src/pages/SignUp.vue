@@ -102,13 +102,13 @@ export default {
         // Pass formData directly
         await register(formData)
         
-        this.success = 'Đăng ký thành công! Đang chuyển hướng...'
+        this.success = 'Sign up successful! Redirecting...'
         setTimeout(() => {
           this.$router.push('/login')
         }, 1500)
       } catch (err) {
         
-        let errorMsg = 'Đăng ký thất bại. Vui lòng thử lại.'
+        let errorMsg = 'Sign up failed. Please try again.'
         
         if (err.response) {
             if (err.response.data) {
@@ -125,7 +125,7 @@ export default {
                     }
                 }
             } else {
-                errorMsg = `Lỗi máy chủ: ${err.response.status}`
+                errorMsg = `Server error: ${err.response.status}`
             }
         } else if (err.message) {
             errorMsg = err.message

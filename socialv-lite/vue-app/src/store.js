@@ -9,7 +9,7 @@ export const store = reactive({
             isAI: true,
             isUnread: false,
             unreadCount: 0,
-            lastMessage: 'Sẵn sàng trả lời bạn!',
+            lastMessage: 'Ready to assist you!',
             lastMessageAt: new Date().toISOString()
         }
     ],
@@ -48,7 +48,7 @@ export const store = reactive({
 
                 data.forEach(c => {
                     const participants = c.participants || []
-                    const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== '')
+                    const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== 'private message' && c.title !== '')
                     if (isGroup) {
                         groupChats.push(c)
                     } else if (currentUserId) {
@@ -64,7 +64,7 @@ export const store = reactive({
                 const finalPool = [...groupChats, ...uniqueMap.values()]
                 const mappedPromises = finalPool.map(async (c) => {
                     const participants = c.participants || []
-                    const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== '')
+                    const isGroup = participants.length > 2 || (c.title && c.title !== 'tin nhắn riêng' && c.title !== 'private message' && c.title !== '')
                     let partner = (participants.length === 2 && currentUserId) ? participants.find(p => String(p.userId) !== String(currentUserId)) : null
 
                     let name = c.title
@@ -107,13 +107,19 @@ export const store = reactive({
                         receiverId: partner ? partner.userId : null,
                         isGroup: isGroup,
                         participants: participants.map(p => {
-                            const firstName = p.firstName || p.FirstName || ''
-                            const lastName = p.lastName || p.LastName || ''
+                            const target = p.user || p.User || p.friend || p.Friend || p
+                            const firstName = target.firstName || target.FirstName || ''
+                            const lastName = target.lastName || target.LastName || ''
                             const fullName = `${firstName} ${lastName}`.trim()
+                            const username = target.username || target.Username || target.userName || target.UserName
+
                             return {
-                                id: p.userId || p.id,
-                                name: fullName || p.username || p.Username || 'Member',
-                                avatar: p.avatar || p.Avatar
+                                id: p.userId || p.id || target.id || target.userId,
+                                name: fullName || username || 'Member',
+                                avatar: target.avatar || target.Avatar,
+                                firstName: firstName,
+                                lastName: lastName,
+                                username: username
                             }
                         }),
                         lastMessageAt: c.lastMessageAt || (c.lastMessage ? (c.lastMessage.createdAt || c.lastMessage.CreatedAt || c.lastMessage.timestamp) : null),

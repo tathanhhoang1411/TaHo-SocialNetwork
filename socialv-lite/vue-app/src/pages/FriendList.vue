@@ -10,7 +10,9 @@
                    class="avatar-130 rounded-circle shadow-sm border cursor-pointer hover-zoom"
                    @click="goToUserProfile(user.userId)">
             </div>
-            <h5 class="mb-1 text-primary cursor-pointer" @click="goToUserProfile(user.userId)">{{ user.username }}</h5>
+            <h5 class="mb-1 text-primary cursor-pointer" @click="goToUserProfile(user.userId)">
+              {{ (user.firstName || user.lastName) ? (user.firstName + ' ' + (user.lastName || '')).trim() : user.username }}
+            </h5>
             
             <div class="mutual-friends-info mb-3" style="min-height: 50px;">
               <p class="text-muted small mb-1" v-if="user.mutualCount > 0">
@@ -31,7 +33,7 @@
                        :title="mutual.username">
                 </div>
                 <span class="small text-truncate" style="max-width: 120px;">
-                  {{ user.topMutualFriends.map(m => m.username).join(', ') }}
+                  {{ user.topMutualFriends.map(m => (m.firstName || m.lastName) ? (m.firstName + ' ' + (m.lastName || '')).trim() : (m.username || m.displayName)).join(', ') }}
                 </span>
               </div>
             </div>

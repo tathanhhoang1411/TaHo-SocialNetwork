@@ -104,7 +104,7 @@
                       </div>
                       <div class="form-group col-sm-12">
                         <label class="form-label">Bio:</label>
-                        <textarea v-model="user.bio" class="form-control" rows="3" placeholder="Giới thiệu bản thân"></textarea>
+                        <textarea v-model="user.bio" class="form-control" rows="3" placeholder="Tell us about yourself"></textarea>
                       </div>
                       <div class="form-group col-sm-12">
                         <label class="form-label">Address:</label>
@@ -439,10 +439,10 @@ export default {
         if (res && res.success) {
            // Success
         } else {
-           store.addNotification(res.message || 'Cập nhật thông tin thất bại.', 'error')
+           store.addNotification(res.message || 'Failed to update information.', 'error')
         }
       } catch (err) {
-        store.addNotification('Có lỗi xảy ra khi cập nhật (Avatar hoặc Thông tin).', 'error')
+        store.addNotification('An error occurred while updating (Avatar or Info).', 'error')
       } finally {
         this.submitLoading = false
       }
@@ -450,11 +450,11 @@ export default {
     async onChangePassword() {
       // Validate
       if (this.pwdData.newPassword !== this.pwdData.verifyPassword) {
-          store.addNotification('Mật khẩu mới và xác nhận mật khẩu không khớp.', 'warning')
+          store.addNotification('Passwords do not match.', 'warning')
           return
       }
       if (!this.user.username || !this.user.email) {
-          store.addNotification('Thiếu thông tin username hoặc email. Vui lòng tải lại trang.', 'warning')
+          store.addNotification('Username or email missing. Please reload the page.', 'warning')
           return
       }
 
@@ -474,7 +474,7 @@ export default {
         this.pwdData.newPassword = ''
         this.pwdData.verifyPassword = ''
       } catch (err) {
-        store.addNotification(err.response?.data?.message || 'Đổi mật khẩu thất bại.', 'error')
+        store.addNotification(err.response?.data?.message || 'Password change failed.', 'error')
       } finally {
         this.pwdLoading = false
       }
