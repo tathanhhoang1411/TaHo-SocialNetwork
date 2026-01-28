@@ -25,9 +25,9 @@
                 <div class="card shadow-none border bg-transparent flex-grow-1 d-flex flex-column mb-0 overflow-hidden">
                   <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between title-bg-none">
                     <h5 class="mb-0 fw-600">General Information</h5>
-                    <div class="d-flex gap-2 align-items-center flex-grow-1 justify-content-end ms-4" style="max-width: 450px;">
-                      <label class="font-size-12 text-uppercase fw-bold text-secondary mb-0 text-nowrap">Group Name:</label>
-                      <input v-model="newGroupName" type="text" class="form-control form-control-sm font-size-14" placeholder="Enter name">
+                    <div class="d-flex gap-2 align-items-center flex-grow-1 justify-content-end ms-lg-4 settings-rename-wrap">
+                      <i class="ri-edit-line text-secondary font-size-18" title="Group Name"></i>
+                      <input v-model="newGroupName" type="text" class="form-control form-control-sm font-size-14" placeholder="Enter group name...">
                       <button class="btn btn-primary btn-sm px-3 shadow-sm text-nowrap" @click="handleRename" :disabled="!newGroupName.trim() || renaming">
                         <span v-if="!renaming">Save</span>
                         <i v-else class="ri-loader-4-line rotating"></i>
@@ -48,63 +48,62 @@
                           </div>
                           <div class="flex-grow-1 overflow-hidden">
                             <h6 class="mb-0 text-truncate font-size-15 fw-600 cursor-pointer hover-text-primary" @click="goToProfile(resolveId(p))">{{ resolveName(p) }}</h6>
-                            <small class="text-secondary font-size-12">Member</small>
-                          </div>
-                          
-                          <!-- Actions Container: Friendship & Remove -->
-                          <div class="d-flex align-items-center gap-2">
-                             <!-- Friendship Actions -->
-                             <div class="friend-actions d-flex gap-2" v-if="String(resolveId(p)) !== String(currentUserId)">
-                                <button v-if="getFriendshipStatus(resolveId(p)) === 'friend'" 
-                                        class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                        style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('unfriend', resolveId(p))"
-                                        title="Unfriend">
-                                    <i class="ri-user-unfollow-line font-size-16"></i>
-                                </button>
-                                
-                                <button v-if="getFriendshipStatus(resolveId(p)) === 'sent'" 
-                                        class="btn btn-soft-secondary d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                        style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('cancel', resolveId(p))"
-                                        title="Cancel Request">
-                                    <i class="ri-close-line font-size-18"></i>
-                                </button>
-                                        
-                                <template v-if="getFriendshipStatus(resolveId(p)) === 'incoming'">
-                                    <button class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                            style="width: 32px; height: 32px;"
-                                            @click="handleFriendAction('accept', resolveId(p))"
-                                            title="Accept Request">
-                                        <i class="ri-check-line font-size-18"></i>
-                                    </button>
-                                    <button class="btn btn-soft-light d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                            style="width: 32px; height: 32px;"
-                                            @click="handleFriendAction('reject', resolveId(p))"
-                                            title="Reject Request">
-                                        <i class="ri-close-line font-size-18"></i>
-                                    </button>
-                                </template>
-                                
-                                <button v-if="getFriendshipStatus(resolveId(p)) === 'none'" 
-                                        class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                        style="width: 32px; height: 32px;"
-                                        @click="handleFriendAction('add', resolveId(p))"
-                                        title="Add Friend">
-                                    <i class="ri-user-add-line font-size-16"></i>
-                                </button>
-                             </div>
+                            
+                            <!-- Actions Row: Friendship & Remove (Moved below name) -->
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                               <!-- Friendship Actions -->
+                               <div class="friend-actions d-flex gap-2" v-if="String(resolveId(p)) !== String(currentUserId)">
+                                  <button v-if="getFriendshipStatus(resolveId(p)) === 'friend'" 
+                                          class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                          style="width: 28px; height: 28px;"
+                                          @click="handleFriendAction('unfriend', resolveId(p))"
+                                          title="Unfriend">
+                                      <i class="ri-user-unfollow-line font-size-14"></i>
+                                  </button>
+                                  
+                                  <button v-if="getFriendshipStatus(resolveId(p)) === 'sent'" 
+                                          class="btn btn-soft-secondary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                          style="width: 28px; height: 28px;"
+                                          @click="handleFriendAction('cancel', resolveId(p))"
+                                          title="Cancel Request">
+                                      <i class="ri-close-line font-size-16"></i>
+                                  </button>
+                                          
+                                  <template v-if="getFriendshipStatus(resolveId(p)) === 'incoming'">
+                                      <button class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                              style="width: 28px; height: 28px;"
+                                              @click="handleFriendAction('accept', resolveId(p))"
+                                              title="Accept Request">
+                                          <i class="ri-check-line font-size-16"></i>
+                                      </button>
+                                      <button class="btn btn-soft-light d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                              style="width: 28px; height: 28px;"
+                                              @click="handleFriendAction('reject', resolveId(p))"
+                                              title="Reject Request">
+                                          <i class="ri-close-line font-size-16"></i>
+                                      </button>
+                                  </template>
+                                  
+                                  <button v-if="getFriendshipStatus(resolveId(p)) === 'none'" 
+                                          class="btn btn-soft-primary d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                          style="width: 28px; height: 28px;"
+                                          @click="handleFriendAction('add', resolveId(p))"
+                                          title="Add Friend">
+                                      <i class="ri-user-add-line font-size-14"></i>
+                                  </button>
+                               </div>
 
-                             <div class="vr bg-light mx-1" style="height: 20px;" v-if="String(resolveId(p)) !== String(currentUserId)"></div>
+                               <div class="vr bg-light mx-1" style="height: 16px;" v-if="String(resolveId(p)) !== String(currentUserId)"></div>
 
-                             <!-- Remove Member Button -->
-                             <button v-if="String(resolveId(p)) !== String(currentUserId)" 
-                                     class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
-                                     style="width: 32px; height: 32px;"
-                                     @click="confirmRemove(p)"
-                                     title="Remove from Group">
-                                <i class="ri-delete-bin-7-line font-size-16"></i>
-                             </button>
+                               <!-- Remove Member Button -->
+                               <button v-if="String(resolveId(p)) !== String(currentUserId)" 
+                                       class="btn btn-soft-danger d-flex align-items-center justify-content-center p-0 rounded-circle" 
+                                       style="width: 28px; height: 28px;"
+                                       @click="confirmRemove(p)"
+                                       title="Remove from Group">
+                                  <i class="ri-delete-bin-7-line font-size-14"></i>
+                               </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -125,7 +124,7 @@
                       <i class="ri-search-2-line position-absolute top-50 translate-middle-y start-0 ms-3 opacity-50 font-size-18"></i>
                     </div>
 
-                    <div class="friends-selection-list flex-grow-1 overflow-auto custom-scrollbar border rounded mb-2 bg-white p-1" style="flex-basis: 0;">
+                    <div class="friends-selection-list flex-grow-1 overflow-auto custom-scrollbar border rounded mb-2 bg-white p-1 flex-basis-0">
                       <div v-if="loadingFriends" class="text-center py-5">
                         <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                         <p class="mt-2 font-size-12 text-secondary">Loading friends...</p>
@@ -454,6 +453,7 @@ export default {
       
       if (fullName) return fullName
 
+      // Fallback to username/display name if full name is missing
       const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
                    target.username || target.userName || target.Username || target.UserName
       
@@ -642,7 +642,7 @@ export default {
         min-height: 100vh;
         overflow-y: auto !important;
         overflow-x: hidden !important;
-        padding: 10px !important;
+        padding: 5px !important;
         display: block !important;
     }
     .group-settings-wrapper .h-100 {
@@ -657,7 +657,11 @@ export default {
     .group-settings-wrapper .flex-basis-0 {
         flex-basis: auto !important;
         height: auto !important;
-        max-height: 400px; /* Limit height on mobile */
+        min-height: 250px !important;
+    }
+    .friends-selection-list {
+        min-height: 300px !important;
+        max-height: 450px;
     }
     .group-settings-wrapper .row {
         height: auto !important;
@@ -672,11 +676,26 @@ export default {
         padding: 0 !important;
         max-width: 100% !important;
         flex: 0 0 100% !important;
-        margin-bottom: 20px;
+        margin-bottom: 15px;
     }
     .group-settings-wrapper .card {
         margin-bottom: 20px !important;
         height: auto !important;
+        border-radius: 12px !important;
+    }
+    .settings-rename-wrap {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-top: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-start !important;
+    }
+    .settings-rename-wrap input {
+        flex: 1;
+        min-width: 150px;
+    }
+    .card-header.d-flex {
+        flex-wrap: wrap;
     }
 }
 </style>

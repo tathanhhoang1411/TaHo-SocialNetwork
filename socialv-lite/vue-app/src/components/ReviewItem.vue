@@ -407,8 +407,8 @@ export default {
                 // Adjust based on actual API response structure for User
                 const userData = user.data || user
                 
-                this.authorName = (userData.firstName && userData.lastName) 
-                    ? `${userData.firstName} ${userData.lastName}` 
+                this.authorName = (userData.firstName || userData.lastName) 
+                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
                     : (userData.username || userData.Username || 'Unknown')
                 
                 this.authorAvatar = userData.avatar || userData.Avatar

@@ -29,12 +29,12 @@
         </div>
 
         <div v-else v-for="user in filteredUsers" :key="user.id" 
-            class="friend-row d-flex align-items-center p-3 mb-2 rounded-12 cursor-pointer"
+            class="friend-row d-flex align-items-center py-2 px-3 mb-1 rounded-12 cursor-pointer"
             :class="{'row-active': isSelected(user.id)}"
             @click="toggleSelection(user)">
             
             <div class="friend-avatar-wrap">
-                <img :src="getAvatar(user.id, user.avatar)" class="rounded-circle avatar-45 border-2 shadow-sm">
+                <img :src="getAvatar(user.id, user.avatar)" class="rounded-circle avatar-38 border-2 shadow-sm">
             </div>
             
             <div class="ms-3 flex-grow-1 overflow-hidden">
@@ -169,7 +169,7 @@ export default {
 }
 
 .rounded-12 { border-radius: 12px; }
-.avatar-45 { width: 45px; height: 45px; object-fit: cover; }
+.avatar-38 { width: 38px; height: 38px; object-fit: cover; }
 
 /* Custom Checkbox */
 .custom-checkbox {

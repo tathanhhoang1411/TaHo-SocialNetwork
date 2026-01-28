@@ -33,7 +33,7 @@
                        @click="zoomAvatar" />
                 </div>
                 <div class="profile-detail">
-                  <h3 class="">{{ user.firstName }} {{ user.lastName }}</h3>
+                  <h3 class="">{{ (user.firstName || user.lastName) ? (user.firstName + ' ' + (user.lastName || '')).trim() : user.username }}</h3>
                 </div>
               </div>
               <div class="profile-info p-3 d-flex align-items-center justify-content-between position-relative">
@@ -306,7 +306,7 @@ export default {
         if (this.user) {
             this.openChat({
                 id: this.user.userId || this.user.id || this.user.UserID || this.user.Id,
-                name: `${this.user.firstName} ${this.user.lastName}`,
+                name: (this.user.firstName || this.user.lastName) ? (this.user.firstName + ' ' + (this.user.lastName || '')).trim() : this.user.username,
                 img: getAvatar(this.user.userId || this.user.id, this.user.avatar),
                 role: 'Friend',
                 statusClass: 'status-online'

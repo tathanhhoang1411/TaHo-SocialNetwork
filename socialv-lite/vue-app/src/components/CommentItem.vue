@@ -49,8 +49,8 @@ export default {
             const user = await getUserProfile(this.comment.userId)
             if (user) {
                 const userData = user.data || user
-                this.authorName = (userData.firstName && userData.lastName) 
-                    ? `${userData.firstName} ${userData.lastName}` 
+                this.authorName = (userData.firstName || userData.lastName) 
+                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
                     : (userData.username || userData.Username || 'Unknown')
                 
                 this.authorAvatar = userData.avatar || userData.Avatar

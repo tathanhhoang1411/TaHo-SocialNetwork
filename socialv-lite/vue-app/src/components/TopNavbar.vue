@@ -219,7 +219,7 @@
                 <div class="card shadow-none m-0">
                   <div class="card-header  bg-primary">
                     <div class="header-title">
-                      <h5 class="mb-0 text-white">Hello {{ currentUser?.firstName || currentUser?.FirstName || 'User' }} {{ currentUser?.lastName || currentUser?.LastName || '' }}</h5>
+                      <h5 class="mb-0 text-white">Hello {{ (currentUser?.firstName || currentUser?.lastName) ? (currentUser.firstName + ' ' + (currentUser.lastName || '')).trim() : (currentUser?.username || 'User') }}</h5>
                       <span class="text-white font-size-12">Available</span>
                     </div>
                   </div>

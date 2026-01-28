@@ -27,8 +27,8 @@
                     :users="friends"
                     :selected-ids="selectedMembers"
                     :loading="loading"
-                    title="Chọn thành viên"
-                    placeholder="Tìm bạn bè..."
+                    title="Select Members"
+                    placeholder="Search friends..."
                     @toggle="toggleMember"
                 />
               <div v-if="errors.members" class="text-danger font-size-11 mt-2 text-center">{{ errors.members }}</div>
@@ -269,102 +269,6 @@ const handleCreate = async () => {
     background: var(--card-bg) !important;
     border-color: var(--bs-primary) !important;
     box-shadow: 0 0 0 4px rgba(var(--bs-primary-rgb), 0.15) !important;
-}
-
-/* Premium Search Box */
-.search-box-container {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.search-icon {
-    position: absolute;
-    left: 14px;
-    color: var(--text-muted);
-    font-size: 18px;
-}
-
-.search-input {
-    width: 100%;
-    background: var(--body-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 12px 12px 12px 42px;
-    color: var(--text-main);
-    font-size: 14px;
-    outline: none;
-    transition: all 0.2s ease;
-}
-
-.search-input:focus {
-    border-color: var(--bs-primary);
-    background: var(--card-bg);
-    box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.1);
-}
-
-/* Friend List Styling */
-.friend-list-wrapper {
-    max-height: 320px;
-    overflow-y: auto;
-    padding-right: 4px;
-}
-
-.friend-row {
-    background: transparent;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid transparent;
-}
-
-.friend-row:hover {
-    background: var(--body-bg);
-}
-
-.row-active {
-    background: rgba(var(--bs-primary-rgb), 0.08) !important;
-    border-color: rgba(var(--bs-primary-rgb), 0.1) !important;
-}
-
-.rounded-12 { border-radius: 12px; }
-.avatar-45 { width: 45px; height: 45px; object-fit: cover; }
-
-/* Custom Checkbox (Right Aligned) */
-.custom-checkbox {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 2px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    background: var(--card-bg);
-}
-
-.custom-checkbox.checked {
-    background: var(--bs-primary);
-    border-color: var(--bs-primary);
-    transform: scale(1.05);
-}
-
-.custom-checkbox i {
-    color: white;
-    font-size: 14px;
-}
-
-/* Scrollbar Integration */
-.custom-scrollbar::-webkit-scrollbar {
-    width: 5px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: var(--border-color);
-    border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: var(--text-muted);
 }
 
 .modal-footer .btn {
