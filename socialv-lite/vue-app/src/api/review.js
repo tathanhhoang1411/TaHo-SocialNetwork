@@ -19,6 +19,16 @@ export const getListReview = async (userId, skip = 0, take = 5) => {
     return response.data
 }
 
+export const getReviewById = async (id) => {
+    const response = await client.get(`/Review/GetReviewById/${id}`)
+    return response.data
+}
+
+
+export const shareReview = async (data) => {
+    const response = await client.post('/Review/Share', data)
+    return response.data
+}
 
 export const createAReview = async (data) => {
     const response = await client.post('/Review/CreateAReview', data)

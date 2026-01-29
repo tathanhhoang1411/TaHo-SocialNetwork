@@ -62,6 +62,7 @@ const PagesPricing = () => import('./pages/PagesPricing.vue')
 const PagesPricingOne = () => import('./pages/PagesPricingOne.vue')
 const PagesMaintenance = () => import('./pages/PagesMaintenance.vue')
 const PagesComingSoon = () => import('./pages/PagesComingSoon.vue')
+const PostDetail = () => import('./pages/PostDetail.vue')
 
 const routes = [
   { path: '/', component: Dashboard },
@@ -116,6 +117,7 @@ const routes = [
   { path: '/friends', component: FriendList },
   { path: '/group-settings/:id', component: () => import('./pages/GroupSettings.vue') },
   { path: '/search-result/:id', component: () => import('./pages/SearchResult.vue') },
+  { path: '/post/:id', component: PostDetail },
   { path: '/login', component: Auth, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/signup', component: Auth, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/recover', component: RecoverPassword, meta: { layout: 'auth', requiresAuth: false } },

@@ -1,7 +1,10 @@
 <template>
   <div class="card card-block card-stretch card-height">
-    <div class="card-body">
-      <div class="user-post-data">
+    <div class="card-body p-0">
+      <div class="row g-0 h-100">
+        <!-- Part 1: Post Content -->
+        <div :class="isDetailView ? 'col-lg-8 border-end' : 'col-12'" class="p-3 d-flex flex-column" :style="isDetailView ? 'min-height: 800px;' : ''">
+          <div class="user-post-data">
         <div class="d-flex justify-content-between">
           <div class="me-3">
             <a href="javascript:void(0);" @click="navigateToProfile">
@@ -13,6 +16,7 @@
               <div class="user-data-block ms-3">
                 <h5 class="mb-0">
                     <a href="javascript:void(0);" @click="navigateToProfile" class="text-body">{{ authorName || 'Unknown User' }}</a>
+                    <span v-if="sharedReview" class="text-secondary font-size-14 ms-1"> shared a post</span>
                 </h5>
                 <span class="mb-0 d-inline-block text-secondary ms-1">{{ review.ProductName || review.Rating > 0 ? 'reviewed' : 'posted' }}</span>
                 <span v-if="taggedUsers && taggedUsers.length > 0" class="mb-0 d-inline-block text-secondary font-size-12 ms-1">
@@ -79,8 +83,49 @@
         <p class="font-size-15 line-height-1-5" v-html="formatContent(review.ReviewText)"></p>
       </div>
 
-      <!-- Link Preview Card -->
-      <div v-if="linkMetadata" class="mt-3 link-preview-container">
+      <!-- Shared Review Content -->
+      <div v-if="sharedReview" class="mt-3 p-3 rounded border bg-soft-primary cursor-pointer" @click="navigateToSharedPost">
+         <div class="d-flex align-items-center mb-2">
+            <a href="javascript:void(0);" @click.stop="navigateToSharedProfile">
+                <img :src="getAvatar(sharedReview.ownerID || sharedReview.OwnerID, sharedAuthorAvatar)" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+            </a>
+            <div class="ms-2">
+                <h6 class="mb-0">
+                    <a href="javascript:void(0);" @click.stop="navigateToSharedProfile" class="text-dark">{{ sharedAuthorName || 'Unknown User' }}</a>
+                </h6>
+                <small class="text-secondary">{{ formatTime(sharedReview.createdAt || sharedReview.CreatedAt) }}</small>
+            </div>
+         </div>
+
+         <p class="font-size-15 mb-2" v-html="formatContent(sharedReview.reviewText || sharedReview.ReviewText)"></p>
+         
+         <!-- Link Preview Card (Inside Share if belongs to share) -->
+         <div v-if="linkMetadata && !review.ReviewText.includes(linkMetadata.url)" class="mb-3 link-preview-container">
+             <a :href="linkMetadata.url" target="_blank" class="text-decoration-none border rounded d-block overflow-hidden bg-white shadow-sm hover-shadow">
+                 <div class="row g-0">
+                     <div v-if="linkMetadata.image" class="col-4 position-relative">
+                         <img :src="linkMetadata.image" class="w-100 h-100 object-cover" style="min-height: 120px;">
+                         <div v-if="linkMetadata.publisher.includes('SHOPEE')" class="position-absolute bottom-0 end-0 p-1 bg-white rounded-start" style="opacity: 0.9;">
+                             <span class="text-orange font-size-10 fw-bold">Shopee</span>
+                         </div>
+                     </div>
+                     <div :class="linkMetadata.image ? 'col-8' : 'col-12'">
+                         <div class="p-3 d-flex flex-column justify-content-center h-100 bg-soft-light" style="min-height: 120px;">
+                             <div class="mb-1 text-secondary font-size-10 fw-bold letter-spacing-1 text-uppercase">{{ linkMetadata.publisher || 'LINK' }}</div>
+                             <h6 class="mb-1 text-dark fw-bold text-truncate-2 font-size-14 line-height-1-4">{{ linkMetadata.title }}</h6>
+                             <p v-if="linkMetadata.description" class="mb-0 text-secondary font-size-12 text-truncate-2 line-height-1-4">{{ linkMetadata.description }}</p>
+                         </div>
+                     </div>
+                 </div>
+             </a>
+         </div>
+
+         <!-- Shared Images -->
+         <PostImageGrid :images="sharedImages" @open-lightbox="(idx) => openLightbox(idx, 'shared')" />
+      </div>
+
+      <!-- Link Preview Card (Main Post) -->
+      <div v-if="linkMetadata && review.ReviewText && review.ReviewText.includes(linkMetadata.url)" class="mt-3 link-preview-container">
           <a :href="linkMetadata.url" target="_blank" class="text-decoration-none border rounded d-block overflow-hidden bg-white shadow-sm hover-shadow">
               <div class="row g-0">
                   <div v-if="linkMetadata.image" class="col-4 position-relative">
@@ -100,62 +145,8 @@
           </a>
       </div>
 
-      <!-- Images Grid (Facebook Style) -->
-      <div v-if="images.length > 0" class="user-post mt-3">
-        <!-- 1 Image -->
-        <div v-if="images.length === 1">
-           <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
-                class="img-fluid rounded w-100 object-cover cursor-pointer" 
-                style="max-height: 500px;" 
-                @click="openLightbox(0)">
-        </div>
-
-        <!-- 2 Images -->
-        <div v-if="images.length === 2" class="row gx-2">
-           <div class="col-6" v-for="(img, i) in images" :key="i">
-              <img :src="getProductImageUrl(img)" @error="handleImageError" 
-                   class="img-fluid rounded w-100 h-100 cursor-pointer" 
-                   style="object-fit: cover; height: 300px;"
-                   @click="openLightbox(i)">
-           </div>
-        </div>
-
-        <!-- 3+ Images -->
-        <div v-if="images.length >= 3" class="image-grid-container-3 px-2">
-           <div class="row gx-2 h-100">
-               <!-- Left Column -->
-               <div class="col-6 h-100">
-                   <img :src="getProductImageUrl(images[0])" @error="handleImageError" 
-                        class="img-fluid rounded w-100 h-100 cursor-pointer object-cover" 
-                        @click="openLightbox(0)">
-               </div>
-               
-               <!-- Right Column -->
-               <div class="col-6 d-flex flex-column gap-2 h-100">
-                   <!-- Top Right -->
-                   <div class="flex-grow-1 position-relative overflow-hidden rounded">
-                       <img :src="getProductImageUrl(images[1])" @error="handleImageError" 
-                            class="img-fluid w-100 h-100 cursor-pointer object-cover" 
-                            style="position: absolute; inset: 0;"
-                            @click="openLightbox(1)">
-                   </div>
-                   
-                    <!-- Bottom Right (with Overlay) -->
-                    <div class="flex-grow-1 position-relative overflow-hidden rounded cursor-pointer" @click="openLightbox(2)">
-                        <img :src="getProductImageUrl(images[2])" @error="handleImageError" 
-                             class="img-fluid w-100 h-100 object-cover" 
-                             style="position: absolute; inset: 0; z-index: 1;">
-                        
-                        <!-- Overlay Counter -->
-                        <div v-if="images.length > 3" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" 
-                             style="background: rgba(0,0,0,0.5); z-index: 2;">
-                            <span class="text-white h1 mb-0 fw-bold">+{{ images.length - 3 }}</span>
-                        </div>
-                    </div>
-               </div>
-           </div>
-        </div>
-      </div>
+      <!-- Images Grid (Main Post) -->
+      <PostImageGrid :images="mainImages" @open-lightbox="(idx) => openLightbox(idx, 'main')" />
 
     <!-- Lightbox Modal -->
     <!-- Lightbox Modal -->
@@ -169,7 +160,7 @@
             </button>
             
             <!-- Prev Button -->
-            <button v-if="images.length > 1" class="btn btn-icon position-absolute start-0 ms-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
+            <button v-if="activeLightboxImages.length > 1" class="btn btn-icon position-absolute start-0 ms-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
                     @click.stop="prevImage" 
                     style="z-index: 10010; background: #333; width: 40px; height: 40px;">
                 <i class="ri-arrow-left-s-line font-size-24"></i>
@@ -177,15 +168,15 @@
 
             <div class="d-flex flex-column align-items-center w-100 h-100 justify-content-center p-0">
                 <div class="flex-grow-1 d-flex align-items-center justify-content-center w-100 position-relative" style="min-height: 0;">
-                    <img :src="getProductImageUrl(images[currentImageIndex])" 
+                    <img :src="activeLightboxImages[currentImageIndex]" 
                          style="max-height: 100vh; max-width: 100vw; height: auto; width: auto; min-width: 40%; min-height: 40%; object-fit: contain;">
                 </div>
                 
                 <!-- Thumbnails Bar -->
                 <div class="d-flex mb-3 overflow-auto w-100 justify-content-center position-absolute bottom-0" style="height: 80px; z-index: 10010;">
                     <div class="bg-dark bg-opacity-75 rounded-pill p-2 d-flex align-items-center justify-content-center">
-                        <img v-for="(img, idx) in images" :key="idx" 
-                             :src="getProductImageUrl(img)" 
+                        <img v-for="(img, idx) in activeLightboxImages" :key="idx" 
+                             :src="img" 
                              class="img-thumbnail mx-2 cursor-pointer border-0"
                              :class="{'opacity-100 ring-2 ring-primary scale-110': idx === currentImageIndex, 'opacity-50': idx !== currentImageIndex}"
                              style="width: 50px; height: 50px; object-fit: cover; transition: all 0.3s ease;"
@@ -196,7 +187,7 @@
             </div>
 
             <!-- Next Button -->
-            <button v-if="images.length > 1" class="btn btn-icon position-absolute end-0 me-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
+            <button v-if="activeLightboxImages.length > 1" class="btn btn-icon position-absolute end-0 me-3 text-white rounded-circle d-flex align-items-center justify-content-center" 
                     @click.stop="nextImage" 
                     style="z-index: 10010; background: #333; width: 40px; height: 40px;">
                 <i class="ri-arrow-right-s-line font-size-24"></i>
@@ -206,26 +197,31 @@
 
      <!-- Footer Section -->
       <div class="comment-area mt-3">
-        <div class="d-flex justify-content-between align-items-center flex-wrap">
-          <div class="d-flex align-items-center">
-             <div class="like-block position-relative d-flex align-items-center me-3">
-                <div class="d-flex align-items-center">
-                    <span class="avatar-30 rounded-circle bg-primary d-flex align-items-center justify-content-center text-white">
-                        <i class="ri-thumb-up-fill font-size-14"></i>
-                    </span>
-                    <span class="ms-2">140 Likes</span>
-                </div>
-             </div>
-             <div class="comment-block d-flex align-items-center" @click="openCommentModal" title="Click to view comments" style="cursor: pointer; user-select: none;">
-                <span class="ms-2">{{ totalComments > 0 ? totalComments : '' }} Comment{{ totalComments > 1 ? 's' : '' }}</span>
-             </div>
-          </div>
-          <div class="share-block d-flex align-items-center feather-icon">
-            <a href="javascript:void();" class="d-flex align-items-center text-body">
-              <i class="ri-share-line font-size-18"></i>
-              <span class="ms-1">99 Share</span>
-            </a>
-          </div>
+        <div class="d-flex justify-content-between align-items-center">
+           <!-- 1. Like Block -->
+           <div class="like-block cursor-pointer" @click="handleToggleLike">
+               <div class="d-flex align-items-center">
+                   <div class="like-data">
+                       <i :class="isLiked ? 'ri-thumb-up-fill text-primary' : 'ri-thumb-up-line'" class="font-size-20"></i>
+                   </div>
+                   <div class="total-like-block ms-2">
+                       <span class="fw-bold" :class="{'text-primary': isLiked}">{{ likesCount }} Likes</span>
+                   </div>
+               </div>
+           </div>
+
+           <!-- 2. Comment Block (Center) -->
+           <div class="total-comment-block cursor-pointer" @click="openCommentModal">
+               <span class="fw-bold">{{ totalComments }} Comment{{ totalComments !== 1 ? 's' : '' }}</span>
+           </div>
+
+           <!-- 3. Share Block -->
+     <div class="share-block d-flex align-items-center feather-icon cursor-pointer" @click="openShareModal">
+       <a href="javascript:void(0);" class="d-flex align-items-center text-body">
+         <i class="ri-share-line font-size-18"></i>
+         <span class="ms-1 fw-bold">Share</span>
+       </a>
+     </div>
         </div>
         
         <hr class="my-3">
@@ -243,6 +239,37 @@
              </div>
           </div>
         </form>
+        </div>
+        </div>
+        
+        <!-- Part 2: Comments List (Right Column) -->
+        <div v-if="isDetailView" class="col-lg-4 bg-white d-flex flex-column border-start" style="min-height: 800px; max-height: 90vh;">
+             <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+                 <h6 class="mb-0 fw-bold">Comments ({{ totalComments }})</h6>
+                 <div class="btn-group btn-group-sm">
+                    <button class="btn p-1 px-2" :class="sortOrder === 'latest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('latest')">Newest</button>
+                    <button class="btn p-1 px-2" :class="sortOrder === 'oldest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('oldest')">Oldest</button>
+                </div>
+             </div>
+             <div class="flex-grow-1 overflow-auto custom-scrollbar p-3" style="max-height: 750px;">
+                  <div v-if="loadingComments && comments.length === 0" class="text-center py-5">
+                       <div class="spinner-border text-primary" role="status"></div>
+                  </div>
+                  <ul class="list-inline m-0 p-0">
+                     <CommentItem v-for="comment in comments" :key="comment.commentId || comment.id" :comment="comment" />
+                  </ul>
+                  <div v-if="hasMoreComments && !loadingComments && comments.length > 0" class="text-center py-3">
+                       <button class="btn btn-sm btn-soft-primary rounded-pill mb-4" @click="loadComments">Load More</button>
+                  </div>
+                  <div v-if="!hasMoreComments && comments.length > 0" class="text-center py-3 text-secondary font-size-12">
+                       End of comments
+                  </div>
+                  <div v-if="!loadingComments && comments.length === 0" class="text-center py-5 text-secondary">
+                       <i class="ri-chat-1-line font-size-32 d-block mb-2"></i>
+                       No comments yet.
+                  </div>
+             </div>
+        </div>
       </div>
     </div>
 
@@ -291,6 +318,88 @@
         </div>
       </div>
     </div>
+
+    <!-- Share Modal (Reusing CreatePost Style) -->
+    <div v-if="showShareModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5); z-index: 1055;" tabindex="-1" role="dialog" aria-modal="true">
+       <div class="modal-dialog modal-fullscreen-sm-down">
+          <div class="modal-content">
+             <div class="modal-header">
+                <h5 class="modal-title" id="post-modalLabel">Share Post</h5>
+                <button type="button" class="btn btn-secondary" @click="closeShareModal"><i class="ri-close-fill"></i></button>
+             </div>
+             <div class="modal-body">
+                
+                <div class="d-flex align-items-center mb-3">
+                  <div class="user-img">
+                    <img :src="currentUserAvatar || '/assets/images/user/1.jpg'" alt="userimg" class="avatar-60 rounded-circle img-fluid">
+                  </div>
+                  <div class="ms-3 w-100">
+                      <h5 class="mb-1">{{ currentUserName || 'You' }}</h5>
+                      <span class="d-block text-secondary">Share this on your timeline</span>
+                  </div>
+                </div>
+
+                <form class="post-text" @submit.prevent="confirmShare">
+                    <!-- Text Input -->
+                    <textarea class="form-control rounded mb-3 border-0" style="background: #f0f2f5; min-height: 100px;"
+                              v-model="shareContent" placeholder="Say something about this..."></textarea>
+                    
+                    <!-- Shared Content Preview (Replaces Photos/Videos area) -->
+                    <div class="mb-3 p-3 rounded border bg-white cursor-pointer" @click="navigateToSharedPost">
+                        <div class="d-flex align-items-center mb-2">
+                             <img :src="getAvatar(review.ownerID || review.OwnerID, authorAvatar)" class="avatar-30 rounded-circle me-2">
+                             <div>
+                                  <h6 class="mb-0 font-size-14 text-dark">{{ authorName }}</h6>
+                                  <small class="text-secondary font-size-12">{{ formatTime(review.createdAt || review.CreatedAt) }}</small>
+                             </div>
+                        </div>
+                        <p class="font-size-14 text-secondary text-truncate-2 mb-0" v-html="formatContent(review.ReviewText || review.reviewText)"></p>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="mb-3 d-flex gap-2">
+                      <div class="bg-soft-primary rounded p-3 pointer d-flex align-items-center justify-content-center flex-grow-1" 
+                           @click="showFriendPicker = !showFriendPicker">
+                          <img src="/assets/images/small/08.png" alt="icon" class="img-fluid me-2" style="height: 20px;">
+                          <span class="fw-bold text-primary">Tag Friends</span>
+                      </div>
+                    </div>
+
+                    <!-- Tagged Friends List -->
+                    <div v-if="selectedFriends.length > 0" class="mb-2 d-flex flex-wrap gap-2">
+                        <span v-for="friend in selectedFriends" :key="friend.id" 
+                              class="badge bg-soft-primary text-primary p-2 d-flex align-items-center rounded-pill border">
+                            <img :src="getAvatar(friend.id, friend.avatar)" class="avatar-20 rounded-circle me-1 border shadow-sm">
+                            {{ friend.name }}
+                            <i class="ri-close-line ms-1 cursor-pointer font-size-14" @click="toggleFriendTag(friend)"></i>
+                        </span>
+                    </div>
+
+                    <!-- Friend Picker -->
+                    <div v-if="showFriendPicker" class="mb-3 border border-primary rounded p-2 shadow-lg" style="background: var(--card-bg); overflow: hidden; z-index: 100;">
+                        <UserSelectionList 
+                            :users="friends"
+                            :selected-ids="selectedFriendIds"
+                            :loading="loadingFriends"
+                            title="Tag Friends"
+                            placeholder="Search friends..."
+                            max-height="200px"
+                            @toggle="toggleFriendTag"
+                        />
+                    </div>
+
+                    <!-- Tag Friends (Optional, keeping consistent with CreatePost layout if desired, but user focused on replacing Photo box. I'll include it below for completeness or remove if simpler. The user said 'replace photo box with preview', usually Tag Friends is next to it. I'll leave Tag Friends out for simplicity as it wasn't explicitly requested to be KEPT, and 'Share' usually is simpler) -->
+                    <!-- Removed Tag Friends to focus on the requested replacements -->
+
+                    <button type="submit" class="btn btn-primary d-block w-100 mt-2" :disabled="isSharing">
+                        {{ isSharing ? 'Sharing...' : 'Share Post' }}
+                    </button>
+                </form>
+             </div>
+          </div>
+       </div>
+    </div>
+
   </div>
 </template>
 
@@ -348,21 +457,33 @@
 }
 </style>
 
+<style scoped>
+.avatar-20 { width: 20px; height: 20px; }
+</style>
+
 <script>
 import { getUserProfile } from '../api/auth'
 import { getListCommentByReviewID, createAComment } from '../api/comment'
-import { deleteReview } from '../api/review'
+import { toggleLike } from '../api/like'
+import { deleteReview, shareReview } from '../api/review'
+import { getFriendList } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
 import { store } from '../store'
 import CommentItem from './CommentItem.vue'
+import UserSelectionList from './UserSelectionList.vue'
+import PostImageGrid from './PostImageGrid.vue'
 
 export default {
   name: 'ReviewItem',
-  components: { CommentItem },
+  components: { CommentItem, UserSelectionList, PostImageGrid },
   props: {
     review: {
       type: Object,
       required: true
+    },
+    isDetailView: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
@@ -379,16 +500,55 @@ export default {
       // Lightbox State
       showLightbox: false,
       currentImageIndex: 0,
+      activeLightboxSource: 'main', // 'main' or 'shared'
       newCommentText: '',
       isSubmittingComment: false,
       currentUser: null,
       sortOrder: 'latest', // 'latest' or 'oldest'
       linkMetadata: null,
       isFetchingMetadata: false,
-      taggedUsers: []
+      taggedUsers: [],
+      // Like Feature
+      isLiked: false,
+      likesCount: 0,
+      
+      // Shared Review
+      sharedReview: null,
+      sharedAuthorName: '',
+      sharedAuthorAvatar: null,
+
+      // Sharing Feature
+      showShareModal: false,
+      shareContent: '',
+      isSharing: false,
+      currentUserAvatar: null,
+      currentUserName: '',
+      // Tag Friend State
+      friends: [],
+      selectedFriends: [],
+      searchFriendQuery: '',
+      showFriendPicker: false,
+      loadingFriends: false
+    }
+  },
+  watch: {
+    showFriendPicker(newVal) {
+        if (newVal && this.friends.length === 0) {
+            this.fetchFriends()
+        }
     }
   },
   async mounted() {
+    // Initialize Like State
+    this.isLiked = this.review.IsLikedByUser || this.review.isLikedByUser || false
+    this.likesCount = this.review.LikeCount || this.review.likeCount || 0
+    
+    // Initialize Shared Review
+    this.sharedReview = this.review.SharedReview || this.review.sharedReview
+    if (this.sharedReview) {
+        this.fetchSharedAuthor()
+    }
+
     // Check local data first
     const localAvatar = this.review.userAvatar || this.review.UserAvatar || this.review.avatar || this.review.Avatar || this.review.ownerAvatar || this.review.OwnerAvatar
     const localName = this.review.userName || this.review.UserName || this.review.authorName || this.review.AuthorName
@@ -398,10 +558,13 @@ export default {
 
     // Fetch profile if missing or to ensure freshness (optional, but good if local is stale)
     // Only fetch if we really need it or if we suspect local data is partial
-    if ((!this.authorAvatar || !this.authorName) && this.review.OwnerID) {
+    // Owner ID identification (resilient casing)
+    const ownerId = this.review.OwnerID || this.review.ownerID || this.review.ownerId || this.review.userId || this.review.UserId
+    
+    if ((!this.authorAvatar || !this.authorName) && ownerId) {
         try {
-            // OwnerID is the userid of the poster
-            const user = await getUserProfile(this.review.OwnerID)
+            // ownerId is the userid of the poster
+            const user = await getUserProfile(ownerId)
             
             if (user) {
                 // Adjust based on actual API response structure for User
@@ -419,6 +582,11 @@ export default {
     // Load comment count immediately
     this.loadComments()
     
+    // If Detail View, we might want to ensure we have comments loaded or keep loading logic consistent
+    // Actually loadComments above handles the initial fetch. 
+    // If isDetailView is true, we want to make sure we show them. 
+    // The loadComments call is already there for count, but logic inside handles fetching data.
+    
     // Fetch Current User for optimistic commenting
     this.fetchCurrentUser()
     
@@ -429,14 +597,42 @@ export default {
     this.parseTags()
   },
   computed: {
-    images() {
+    selectedFriendIds() {
+        return this.selectedFriends.map(f => f.id)
+    },
+    selectedFriendIds() {
+        return this.selectedFriends.map(f => f.id)
+    },
+    // Previously 'images', kept name for backward compatibility inside component logic if needed, but renamed to mainImages for clarity in template
+    mainImages() {
       const imgs = []
-      if (this.review.ProductImage1) imgs.push(this.review.ProductImage1)
-      if (this.review.ProductImage2) imgs.push(this.review.ProductImage2)
-      if (this.review.ProductImage3) imgs.push(this.review.ProductImage3)
-      if (this.review.ProductImage4) imgs.push(this.review.ProductImage4)
-      if (this.review.ProductImage5) imgs.push(this.review.ProductImage5)
+      if (this.review.ProductImage1) imgs.push(this.resolveImageUrl(this.review.ProductImage1, this.review.OwnerID, this.review.ReviewId))
+      if (this.review.ProductImage2) imgs.push(this.resolveImageUrl(this.review.ProductImage2, this.review.OwnerID, this.review.ReviewId))
+      if (this.review.ProductImage3) imgs.push(this.resolveImageUrl(this.review.ProductImage3, this.review.OwnerID, this.review.ReviewId))
+      if (this.review.ProductImage4) imgs.push(this.resolveImageUrl(this.review.ProductImage4, this.review.OwnerID, this.review.ReviewId))
+      if (this.review.ProductImage5) imgs.push(this.resolveImageUrl(this.review.ProductImage5, this.review.OwnerID, this.review.ReviewId))
       return imgs
+    },
+    // Alias for legacy support if any refs
+    images() { return this.mainImages },
+    
+    sharedImages() {
+      if (!this.sharedReview || !this.sharedReview.reviewId && !this.sharedReview.ReviewId) return []
+      const imgs = []
+      const r = this.sharedReview
+      const ownerId = r.ownerID || r.OwnerID
+      const reviewId = r.reviewId || r.ReviewId
+      
+      // Check different casing just in case
+      if (r.ProductImage1 || r.productImage1) imgs.push(this.resolveImageUrl(r.ProductImage1 || r.productImage1, ownerId, reviewId))
+      if (r.ProductImage2 || r.productImage2) imgs.push(this.resolveImageUrl(r.ProductImage2 || r.productImage2, ownerId, reviewId))
+      if (r.ProductImage3 || r.productImage3) imgs.push(this.resolveImageUrl(r.ProductImage3 || r.productImage3, ownerId, reviewId))
+      if (r.ProductImage4 || r.productImage4) imgs.push(this.resolveImageUrl(r.ProductImage4 || r.productImage4, ownerId, reviewId))
+      if (r.ProductImage5 || r.productImage5) imgs.push(this.resolveImageUrl(r.ProductImage5 || r.productImage5, ownerId, reviewId))
+      return imgs
+    },
+    activeLightboxImages() {
+        return this.activeLightboxSource === 'shared' ? this.sharedImages : this.mainImages
     },
     isOwner() {
       if (!this.currentUser) return false
@@ -455,9 +651,15 @@ export default {
             const userId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
             if (userId) {
                 const res = await getUserProfile(userId)
-                this.currentUser = res.data || res
+                const u = res.data || res
+                this.currentUser = u
+                this.currentUserAvatar = (u.avatar || u.Avatar) ? this.getAvatar(u.id || u.userId, u.avatar || u.Avatar) : '/assets/images/user/1.jpg'
+                this.currentUserName = (u.firstName || u.lastName) 
+                    ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
+                    : (u.username || u.Username || 'You')
             }
         } catch (e) {
+            console.error('Failed to fetch current user profile', e)
         }
     },
     formatTime(timestamp) {
@@ -466,6 +668,10 @@ export default {
         return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     },
     getProductImageUrl(imgRaw) {
+       // Kept for backward compatibility if called directly
+       return this.resolveImageUrl(imgRaw, this.review.OwnerID, this.review.ReviewId)
+    },
+    resolveImageUrl(imgRaw, ownerId, reviewId) {
         if (!imgRaw) return ''
         if (imgRaw.startsWith('http')) return imgRaw
         
@@ -476,12 +682,13 @@ export default {
         const encodedName = encodeURIComponent(fileName)
         
         const baseUrl = import.meta.env.VITE_API_URL || 'https://hoangapi.tryasp.net/api'
-        return `${baseUrl}/Product/images/${this.review.OwnerID}/${this.review.ReviewId}/${encodedName}`
+        return `${baseUrl}/Product/images/${ownerId}/${reviewId}/${encodedName}`
     },
     handleImageError(e) {
         e.target.src = '/assets/images/small/img-1.jpg'
     },
     openCommentModal() {
+        if (this.isDetailView) return // Don't open modal in detail view
         this.showModal = true
         this.resetComments()
         this.loadComments()
@@ -540,8 +747,9 @@ export default {
         }
     },
     navigateToProfile() {
-        if (this.review.OwnerID) {
-            this.$router.push('/search-result/' + this.review.OwnerID)
+        const ownerId = this.review.OwnerID || this.review.ownerID || this.review.ownerId || this.review.userId || this.review.UserId
+        if (ownerId) {
+            this.$router.push('/search-result/' + ownerId)
         }
     },
     formatPrice(price) {
@@ -552,10 +760,10 @@ export default {
         if (!text) return ''
         
         // Remove [tags:...] metadata from display
-        let displayData = text.replace(/\[tags:[\d,]+\]/, '').trim()
+        let displayData = text.replace(/\[tags:[\d,]+\]/g, '').trim()
 
         // If we have link preview, remove the primary URL from the text as requested by user
-        if (this.linkMetadata && this.linkMetadata.url) {
+        if (this.linkMetadata && this.linkMetadata.url && displayData.includes(this.linkMetadata.url)) {
             // We want to remove the specific URL that is being previewed
             displayData = displayData.replace(this.linkMetadata.url, '').trim()
         }
@@ -576,9 +784,17 @@ export default {
         return escaped.replace(urlRegex, '<a href="$1" target="_blank" class="text-primary text-decoration-underline">$1</a>')
     },
     checkLinkPreview() {
-        const text = this.review.ReviewText || ''
+        // Priority 1: Main Post Text
+        let text = this.review.ReviewText || this.review.reviewText || ''
         const urlRegex = /(https?:\/\/[^\s]+)/
-        const match = text.match(urlRegex)
+        let match = text.match(urlRegex)
+        
+        // Priority 2: Shared Post Text (if main doesn't have a link)
+        if (!match && this.sharedReview) {
+            text = this.sharedReview.ReviewText || this.sharedReview.reviewText || ''
+            match = text.match(urlRegex)
+        }
+
         if (match) {
             this.fetchLinkMetadata(match[0])
         }
@@ -591,12 +807,27 @@ export default {
             const response = await fetch(`https://api.microlink.io?url=${encodeURIComponent(url)}`)
             const data = await response.json()
             if (data && data.status === 'success') {
+                const d = data.data
+
+                const smartDecode = (str) => {
+                    if (!str) return ''
+                    try {
+                        // Check if it looks encoded (contains % followed by hex)
+                        if (/%[0-9A-Fa-f]{2}/.test(str)) {
+                            return decodeURIComponent(str)
+                        }
+                    } catch (e) {
+                        console.warn('Failed to decode metadata field:', str)
+                    }
+                    return str
+                }
+
                 this.linkMetadata = {
                     url: url,
-                    title: data.data.title,
-                    description: data.data.description,
-                    image: data.data.image?.url || data.data.logo?.url,
-                    publisher: data.data.publisher || new URL(url).hostname.replace('www.', '').toUpperCase()
+                    title: smartDecode(d.title),
+                    description: smartDecode(d.description),
+                    image: d.image?.url || d.logo?.url,
+                    publisher: d.publisher || new URL(url).hostname.replace('www.', '').toUpperCase()
                 }
             }
         } catch (e) {
@@ -635,8 +866,9 @@ export default {
         } catch (e) {
         }
     },
-    openLightbox(index) {
+    openLightbox(index, source = 'main') {
         this.currentImageIndex = index
+        this.activeLightboxSource = source
         this.showLightbox = true
         document.body.style.overflow = 'hidden'
     },
@@ -688,12 +920,10 @@ export default {
             // Construct local comment object for optimistic update
             const localComment = {
                 id: Date.now(), // Temporary ID
-                content: textToSubmit, // Some versions use content
-                reviewText: textToSubmit, // User said ReviewText in payload
                 commentText: textToSubmit,
                 createdAt: new Date().toISOString(),
-                userId: this.currentUser?.userId || this.currentUser?.id,
-                userName: this.currentUser?.firstName ? `${this.currentUser.firstName} ${this.currentUser.lastName}` : (this.currentUser?.username || 'You'),
+                userId: this.currentUser?.id || this.currentUser?.userId,
+                userName: this.currentUserName,
                 userAvatar: this.currentUser?.avatar || this.currentUser?.Avatar
             }
 
@@ -727,6 +957,142 @@ export default {
             }
         } catch (e) {
             store.addNotification(`Lỗi 500: Server từ chối xóa bài viết. (ReviewID: ${rId})`, 'error')
+        }
+    },
+    async handleToggleLike() {
+        // Optimistic Update
+        const originalLiked = this.isLiked
+        const originalCount = this.likesCount
+
+        this.isLiked = !this.isLiked
+        this.likesCount += this.isLiked ? 1 : -1
+        if (this.likesCount < 0) this.likesCount = 0
+
+        try {
+            const res = await toggleLike(this.review.ReviewId)
+             // Update with real data from server if available
+            if (res) {
+                 if (res.isLikedByUser !== undefined) this.isLiked = res.isLikedByUser
+                 if (res.likeCount !== undefined) this.likesCount = res.likeCount
+            }
+        } catch (e) {
+            console.error('Toggle like failed', e)
+            // Revert
+            this.isLiked = originalLiked
+            this.likesCount = originalCount
+        }
+    },
+    async fetchSharedAuthor() {
+        if (!this.sharedReview) return
+        const ownerId = this.sharedReview.ownerID || this.sharedReview.OwnerID
+        if (!ownerId) return
+
+        try {
+            const user = await getUserProfile(ownerId)
+            if (user) {
+                const userData = user.data || user
+                this.sharedAuthorName = (userData.firstName || userData.lastName) 
+                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
+                    : (userData.username || userData.Username || 'Unknown')
+                this.sharedAuthorAvatar = userData.avatar || userData.Avatar
+            }
+        } catch (e) {
+            console.error('Failed to fetch shared author', e)
+        }
+    },
+    navigateToSharedProfile() {
+         const ownerId = this.sharedReview?.ownerID || this.sharedReview?.OwnerID
+         if (ownerId) {
+             this.$router.push('/search-result/' + ownerId)
+         }
+    },
+    navigateToSharedPost() {
+        const sharedId = this.sharedReview?.reviewId || this.sharedReview?.ReviewId || this.sharedReview?.ReviewID
+        if (sharedId) {
+            this.$router.push('/post/' + sharedId)
+        }
+    },
+    // Sharing Logic
+    openShareModal() {
+        this.showShareModal = true
+        this.shareContent = ''
+        this.selectedFriends = []
+        this.showFriendPicker = false
+    },
+    closeShareModal() {
+        this.showShareModal = false
+    },
+    async confirmShare() {
+        if (this.isSharing) return
+        this.isSharing = true
+        try {
+            // Append tags
+            let finalContent = this.shareContent.trim()
+            if (this.selectedFriends.length > 0) {
+                const tagIds = this.selectedFriends.map(f => f.id).join(',')
+                finalContent += ` [tags:${tagIds}]`
+            }
+
+            await shareReview({
+                reviewId: this.review.ReviewId,
+                content: finalContent
+            })
+            // Success
+            this.showShareModal = false
+            store.addNotification('Shared successfully!', 'success')
+            // Emit event to refresh feed if needed
+            this.$emit('post-shared')
+        } catch(e) {
+            store.addNotification('Failed to share post.', 'error')
+        } finally {
+            this.isSharing = false
+        }
+    },
+
+    async fetchFriends() {
+        if (this.loadingFriends) return
+        this.loadingFriends = true
+        try {
+            const token = localStorage.getItem('token')
+            if (!token) return
+            
+            const base64Url = token.split('.')[1]
+            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
+            const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+             
+            const res = await getFriendList(0, 100)
+            const rawList = Array.isArray(res) ? res : (res.data || [])
+            
+            const friendProfiles = await Promise.all(rawList.map(async (f) => {
+                const targetId = String(f.senderId || f.SenderId) === String(currentUserId) 
+                    ? (f.receiverId || f.ReceiverId) 
+                    : (f.senderId || f.SenderId)
+                
+                try {
+                    const profileRes = await getUserProfile(targetId)
+                    if (profileRes?.success && profileRes.data) {
+                        const u = profileRes.data
+                        return {
+                            id: targetId,
+                            name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || `User ${targetId}`,
+                            avatar: u.avatar || u.Avatar
+                        }
+                    }
+                } catch (err) {}
+                return null
+            }))
+            this.friends = friendProfiles.filter(p => p !== null)
+        } catch (e) {
+        } finally {
+            this.loadingFriends = false
+        }
+    },
+    toggleFriendTag(friend) {
+        const index = this.selectedFriends.findIndex(f => f.id === friend.id)
+        if (index > -1) {
+            this.selectedFriends.splice(index, 1)
+        } else {
+            this.selectedFriends.push(friend)
         }
     }
   }
