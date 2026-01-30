@@ -33,25 +33,25 @@
                 <div class="card m-0" style="box-shadow: 0 5px 15px rgba(0,0,0,0.15); border: none;">
                   <div class="card-header d-flex justify-content-between p-0 align-items-stretch">
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column" 
-                         :class="activeTab === 'request' ? 'bg-primary text-white' : 'bg-white text-primary'"
+                         :class="activeTab === 'request' ? 'text-primary fw-bold' : 'text-secondary'"
                          @click.stop="activeTab = 'request'"
-                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
-                      <h5 class="mb-0 font-size-14" :class="activeTab === 'request' ? 'text-white' : 'text-primary'">Requests</h5>
-                      <small class="badge bg-light text-dark mt-1">{{ totalRequests }}</small>
+                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); border-bottom: 2px solid; border-bottom-color: activeTab === 'request' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                      <h5 class="mb-0 fw-bold" :class="activeTab === 'request' ? 'text-primary' : 'text-secondary'">Requests</h5>
+                      <small class="badge mt-1" :class="activeTab === 'request' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalRequests }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
-                         :class="activeTab === 'friend' ? 'bg-primary text-white' : 'bg-white text-primary'"
+                         :class="activeTab === 'friend' ? 'text-primary fw-bold' : 'text-secondary'"
                          @click.stop="activeTab = 'friend'"
-                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); transition: all 0.3s ease;">
-                      <h5 class="mb-0 font-size-14" :class="activeTab === 'friend' ? 'text-white' : 'text-primary'">Friends</h5>
-                      <small class="badge bg-light text-dark mt-1">{{ totalFriends }}</small>
+                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); border-bottom: 2px solid; border-bottom-color: activeTab === 'friend' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                      <h5 class="mb-0 fw-bold" :class="activeTab === 'friend' ? 'text-primary' : 'text-secondary'">Friends</h5>
+                      <small class="badge mt-1" :class="activeTab === 'friend' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalFriends }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
-                         :class="activeTab === 'sent' ? 'bg-primary text-white' : 'bg-white text-primary'"
+                         :class="activeTab === 'sent' ? 'text-primary fw-bold' : 'text-secondary'"
                          @click.stop="activeTab = 'sent'"
-                         style="flex: 1; transition: all 0.3s ease;">
-                      <h5 class="mb-0 font-size-14" :class="activeTab === 'sent' ? 'text-white' : 'text-primary'">Sent</h5>
-                      <small class="badge bg-light text-dark mt-1">{{ totalSent }}</small>
+                         style="flex: 1; border-bottom: 2px solid; border-bottom-color: activeTab === 'sent' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                      <h5 class="mb-0 fw-bold" :class="activeTab === 'sent' ? 'text-primary' : 'text-secondary'">Sent</h5>
+                      <small class="badge mt-1" :class="activeTab === 'sent' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalSent }}</small>
                     </div>
                   </div>
                   <div class="card-body p-0">
@@ -142,11 +142,11 @@
               </a>
               <div class="sub-drop dropdown-menu" aria-labelledby="notification-drop">
                 <div class="card shadow-none m-0">
-                  <div class="card-header d-flex justify-content-between bg-primary">
-                    <div class="header-title bg-primary">
-                      <h5 class="mb-0 text-white">All Notifications</h5>
+                  <div class="card-header d-flex justify-content-between border-bottom py-3">
+                    <div class="header-title">
+                      <h5 class="mb-0 text-primary fw-bold">All Notifications</h5>
                     </div>
-                    <small class="badge  bg-light text-dark">{{ notifications.length }}</small>
+                    <small class="badge bg-soft-primary text-primary">{{ notifications.length }}</small>
                   </div>
                   <div class="card-body p-0">
                     <a v-for="n in notifications" href="#" class="iq-sub-card" :key="n.title">
@@ -214,10 +214,10 @@
               </a>
               <div class="sub-drop dropdown-menu caption-menu" aria-labelledby="drop-down-arrow">
                 <div class="card shadow-none m-0">
-                  <div class="card-header  bg-primary">
+                  <div class="card-header border-bottom py-3">
                     <div class="header-title">
-                      <h5 class="mb-0 text-white">Hello {{ (currentUser?.firstName || currentUser?.lastName) ? (currentUser.firstName + ' ' + (currentUser.lastName || '')).trim() : (currentUser?.username || 'User') }}</h5>
-                      <span class="text-white font-size-12">Available</span>
+                      <h5 class="mb-0 text-primary fw-bold">Hello {{ (currentUser?.firstName || currentUser?.lastName) ? (currentUser.firstName + ' ' + (currentUser.lastName || '')).trim() : (currentUser?.username || 'User') }}</h5>
+                      <span class="text-secondary font-size-12">Available</span>
                     </div>
                   </div>
                   <div class="card-body p-0 ">
@@ -744,6 +744,18 @@ export default {
     font-weight: 700;
 }
 
+.sub-drop {
+    box-shadow: 0 15px 40px rgba(0,0,0,0.25), 0 0 1px rgba(0,0,0,0.1) !important;
+    border: 1px solid rgba(0,0,0,0.08) !important;
+    border-radius: 15px !important;
+    overflow: hidden !important;
+}
+
+.sub-drop .card {
+    box-shadow: none !important; /* Let parent sub-drop handle shadow */
+    border: none !important;
+}
+
 /* Redesign Search Mobile: Single Row (Logo - Search - Toggler) */
 @media (max-width: 991px) {
     .iq-navbar-custom {
@@ -818,7 +830,9 @@ export default {
         top: 100% !important;
         margin: 10px auto !important;
         border-radius: 15px !important;
-        overflow: hidden;
+        overflow: hidden !important;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.25), 0 0 1px rgba(0,0,0,0.1) !important;
+        border: 1px solid rgba(0,0,0,0.08) !important;
     }
 
     .sub-drop-large {
