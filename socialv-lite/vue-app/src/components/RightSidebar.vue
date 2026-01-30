@@ -2,37 +2,55 @@
   <div class="right-sidebar-mini right-sidebar">
     <div class="right-sidebar-panel p-0">
       <div class="card shadow-none m-0 h-100">
-        <div class="card-body p-0 h-100 overflow-hidden">
+        <div class="card-body p-0 h-100" style="overflow-x: hidden !important;">
           <div id="sidebar-scroll-container" class="p-3">
             <!-- Conversations (Groups/Private) -->
             <div v-if="conversations.length" class="mb-3">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <h5 class="m-0 font-size-14 text-uppercase">Conversations</h5>
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h5 class="m-0 font-size-14 text-uppercase d-flex align-items-center" style="line-height: 1;">
+                   <span style="margin-top: 1px;">Chat</span> 
+                   <span class="badge bg-soft-primary text-primary ms-2" style="font-size: 11px; padding: 4px 6px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;">{{ conversations.length }}</span>
+                </h5>
                 <button class="btn btn-primary btn-sm btn-circle-mini shadow-primary" @click="showGroupModal = true" title="New Group">
                   <i class="ri-add-line"></i>
                 </button>
               </div>
-              <div v-for="c in sortedConversations" :key="'conv-' + c.id" 
-                   :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
-                   @click="handleOpenChat(c)">
-                <div class="iq-profile-avatar status-online position-relative cursor-pointer" @click.stop="goToUserProfile(c)">
-                  <!-- Composite Avatar for Groups -->
-                  <div v-if="c.isGroup && c.participants && c.participants.length > 0" class="composite-avatar-sidebar">
-                    <img v-for="(p, i) in c.participants.slice(0, 4)" :key="p.id" 
-                         :src="getAvatar(p.id, p.avatar)" 
-                         :class="'comp-sidebar-img-' + i"
-                         alt="member">
+              
+              <!-- Local Search -->
+              <div class="mb-3 position-relative">
+                <i class="ri-search-line position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary"></i>
+                <input type="text" 
+                       class="form-control form-control-sm bg-soft-primary border-0" 
+                       placeholder="Search name..." 
+                       v-model="search"
+                       style="border-radius: 8px; padding-left: 35px; height: 38px;">
+                <i v-if="search" class="ri-close-circle-fill position-absolute top-50 end-0 translate-middle-y me-3 text-secondary cursor-pointer" @click="search = ''" style="z-index: 5;"></i>
+              </div>
+              <div class="conversation-list-scroll" 
+                   @scroll="handleInternalScroll"
+                   style="max-height: 480px; overflow-y: auto; padding-right: 5px;">
+                <div v-for="c in pagedConversations" :key="'conv-' + c.id" 
+                     :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
+                     @click="handleOpenChat(c)">
+                  <div class="iq-profile-avatar status-online position-relative cursor-pointer" @click.stop="goToUserProfile(c)">
+                    <!-- Composite Avatar for Groups -->
+                    <div v-if="c.isGroup && c.participants && c.participants.length > 0" class="composite-avatar-sidebar">
+                      <img v-for="(p, i) in c.participants.slice(0, 4)" :key="p.id" 
+                           :src="getAvatar(p.id, p.avatar)" 
+                           :class="'comp-sidebar-img-' + i"
+                           alt="member">
+                    </div>
+                    <img v-else class="rounded-circle avatar-50" :src="c.img" alt="">
+                    <span v-if="c.isUnread" class="unread-dot"></span>
                   </div>
-                  <img v-else class="rounded-circle avatar-50" :src="c.img" alt="">
-                  <span v-if="c.isUnread" class="unread-dot"></span>
+                  <div class="ms-3 flex-grow-1">
+                    <h6 :class="['mb-0', c.isUnread ? 'fw-bold text-primary font-size-15' : '']">{{ c.name }}</h6>
+                    <p :class="['mb-0 font-size-12', c.isUnread ? 'text-blue fw-500' : 'text-secondary']">
+                      {{ c.isUnread ? 'Tin nhắn mới' : 'Recent Activity' }}
+                    </p>
+                  </div>
                 </div>
-                <div class="ms-3 flex-grow-1">
-                  <h6 :class="['mb-0', c.isUnread ? 'fw-bold text-primary font-size-15' : '']">{{ c.name }}</h6>
-                  <p :class="['mb-0 font-size-12', c.isUnread ? 'text-blue fw-500' : 'text-secondary']">
-                    {{ c.isUnread ? 'Tin nhắn mới' : 'Recent Activity' }}
-                  </p>
-                </div>
-                </div>
+              </div>
             </div>
             
             <div v-if="convLoading" class="text-center p-2 mb-3">
@@ -80,7 +98,14 @@ export default {
       // Pagination
       convPage: 0,
       convLoading: false,
-      convHasMore: true
+      convHasMore: true,
+      visibleCount: 7
+    }
+  },
+  watch: {
+    search() {
+      // Reset lazy load when searching
+      this.visibleCount = 7
     }
   },
   computed: {
@@ -97,6 +122,16 @@ export default {
         return new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)
       })
     },
+    filteredConversations() {
+      const query = (this.search || '').toLowerCase().trim()
+      if (!query) return this.sortedConversations
+      return this.sortedConversations.filter(c => 
+        (c.name || '').toLowerCase().includes(query)
+      )
+    },
+    pagedConversations() {
+      return this.filteredConversations.slice(0, this.visibleCount)
+    }
   },
   mounted() {
     this.getCurrentUserId()
@@ -114,6 +149,15 @@ export default {
         if (scrollTop + clientHeight >= scrollHeight - 20) {
             if (!this.convLoading && this.convHasMore) {
                 this.fetchConversations(true)
+            }
+        }
+    },
+    handleInternalScroll(e) {
+        const { scrollTop, scrollHeight, clientHeight } = e.target
+        // Load more when reaching near bottom
+        if (scrollTop + clientHeight >= scrollHeight - 30) {
+            if (this.visibleCount < this.filteredConversations.length) {
+                this.visibleCount += 7
             }
         }
     },
@@ -238,33 +282,55 @@ export default {
 <style>
 /* Global-style override for the sidebar scrollbar (NOT scoped) */
 /* Global-style override for the sidebar scrollbar (NOT scoped) */
+/* Global-style override for the sidebar scrollbar (NOT scoped) */
 #sidebar-scroll-container {
-  height: calc(100vh - 100px) !important; /* Adjusted height */
-  overflow-y: scroll !important; /* FORCE SCROLLBAR VISIBILITY */
+  height: calc(100vh - 60px) !important;
+  overflow-y: auto !important;
   overflow-x: hidden !important;
-  padding-bottom: 50px !important; /* Space for bottom elements */
+  padding-bottom: 100px !important;
   display: block !important;
-  scrollbar-width: thin; /* Firefox */
-  scrollbar-color: #666 #f1f1f1; /* Firefox - Darker thumb */
+  scrollbar-width: thin;
+  scrollbar-color: #888 transparent;
 }
 
-/* Force scrollbar visibility for Webkit */
+/* Force scrollbar visibility and styling for Webkit */
 #sidebar-scroll-container::-webkit-scrollbar {
-  width: 8px !important; /* Thicker for visibility */
-  background-color: transparent !important;
+  width: 6px !important;
+  display: block !important;
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-track {
-  background: transparent !important;
+  background: rgba(0,0,0,0.03) !important; /* Slight track for visibility */
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-thumb {
-  background: #666 !important; /* Darker grey */
-  border-radius: 4px !important;
+  background: #6c757d !important; /* Darker grey thumb (bootstrap secondary) */
+  border-radius: 10px !important;
 }
 
 #sidebar-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #888 !important;
+  background: #495057 !important; /* Even darker on hover */
+}
+
+/* Internal Conversation List Scroll (limiting to 7 items) */
+.conversation-list-scroll {
+  max-width: 100%;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: #6c757d transparent;
+}
+
+.conversation-list-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.conversation-list-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.conversation-list-scroll::-webkit-scrollbar-thumb {
+  background: #6c757d;
+  border-radius: 10px;
 }
 
 .cursor-pointer {
