@@ -13,17 +13,14 @@
             </div>
           </div>
         </div>
-        <div class="iq-search-bar device-search">
+        <div class="iq-search-bar device-search d-none d-lg-block">
           <form action="#" class="searchbox" @submit.prevent="handleSearch">
             <a class="search-link" href="#" @click.prevent="handleSearch"><i class="ri-search-line"></i></a>
             <input type="text" class="text search-input" placeholder="Search ID User" 
                    v-model="searchQuery">
           </form>
         </div>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-label="Toggle navigation">
-          <i class="ri-menu-3-line"></i>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <div class="iq-navbar-icons" id="navbarSupportedContent">
           <ul class="navbar-nav  ms-auto navbar-list">
             <li>
               <a href="javascript:void(0);" class="d-flex align-items-center" @click="handleHomeClick">
@@ -764,61 +761,68 @@ export default {
     }
 
     .iq-navbar-logo {
+        display: flex !important;
         width: auto !important;
+    }
+
+    .iq-navbar-logo a {
+        display: none !important;
+    }
+
+    .iq-menu-bt {
+        display: block !important;
+        margin-right: 10px !important;
+    }
+
+    .iq-navbar-icons {
+        display: flex !important;
+        align-items: center !important;
+        margin-left: 0 !important;
+        flex: 1 !important;
+        max-width: calc(100% - 60px) !important;
+    }
+
+    .navbar-list {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+
+    .navbar-list li {
+        padding: 0 5px !important;
         flex-shrink: 0 !important;
-        margin-right: 5px !important;
+    }
+
+    .navbar-list li.dropdown:last-child {
+        margin-left: auto !important;
         padding-right: 0 !important;
     }
 
-    .iq-navbar-logo span {
-        display: none !important; /* Hide "TaHo" text on small mobile to save space */
+    .navbar-list li a i {
+        font-size: 20px !important;
+    }
+    /* Fix Dropdown Alignment: Center relative to screen */
+    .navbar-list li.nav-item.dropdown {
+        position: static !important;
     }
 
-    .iq-search-bar.device-search {
-        display: block !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        flex: 1 !important; /* Occupy center space */
-        min-width: 0 !important;
-        margin: 0 5px !important;
-        padding: 0 !important;
-        order: 0; /* Default positioning between logo and toggler */
+    .sub-drop {
+        width: calc(100vw - 30px) !important;
+        max-width: 350px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        top: 100% !important;
+        margin: 10px auto !important;
+        border-radius: 15px !important;
+        overflow: hidden;
     }
 
-    .iq-search-bar .searchbox {
-        width: 100% !important;
-    }
-
-    .iq-search-bar .search-input {
-        width: 100% !important;
-        border-radius: 20px !important; /* Rounded style */
-        background: #f0f2f5 !important;
-        height: 35px !important;
-        padding: 5px 35px 5px 15px !important;
-        font-size: 13px !important;
-    }
-
-    .iq-search-bar .search-link {
-        right: 10px !important;
-        top: 50% !important;
-        transform: translateY(-50%) !important;
-        font-size: 14px !important;
-    }
-
-    .navbar-toggler {
-        flex-shrink: 0 !important;
-        padding: 4px !important;
-        font-size: 1rem !important;
-        margin-left: 5px !important;
-    }
-
-    #navbarSupportedContent {
-        width: 100% !important;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        background: white;
-        z-index: 1000;
+    .sub-drop-large {
+        max-width: 350px !important;
     }
 }
 </style>
