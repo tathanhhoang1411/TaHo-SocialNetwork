@@ -318,23 +318,26 @@ const TopNavbar = {
                       <div class="header-title bg-primary">
                         <h5 class="mb-0 text-white">All Notifications</h5>
                       </div>
-                      <small class="badge  bg-light text-dark">{{ notifications.length }}</small>
+                      <small class="badge  bg-light text-dark">{{ unreadCount }}</small>
                     </div>
                     <div class="card-body p-0">
-                      <a v-for="n in notifications" href="#" class="iq-sub-card" :key="n.title">
+                      <a v-for="n in notifications" href="#" class="iq-sub-card" :key="n.id" :class="{'bg-soft-primary': !n.isRead}">
                         <div class="d-flex align-items-center">
                           <div class="">
-                            <img class="avatar-40 rounded" :src="n.img" alt="">
+                            <img class="avatar-40 rounded" :src="resolveAvatar(n.senderAvatar)" alt="">
                           </div>
                           <div class="ms-3 w-100">
-                            <h6 class="mb-0 ">{{ n.title }}</h6>
+                            <h6 class="mb-0 ">{{ n.senderName }}</h6>
                             <div class="d-flex justify-content-between align-items-center">
-                              <p class="mb-0">{{ n.label }}</p>
-                              <small class="float-right font-size-12">{{ n.time }}</small>
+                              <p class="mb-0">{{ n.message }}</p>
+                              <small class="float-right font-size-12">{{ formatTime(n.createdAt) }}</small>
                             </div>
                           </div>
                         </div>
                       </a>
+                      <div class="text-center p-2" v-if="notifications.length === 0">
+                        <small>No notifications found</small>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -448,12 +451,8 @@ const TopNavbar = {
         { img: '../assets/images/user/03.jpg', name: 'Manny Petty', friends: '3 friends' },
         { img: '../assets/images/user/04.jpg', name: 'Marsha Mello', friends: '15 friends' }
       ],
-      notifications: [
-        { img: '../assets/images/user/01.jpg', title: 'Emma Watson Bni', label: '95 MB', time: 'Just Now' },
-        { img: '../assets/images/user/02.jpg', title: 'New customer is join', label: 'Cyst Bni', time: '5 days ago' },
-        { img: '../assets/images/user/03.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
-        { img: '../assets/images/user/04.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
-      ],
+      notifications: [],
+      unreadCount: 0,
       messages: [
         { img: '../assets/images/user/01.jpg', title: 'Bni Emma Watson', date: '13 Jun' },
         { img: '../assets/images/user/02.jpg', title: 'Lorem Ipsum Watson', date: '20 Apr' },
@@ -462,6 +461,58 @@ const TopNavbar = {
         { img: '../assets/images/user/05.jpg', title: 'Lorem Ipsum generators', date: '5 Dec' }
       ]
     };
+  },
+  mounted() {
+    this.fetchNotifications();
+  },
+  methods: {
+    async fetchNotifications() {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      try {
+        const response = await fetch('https://localhost:5001/api/Notification?skip=0&take=10', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          this.notifications = result.data;
+          this.unreadCount = result.unreadCount;
+        } else {
+          console.error("Failed to fetch notifications");
+        }
+      } catch (error) {
+        console.error("Error fetching notifications:", error);
+      }
+    },
+    resolveAvatar(path) {
+      if (!path) return '../assets/images/user/01.jpg'; // default
+      if (path.startsWith('http') || path.startsWith('data:')) return path;
+      return `https://localhost:5001/${path}`; // Assuming backend hosts static files or adjustments needed
+    },
+    formatTime(dateString) {
+      if (!dateString) return '';
+      const date = new Date(dateString);
+      const now = new Date();
+      const seconds = Math.floor((now - date) / 1000);
+
+      let interval = seconds / 31536000;
+      if (interval > 1) return Math.floor(interval) + " years ago";
+      interval = seconds / 2592000;
+      if (interval > 1) return Math.floor(interval) + " months ago";
+      interval = seconds / 86400;
+      if (interval > 1) return Math.floor(interval) + " days ago";
+      interval = seconds / 3600;
+      if (interval > 1) return Math.floor(interval) + " hours ago";
+      interval = seconds / 60;
+      if (interval > 1) return Math.floor(interval) + " minutes ago";
+      return Math.floor(seconds) + " seconds ago";
+    }
   }
 };
 
