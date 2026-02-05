@@ -11,15 +11,15 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         changeOrigin: true
       },
       '/Uploads': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         changeOrigin: true
       },
       '/chatHub': {
-        target: 'http://localhost:5178',
+        target: 'https://hoangapi.tryasp.net',
         ws: true,
         changeOrigin: true,
         timeout: 60000 // 60 seconds timeout for SignalR connection

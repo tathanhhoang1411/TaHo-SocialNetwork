@@ -479,7 +479,7 @@ export default {
             }
         }
 
-        const res = await getIncomingFriendList(this.reqPage, 10)
+        const res = await getIncomingFriendList(this.reqPage * 10, 10)
         if (res?.success) {
             const list = res.data || []
             if (list.length < 10) this.reqHasMore = false
@@ -522,14 +522,54 @@ export default {
         }
         this.friendLoading = true
         try {
-            const res = await getFriendList(this.friendPage, 10)
+            if (!this.currentUserId) {
+                const token = localStorage.getItem('token')
+                const decoded = this.decodeToken(token)
+                if (decoded) {
+                    this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub 
+                }
+            }
+
+            const res = await getFriendList(this.friendPage * 10, 10)
             if (res?.success) {
                 const list = res.data || []
                 if (list.length < 10) this.friendHasMore = false
+                
+                const enrichedList = await Promise.all(list.map(async (item) => {
+                    const senderId = item.senderId || item.SenderId
+                    const receiverId = item.receiverId || item.ReceiverId
+                    
+                    // Determine which ID is the friend
+                    let friendId = senderId
+                    if (String(senderId) === String(this.currentUserId)) {
+                        friendId = receiverId
+                    }
+
+                    try {
+                        const profileRes = await getUserProfile(friendId)
+                        if (profileRes?.success && profileRes.data) {
+                            const u = profileRes.data
+                            return {
+                                ...item,
+                                id: friendId,
+                                name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                                img: this.getAvatar(friendId, u.avatar)
+                            }
+                        }
+                    } catch (e) { }
+                    
+                    return { 
+                        ...item, 
+                        id: friendId, 
+                        name: 'User ' + friendId, 
+                        img: this.getAvatar(null, null) 
+                    }
+                }))
+
                 if (loadMore) {
-                    this.friends = [...this.friends, ...list]
+                    this.friends = [...this.friends, ...enrichedList]
                 } else {
-                    this.friends = list
+                    this.friends = enrichedList
                 }
                 this.totalFriends = res.total || this.friends.length
                 this.friendPage++
@@ -549,7 +589,7 @@ export default {
         }
         this.sentLoading = true
         try {
-            const res = await getSentFriendList(this.sentPage, 10)
+            const res = await getSentFriendList(this.sentPage * 10, 10)
             const allPending = res?.data || []
             if (allPending.length < 10) this.sentHasMore = false
             
