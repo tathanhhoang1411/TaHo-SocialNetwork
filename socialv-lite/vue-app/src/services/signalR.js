@@ -45,7 +45,8 @@ class SignalRService {
             'ReceiveWebRTCAnswer', 'receivewebrtcanswer', 'ReceiveICECandidate', 'receiveicecandidate',
             'CallAnswered', 'CallAccepted', 'CallRejected', 'CallEnded', 'HangUp', 'RejectCall',
             'callanswered', 'callaccepted', 'callrejected', 'callended', 'hangup', 'rejectcall',
-            'callinitiated', 'CallInitiated'
+            'callinitiated', 'CallInitiated',
+            'receivenotification', 'ReceiveNotification'
         ]
         names.forEach(name => this.connection.on(name, (...args) => handleIncoming(name, ...args)))
 
@@ -164,6 +165,14 @@ class SignalRService {
         this.off('receiveMessage', callback)
         this.off('newMessage', callback)
         this.callbacks = this.callbacks.filter(cb => cb !== callback)
+    }
+
+    onReceiveNotification(callback) {
+        this.on('ReceiveNotification', callback)
+    }
+
+    offReceiveNotification(callback) {
+        this.off('ReceiveNotification', callback)
     }
 
     _eventCallbacks = {}

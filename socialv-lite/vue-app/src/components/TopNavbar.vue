@@ -28,30 +28,33 @@
               </a>
             </li>
             <li class="nav-item dropdown">
-              <a href="#" class="dropdown-toggle" id="group-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ri-group-line"></i></a>
+              <a href="#" class="dropdown-toggle position-relative" id="group-drop" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                <i class="ri-group-line"></i>
+                <span v-if="totalRequests > 0 || unreadFriendCount > 0" class="dots"></span>
+              </a>
               <div class="sub-drop sub-drop-large dropdown-menu" aria-labelledby="group-drop">
                 <div class="card m-0" style="box-shadow: 0 5px 15px rgba(0,0,0,0.15); border: none;">
                   <div class="card-header d-flex justify-content-between p-0 align-items-stretch">
-                    <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column" 
-                         :class="activeTab === 'request' ? 'text-primary fw-bold' : 'text-secondary'"
-                         @click.stop="activeTab = 'request'"
-                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); border-bottom: 2px solid; border-bottom-color: activeTab === 'request' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column" 
+                          :class="activeTab === 'request' ? 'text-primary fw-bold' : 'text-secondary'"
+                          @click.stop="activeTab = 'request'"
+                          :style="{ flex: 1, borderRight: '1px solid rgba(0,0,0,0.05)', borderBottom: '2px solid', borderBottomColor: activeTab === 'request' ? '#0ea5e9' : 'transparent', transition: 'all 0.3s ease' }">
                       <h5 class="mb-0 fw-bold" :class="activeTab === 'request' ? 'text-primary' : 'text-secondary'">Requests</h5>
-                      <small class="badge mt-1" :class="activeTab === 'request' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalRequests }}</small>
+                      <small class="badge bg-soft-primary text-primary mt-1">{{ totalRequests }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
                          :class="activeTab === 'friend' ? 'text-primary fw-bold' : 'text-secondary'"
                          @click.stop="activeTab = 'friend'"
-                         style="flex: 1; border-right: 1px solid rgba(0,0,0,0.05); border-bottom: 2px solid; border-bottom-color: activeTab === 'friend' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                         :style="{ flex: 1, borderRight: '1px solid rgba(0,0,0,0.05)', borderBottom: '2px solid', borderBottomColor: activeTab === 'friend' ? '#0ea5e9' : 'transparent', transition: 'all 0.3s ease' }">
                       <h5 class="mb-0 fw-bold" :class="activeTab === 'friend' ? 'text-primary' : 'text-secondary'">Friends</h5>
-                      <small class="badge mt-1" :class="activeTab === 'friend' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalFriends }}</small>
+                      <small class="badge bg-soft-primary text-primary mt-1">{{ totalFriends }}</small>
                     </div>
                     <div class="header-title p-3 cursor-pointer text-center d-flex align-items-center justify-content-center flex-column"
                          :class="activeTab === 'sent' ? 'text-primary fw-bold' : 'text-secondary'"
                          @click.stop="activeTab = 'sent'"
-                         style="flex: 1; border-bottom: 2px solid; border-bottom-color: activeTab === 'sent' ? '#0ea5e9' : 'transparent'; transition: all 0.3s ease;">
+                         :style="{ flex: 1, borderBottom: '2px solid', borderBottomColor: activeTab === 'sent' ? '#0ea5e9' : 'transparent', transition: 'all 0.3s ease' }">
                       <h5 class="mb-0 fw-bold" :class="activeTab === 'sent' ? 'text-primary' : 'text-secondary'">Sent</h5>
-                      <small class="badge mt-1" :class="activeTab === 'sent' ? 'bg-soft-primary text-primary' : 'bg-soft-secondary text-secondary'">{{ totalSent }}</small>
+                      <small class="badge bg-soft-primary text-primary mt-1">{{ totalSent }}</small>
                     </div>
                   </div>
                   <div class="card-body p-0">
@@ -132,13 +135,15 @@
                             </div>
                          </div>
                     </div>
+                    <!-- Friend Notifications tab removed as per user request (merged into bell) -->
                   </div>
                 </div>
               </div>
             </li>
             <li class="nav-item dropdown">
-              <a href="#" class="search-toggle   dropdown-toggle" id="notification-drop" data-bs-toggle="dropdown">
+              <a href="#" class="search-toggle dropdown-toggle position-relative" id="notification-drop" data-bs-toggle="dropdown">
                 <i class="ri-notification-4-line"></i>
+                <span v-if="unreadTotalCount > 0" class="count-mail">{{ unreadTotalCount }}</span>
               </a>
               <div class="sub-drop dropdown-menu" aria-labelledby="notification-drop">
                 <div class="card shadow-none m-0">
@@ -146,23 +151,35 @@
                     <div class="header-title">
                       <h5 class="mb-0 text-primary fw-bold">All Notifications</h5>
                     </div>
-                    <small class="badge bg-soft-primary text-primary">{{ notifications.length }}</small>
+                    <div>
+                        <a href="javascript:void(0);" @click.stop="handleMarkAllRead" class="text-primary font-size-12 me-2">Mark all as read</a>
+                        <small class="badge bg-soft-primary text-primary">{{ unreadNotificationCount }}</small>
+                    </div>
                   </div>
                   <div class="card-body p-0">
-                    <a v-for="n in notifications" href="#" class="iq-sub-card" :key="n.title">
+                    <a v-for="n in notifications" href="javascript:void(0);" class="iq-sub-card" :key="n.id" 
+                       @click.prevent="handleNotificationClick(n)"
+                       :class="{ 'unread-bg': !n.isRead }">
                       <div class="d-flex align-items-center">
-                        <div class="">
+                        <div class="position-relative">
                           <img class="avatar-40 rounded" :src="n.img" alt="">
+                          <span v-if="!n.isRead" class="position-absolute translate-middle p-1 bg-primary border border-light rounded-circle" style="top: 5px; left: 35px;"></span>
                         </div>
                         <div class="ms-3 w-100">
-                          <h6 class="mb-0 ">{{ n.title }}</h6>
+                          <h6 class="mb-0" :class="!n.isRead ? 'fw-bold' : ''">{{ n.title }}</h6>
                           <div class="d-flex justify-content-between align-items-center">
-                            <p class="mb-0">{{ n.label }}</p>
-                            <small class="float-end font-size-12">{{ n.time }}</small>
+                            <p class="mb-0 font-size-13 text-dark">{{ n.label }}</p>
+                            <small class="float-end font-size-11 text-secondary">{{ n.time }}</small>
                           </div>
                         </div>
                       </div>
                     </a>
+                    <div v-if="notifications.length === 0" class="text-center p-3 text-secondary">
+                        No notifications
+                    </div>
+                  </div>
+                  <div class="card-footer text-center p-2 border-top">
+                    <a href="javascript:void(0);" @click="openRoute('/notifications')" class="text-primary font-size-14">View All</a>
                   </div>
                 </div>
               </div>
@@ -207,10 +224,8 @@
               </div>
             </li>
             <li class="nav-item dropdown">
-              <a href="#" class="   d-flex align-items-center dropdown-toggle" id="drop-down-arrow" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <a href="#" class="d-flex align-items-center dropdown-toggle position-relative" id="drop-down-arrow" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 <img :src="getAvatar(currentUser?.userId || currentUser?.UserId, currentUser?.avatar || currentUser?.Avatar)" class="img-fluid rounded-circle me-3" alt="user">
-                
-
               </a>
               <div class="sub-drop dropdown-menu caption-menu" aria-labelledby="drop-down-arrow">
                 <div class="card shadow-none m-0">
@@ -282,8 +297,10 @@
 <script>
 import { store } from '../store'
 import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend, unfriendUser, cancelSendFriend } from '../api/friend'
+import { getNotifications, markAsRead, markAllAsRead } from '../api/notification'
 import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import signalRService from '../services/signalR'
 
 export default {
   name: 'TopNavbar',
@@ -311,46 +328,42 @@ export default {
       sentLoading: false,
       sentHasMore: true,
       
-      friendRequests: [], // Keeping for compatibility or remove if unused, but safety first
-      // ... existing data
-      notifications: [
-        { img: '/assets/images/user/1.jpg', title: 'Emma Watson Bni', label: '95 MB', time: 'Just Now' },
-        { img: '/assets/images/user/1.jpg', title: 'New customer is join', label: 'Cyst Bni', time: '5 days ago' },
-        { img: '/assets/images/user/1.jpg', title: 'Two customer is left', label: 'Cyst Bni', time: '2 days ago' },
-        { img: '/assets/images/user/1.jpg', title: 'New Mail from Fenny', label: 'Cyst Bni', time: '3 days ago' }
-      ],
+      friendRequests: [], // Keeping for compatibility
+      notifications: [],
       searchQuery: '',
       realFriendRequests: [],
       currentUserId: null,
       currentUser: null,
-      uniqueName: ''
+      uniqueName: '',
+      unreadNotificationCount: 0
     }
   },
   computed: {
     unreadConversations() {
-      // Sort by latest message first
       return store.conversations
         .filter(c => c.isUnread)
         .sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0))
     },
     unreadCount() {
-      // Count distinct conversations that are unread
       return this.unreadConversations.length
     },
     totalUnreadMessages() {
-      // Sum distinct messages across all conversations, including fallback if count is missing but isUnread is true
       return store.conversations.reduce((sum, c) => sum + (Number(c.unreadCount) || (c.isUnread ? 1 : 0)), 0)
     },
     topUnreadMessages() {
       return this.unreadConversations.slice(0, 3)
     },
-    displayFriendRequests() {
-      // We display all loaded requests in the list, no need to slice 5 anymore for the main list
-      return this.realFriendRequests
+    unreadTotalCount() {
+      return this.notifications.filter(n => !n.isRead).length
     },
-    friendRequestCount() {
-      return this.realFriendRequests.length
-    }
+    socialNotifications() {
+      const socialTypes = ['Like', 'Comment', 'Share', 'Tag']
+      return this.notifications.filter(n => socialTypes.includes(n.type))
+    },
+    friendNotifications() {
+      const friendTypes = ['FriendRequest', 'FriendAccept']
+      return this.notifications.filter(n => friendTypes.includes(n.type))
+    },
   },
   methods: {
     handleHomeClick() {
@@ -362,7 +375,6 @@ export default {
     },
     handleScroll(e, type) {
         const { scrollTop, scrollHeight, clientHeight } = e.target
-        // Load more when scrolled to bottom (within 20px threshold)
         if (scrollTop + clientHeight >= scrollHeight - 20) {
             if (type === 'request' && !this.reqLoading && this.reqHasMore) {
                 this.fetchFriendRequests(true)
@@ -374,26 +386,28 @@ export default {
         }
     },
     openChat(conversation) {
-        const latestMsgId = conversation.latestMessageId || (Array.isArray(conversation.messages) && conversation.messages.length ? conversation.messages[conversation.messages.length-1].id : null)
         const lastSenderId = conversation.lastSenderId || (Array.isArray(conversation.messages) && conversation.messages.length ? (conversation.messages[conversation.messages.length-1].senderId || conversation.messages[conversation.messages.length-1].SenderId) : null)
+        const latestMsgId = conversation.latestMessageId || (Array.isArray(conversation.messages) && conversation.messages.length ? conversation.messages[conversation.messages.length-1].id : null)
         
-        // Only mark as read if someone ELSE sent the message
         if (lastSenderId && String(lastSenderId) !== String(this.currentUserId)) {
             store.markAsRead(conversation.id, latestMsgId)
         } else {
-            // Still clear local UI state even if we don't call backend
             store.markAsRead(conversation.id, null)
         }
         this.$emit('open-chat', conversation)
     },
     openFriendChat(friend) {
-        // Try to find existing conversation from store first
         const existingConv = store.conversations.find(c => !c.isGroup && String(c.receiverId) === String(friend.id))
         const chatObj = existingConv ? { ...friend, conversationId: existingConv.id } : friend
         this.$emit('open-chat', chatObj)
     },
     openRoute(path) {
         this.$router.push(path)
+    },
+    handleNotificationClick(n) {
+        if (n.link && n.link !== '#') {
+            this.$router.push(n.link)
+        }
     },
     goToUserProfile(userId) {
         if (!userId) return
@@ -413,27 +427,35 @@ export default {
         const query = this.searchQuery.trim()
         if (!query) return
 
-        // Check if query matches current user ID
         const token = localStorage.getItem('token')
-        if (token) {
-            try {
-                const base64Url = token.split('.')[1]
-                const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-                const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
-                if (String(currentUserId) === String(query)) {
-                    this.$router.push('/profile')
-                    return
-                }
-            } catch (e) {
+        const decoded = this.decodeToken(token)
+        if (decoded) {
+            const currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id
+            if (String(currentUserId) === String(query)) {
+                this.$router.push('/profile')
+                return
             }
         }
-
         this.$router.push('/search-result/' + query)
+    },
+    decodeToken(token) {
+        if (!token) return null
+        try {
+            const parts = token.split('.')
+            if (parts.length !== 3) return null
+            const base64Url = parts[1]
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+            const pad = base64.length % 4
+            const paddedBase64 = pad ? base64 + '='.repeat(4 - pad) : base64
+            return JSON.parse(atob(paddedBase64))
+        } catch (e) {
+            console.error('[TopNavbar] decodeToken error:', e)
+            return null
+        }
     },
     async fetchFriendRequests(loadMore = false) {
       if (this.reqLoading) return
       if (!loadMore) {
-          // Initial load
           this.reqPage = 0
           this.reqHasMore = true
           this.realFriendRequests = []
@@ -443,10 +465,9 @@ export default {
       try {
         if (!this.currentUserId) {
           const token = localStorage.getItem('token')
-          if (token) {
-            const base64Url = token.split('.')[1]
-            const decoded = JSON.parse(atob(base64Url.replace(/-/g, '+').replace(/_/g, '/')))
-            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub || decoded.nameId
+          const decoded = this.decodeToken(token)
+          if (decoded) {
+            this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub 
             this.uniqueName = decoded.unique_name || decoded.name || decoded.Username
           }
         }
@@ -458,47 +479,32 @@ export default {
             }
         }
 
-        const skip = this.reqPage * 10
-        const take = 10
-        const res = await getIncomingFriendList(skip, take)
-        const incoming = Array.isArray(res) ? res : (res?.data || [])
-        
-        // Extract total for Requests
-        if (res.total !== undefined) this.totalRequests = res.total
-        else if (res.data && res.data.total !== undefined) this.totalRequests = res.data.total
-
-        if (incoming.length < take) {
-            this.reqHasMore = false
-        }
-
-        const profilePromises = incoming.map(async (req) => {
-            const senderId = req.senderId || req.SenderId
-            if (!senderId) return null
+        const res = await getIncomingFriendList(this.reqPage, 10)
+        if (res?.success) {
+            const list = res.data || []
+            if (list.length < 10) this.reqHasMore = false
             
-            try {
-                const profileRes = await getUserProfile(senderId)
-                if (profileRes?.success && profileRes.data) {
-                    const u = profileRes.data
-                    const avatarPath = u.avatar || u.Avatar
-                    return {
-                        ...req,
-                        senderName: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${senderId}`,
-                        senderAvatar: this.getAvatar(senderId, avatarPath)
+            const detailedList = await Promise.all(list.map(async (req) => {
+                const senderId = req.senderId || req.SenderId
+                try {
+                    const u = await getUserProfile(senderId)
+                    if (u?.success && u.data) {
+                        return {
+                            ...req,
+                            senderName: `${u.data.firstName || u.data.FirstName || ''} ${u.data.lastName || u.data.LastName || ''}`.trim() || u.data.username || u.data.Username,
+                            senderAvatar: u.data.avatar || u.data.Avatar
+                        }
                     }
-                }
-            } catch (e) {}
-            return { ...req, senderName: `User ${senderId}`, senderAvatar: this.getAvatar(null, null) }
-        })
-        
-        const results = (await Promise.all(profilePromises)).filter(r => r !== null)
-        
-        if (loadMore) {
-            this.realFriendRequests = [...this.realFriendRequests, ...results]
-        } else {
-            this.realFriendRequests = results
-        }
-        
-        if (incoming.length > 0) {
+                } catch (e) {}
+                return req
+            }))
+
+            if (loadMore) {
+                this.realFriendRequests = [...this.realFriendRequests, ...detailedList]
+            } else {
+                this.realFriendRequests = detailedList
+            }
+            this.totalRequests = res.total || this.realFriendRequests.length
             this.reqPage++
         }
       } catch (err) {
@@ -508,81 +514,31 @@ export default {
       }
     },
     async fetchFriends(loadMore = false) {
-      if (this.friendLoading) return
-      if (!loadMore) {
-          this.friendPage = 0
-          this.friendHasMore = true
-          this.friends = []
-      }
-      
-      this.friendLoading = true
-      try {
-        const skip = this.friendPage * 10
-        const take = 10
-        const res = await getFriendList(skip, take) // returns list of friendships
-        const rawList = Array.isArray(res) ? res : (res.data || [])
-        
-        // Extract total for Friends, if available, otherwise fallback to currentUser count
-        if (res.total !== undefined) this.totalFriends = res.total
-        else if (res.data && res.data.total !== undefined) this.totalFriends = res.data.total
-        else if (this.currentUser && this.currentUser.friendCount !== undefined) this.totalFriends = this.currentUser.friendCount
-        
-        if (rawList.length < take) {
-            this.friendHasMore = false
+        if (this.friendLoading) return
+        if (!loadMore) {
+            this.friendPage = 0
+            this.friendHasMore = true
+            this.friends = []
         }
-        
-        const profilePromises = rawList.map(async (f) => {
-            // Logic: Pick the ID that is NOT me
-            // SenderId or ReceiverId
-            const sId = f.senderId || f.SenderId
-            const rId = f.receiverId || f.ReceiverId
-            
-            // If I am sender, friend is receiver. If I am receiver, friend is sender.
-            // If I'm neither (shouldn't happen for my friend list), default to one or skip.
-            let targetId = null
-            if (String(sId) === String(this.currentUserId)) {
-                targetId = rId
-            } else {
-                targetId = sId
-            }
-
-            if (!targetId) return null
-
-            try {
-              const profileRes = await getUserProfile(targetId)
-              if (profileRes?.success && profileRes.data) {
-                const u = profileRes.data
-                const avatarPath = u.avatar || u.Avatar
-                return {
-                  id: targetId,
-                  img: this.getAvatar(targetId, avatarPath),
-                  name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${targetId}`,
-                  role: 'Friend',
-                  statusClass: 'status-online'
+        this.friendLoading = true
+        try {
+            const res = await getFriendList(this.friendPage, 10)
+            if (res?.success) {
+                const list = res.data || []
+                if (list.length < 10) this.friendHasMore = false
+                if (loadMore) {
+                    this.friends = [...this.friends, ...list]
+                } else {
+                    this.friends = list
                 }
-              }
-            } catch (err) { 
-              console.error('[fetchFriends] Error fetching profile:', err);
+                this.totalFriends = res.total || this.friends.length
+                this.friendPage++
             }
-            return null
-          })
-          const profiles = (await Promise.all(profilePromises)).filter(p => p !== null)
-          
-          if (loadMore) {
-              this.friends = [...this.friends, ...profiles]
-          } else {
-              this.friends = profiles
-          }
-          
-          if (rawList.length > 0) {
-              this.friendPage++
-          }
-
-      } catch (err) { 
-          this.friendHasMore = false
-      } finally {
-          this.friendLoading = false
-      }
+        } catch (err) {
+            this.friendHasMore = false
+        } finally {
+            this.friendLoading = false
+        }
     },
     async fetchSentRequests(loadMore = false) {
         if (this.sentLoading) return
@@ -591,60 +547,38 @@ export default {
             this.sentHasMore = true
             this.sentRequests = []
         }
-        
         this.sentLoading = true
         try {
-            const skip = this.sentPage * 10
-            const take = 10
-            const res = await getSentFriendList(skip, take)
-            const allPending = (Array.isArray(res) ? res : (res.data || []))
-
-            // Extract total for Sent Requests
-            if (res.total !== undefined) this.totalSent = res.total
-            else if (res.data && res.data.total !== undefined) this.totalSent = res.data.total
+            const res = await getSentFriendList(this.sentPage, 10)
+            const allPending = res?.data || []
+            if (allPending.length < 10) this.sentHasMore = false
             
-            // Filter: Only show requests where I am the SENDER
-            const sentItems = allPending.filter(req => {
-                const sId = req.senderId || req.SenderId
-                return String(sId) === String(this.currentUserId)
-            })
-            
-            if (allPending.length < take) {
-                this.sentHasMore = false
-            }
-            
-            const profilePromises = sentItems.map(async (req) => {
+            const profilePromises = allPending.map(async (req) => {
                 const targetId = req.receiverId || req.ReceiverId
-                if (!targetId) return null
-                
                 try {
                     const profileRes = await getUserProfile(targetId)
                     if (profileRes?.success && profileRes.data) {
                         const u = profileRes.data
-                        const avatarPath = u.avatar || u.Avatar
                         return {
                             ...req,
                             targetId: targetId,
-                            targetName: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username,
-                            targetAvatar: this.getAvatar(targetId, avatarPath)
+                            targetName: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                            targetAvatar: this.getAvatar(targetId, u.avatar)
                         }
                     }
                 } catch (e) {}
                 return { ...req, targetId: targetId, targetName: `User ${targetId}`, targetAvatar: this.getAvatar(null, null) }
             })
             
-            const results = (await Promise.all(profilePromises)).filter(r => r !== null)
-            
+            const results = await Promise.all(profilePromises)
             if (loadMore) {
                 this.sentRequests = [...this.sentRequests, ...results]
             } else {
                 this.sentRequests = results
             }
-            
-            if (allPending.length > 0) {
-                 this.sentPage++
-            }
-        } catch (err) { 
+            this.totalSent = res.total || this.sentRequests.length
+            this.sentPage++
+        } catch (err) {
             this.sentHasMore = false
         } finally {
             this.sentLoading = false
@@ -655,34 +589,24 @@ export default {
     },
     async handleFriendAction(req, status) {
         try {
-            // status 2 = accept/confirm, 0 = delete/reject
             const senderId = req.senderId || req.SenderId
             await setFriendStatus(senderId, status)
-            
-            // Success: Remove from local list
             this.realFriendRequests = this.realFriendRequests.filter(r => (r.senderId || r.SenderId) !== senderId)
-            
-            // Update Totals
             if (this.totalRequests > 0) this.totalRequests--
-            
-            // Refresh friends list if accepted
             if (status === 2) {
                 this.totalFriends++
-                this.fetchFriends(false) // Refresh list from scratch
+                this.fetchFriends(false)
             }
-            
         } catch (err) {
-            store.addNotification('Failed to update status. Please try again.', 'error')
+            store.addNotification('Failed to update status.', 'error')
         }
     },
     async cancelSentRequest(req) {
         try {
             const targetId = req.targetId
             await cancelSendFriend(targetId)
-            
             this.sentRequests = this.sentRequests.filter(r => r.targetId !== targetId)
             if (this.totalSent > 0) this.totalSent--
-            
         } catch (err) {
             store.addNotification('Failed to cancel request.', 'error')
         }
@@ -697,18 +621,162 @@ export default {
                this.currentUser.friendCount--
             }
             if (this.totalFriends > 0) this.totalFriends--
-            
         } catch(err) {
             store.addNotification('Failed to unfriend.', 'error')
         }
+    },
+    async fetchNotifications() {
+        try {
+            const token = localStorage.getItem('token')
+            if (!token) return
+            const decoded = this.decodeToken(token)
+            this.currentUserId = decoded ? (decoded.userId || decoded.nameid || decoded.UserID || decoded.id) : null
+
+            // Get exactly 9 notifications as requested: skip=0, take=9
+            const res = await getNotifications(0, 9)
+            
+            // Check if res itself is the array (some backends do that) or if it wraps data
+            let list = []
+            let unreadCount = 0
+
+            if (Array.isArray(res)) {
+                list = res
+                unreadCount = list.filter(n => !n.isRead && !n.IsRead).length
+            } else if (res && (res.data || res.Data)) {
+                list = res.data || res.Data || []
+                unreadCount = res.unreadCount !== undefined ? res.unreadCount : (res.UnreadCount || 0)
+            }
+
+            // Validating list
+            if (!Array.isArray(list)) list = []
+
+            this.notifications = list.map(n => {
+                const id = n.id || n.NotificationId || n.notificationId
+                const senderId = n.senderId || n.SenderId || 0
+                const createdAt = n.createdAt || n.CreatedAt || n.created_at
+                
+                // Safe property access
+                const senderAvatar = n.senderAvatar || n.SenderAvatar || n.sender_avatar
+                const senderName = n.senderName || n.SenderName || n.sender_name || 'Người dùng'
+                const message = n.message || n.Message
+                const type = n.type || n.Type
+                const link = n.link || n.Link || '#'
+                const isRead = n.isRead !== undefined ? n.isRead : (n.IsRead !== undefined ? n.IsRead : false)
+
+                return {
+                    id,
+                    img: this.getAvatar(senderId, senderAvatar),
+                    userId: senderId,
+                    name: senderName,
+                    desc: message,
+                    // Fix mismatch with template which uses title and label
+                    title: message, 
+                    label: '', 
+                    time: this.formatTime(createdAt),
+                    isRead: isRead,
+                    link: link,
+                    type: type
+                }
+            })
+            // If backend unreadCount is reliable, use it. Otherwise count locally?
+            // Backend is usually reliable.
+            this.unreadNotificationCount = unreadCount || this.notifications.filter(n => !n.isRead).length
+        } catch (err) {
+            console.error('[TopNavbar] fetchNotifications Error:', err)
+        }
+    },
+    async handleNotificationClick(n) {
+        if (!n.isRead) {
+            await markAsRead(n.id)
+            n.isRead = true
+            if (this.unreadNotificationCount > 0) this.unreadNotificationCount--
+        }
+        if (n.link && n.link !== '#') {
+            this.$router.push(n.link)
+        }
+    },
+    async handleMarkAllRead(category = 'all') {
+        await markAllAsRead()
+        if (category === 'social') {
+            this.socialNotifications.forEach(n => n.isRead = true)
+        } else if (category === 'friend') {
+            this.friendNotifications.forEach(n => n.isRead = true)
+        } else {
+            this.notifications.forEach(n => n.isRead = true)
+        }
+        this.unreadNotificationCount = this.notifications.filter(n => !n.isRead).length
+    },
+    formatTime(dateStr) {
+        if (!dateStr) return ''
+        const date = new Date(dateStr)
+        if (isNaN(date.getTime())) return ''
+        const now = new Date()
+        const diffInMs = now - date
+        const diffInMins = Math.floor(diffInMs / 60000)
+        if (diffInMins < 1) return 'Just now'
+        if (diffInMins < 60) return `${diffInMins}m ago`
+        const diffInHours = Math.floor(diffInMins / 60)
+        if (diffInHours < 24) return `${diffInHours}h ago`
+        return date.toLocaleDateString()
     }
   },
   created() {
+    const token = localStorage.getItem('token')
+    const decoded = this.decodeToken(token)
+    if (decoded) {
+        this.currentUserId = decoded.userId || decoded.nameid || decoded.UserID || decoded.id || decoded.sub 
+        this.uniqueName = decoded.unique_name || decoded.name || decoded.Username
+    }
+
+    this.fetchNotifications()
     this.fetchFriendRequests(false).then(() => {
         this.fetchFriends(false)
         this.fetchSentRequests(false)
     })
     store.fetchConversations()
+    
+    this.notificationListener = (notif) => {
+        const notifId = notif.id || notif.Id
+        // Deduplicate: If notification with this ID already exists, skip
+        if (this.notifications.some(x => x.id === notifId)) return
+
+        const senderId = notif.senderId || notif.SenderId || 0
+        const message = notif.message || notif.Message
+        this.notifications.unshift({
+            id: notifId,
+            img: this.getAvatar(senderId, notif.senderAvatar || notif.SenderAvatar),
+            userId: senderId,
+            name: notif.senderName || notif.SenderName || 'Người dùng',
+            desc: message,
+            title: message, 
+            label: '',
+            time: 'Just now',
+            isRead: false,
+            link: notif.link || notif.Link || '#',
+            type: notif.type || notif.Type
+        })
+        this.unreadNotificationCount++
+
+        const type = notif.type || notif.Type
+        if (type === 'FriendRequest') this.fetchFriendRequests(false)
+        else if (type === 'FriendAccept') {
+            this.fetchFriends(false)
+            this.fetchFriendRequests(false)
+        } else if (['GroupJoined', 'GroupKicked', 'Message'].includes(type)) {
+            store.fetchConversations()
+        }
+        
+        if (store.addNotification) {
+            store.addNotification(message, 'info')
+        }
+    }
+
+    signalRService.onReceiveNotification(this.notificationListener)
+  },
+  beforeUnmount() {
+    if (this.notificationListener) {
+        signalRService.offReceiveNotification(this.notificationListener)
+    }
   }
 }
 </script>
@@ -725,6 +793,40 @@ export default {
     padding: 0;
     line-height: 1;
     z-index: 10;
+}
+
+.unread-bg {
+    background-color: rgba(50, 161, 255, 0.15) !important; /* Made darker/more visible */
+    border-left: 3px solid #0ea5e9; /* Add a left border for emphasis */
+}
+
+.unread-bg:hover {
+    background-color: rgba(14, 165, 233, 0.12) !important;
+}
+
+.dots {
+    height: 10px;
+    width: 10px;
+    font-size: 0;
+    text-align: center;
+    padding: 0;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    border-radius: 50%;
+    line-height: 10px;
+    background-color: #e60202;
+}
+
+/* Hide dots/badges on the top-right user avatar specifically */
+#drop-down-arrow .status-online,
+#drop-down-arrow .status-offline,
+#drop-down-arrow .status-away,
+#drop-down-arrow::before, 
+#drop-down-arrow::after,
+.iq-user-dropdown .status,
+.iq-user-dropdown .dots {
+    display: none !important;
 }
 
 .orange-square-badge {

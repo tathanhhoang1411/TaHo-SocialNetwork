@@ -71,18 +71,23 @@ client.interceptors.request.use(async (config) => {
     let token = localStorage.getItem('token')
     const isAuthPage = ['/login', '/signup', '/auth', '/recover'].includes(window.location.pathname)
 
+    console.log('[axios] Request to:', config.url, 'Token exists:', !!token)
+
     // Active Check: If token exists and is about to expire, try silent login
     // Don't refresh if we are already on an auth page
     if (token && isTokenExpired(token) && !isAuthPage) {
+        console.log('[axios] Token is expired, attempting silent login...')
         if (!isRefreshing) {
             isRefreshing = true
             try {
                 token = await performSilentLogin()
                 isRefreshing = false
                 onRefreshed(token)
+                console.log('[axios] Silent login successful, new token obtained')
             } catch (err) {
                 isRefreshing = false
                 onRefreshed(null, err)
+                console.error('[axios] Silent login failed:', err)
                 // Only clear and redirect if it's a definitive auth failure (400, 401, 403)
                 const isAuthError = err.response && [400, 401, 403].includes(err.response.status)
                 if (isAuthError) {
@@ -108,6 +113,9 @@ client.interceptors.request.use(async (config) => {
 
     if (token) {
         config.headers.Authorization = `Bearer ${token}`
+        console.log('[axios] Token attached to request')
+    } else {
+        console.warn('[axios] No token to attach')
     }
     return config
 }, error => Promise.reject(error))
