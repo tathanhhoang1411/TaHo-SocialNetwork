@@ -121,7 +121,7 @@
          </div>
 
          <!-- Shared Images -->
-         <PostImageGrid :images="sharedImages" @open-lightbox="(idx) => openLightbox(idx, 'shared')" />
+         <PostImageGrid :images="sharedImages" @open-lightbox="(idx) => openLightbox(idx, 'shared')"></PostImageGrid>
       </div>
 
       <!-- Link Preview Card (Main Post) -->
@@ -146,7 +146,7 @@
       </div>
 
       <!-- Images Grid (Main Post) -->
-      <PostImageGrid :images="mainImages" @open-lightbox="(idx) => openLightbox(idx, 'main')" />
+      <PostImageGrid :images="mainImages" @open-lightbox="(idx) => openLightbox(idx, 'main')"></PostImageGrid>
 
     <!-- Lightbox Modal -->
     <!-- Lightbox Modal -->
@@ -228,11 +228,35 @@
 
         <!-- Comment Input -->
         <form class="comment-text d-flex align-items-center" action="javascript:void(0);" @submit.prevent="submitComment">
-          <div class="input-group">
+          <div class="input-group position-relative">
              <input type="text" class="form-control rounded-pill bg-soft-primary border-0" 
                     placeholder="Enter Your Comment"
                     v-model="newCommentText"
+                    @input="onCommentInput"
                     :disabled="isSubmittingComment">
+             <!-- Enhanced Suggestions Dropdown -->
+             <div v-if="showSuggestions && suggestions.length > 0" 
+                  class="tag-suggestions-dropdown position-absolute bottom-100 start-0 w-100 shadow-lg mb-2 rounded-3 overflow-hidden border"
+                  style="z-index: 1000; max-height: 280px;">
+                 <div class="dropdown-header-custom px-3 py-2 text-center">
+                     <small class="fw-bold font-size-12">Tag Friends</small>
+                 </div>
+                 <ul class="list-group list-group-flush m-0" style="max-height: 240px; overflow-y: auto;">
+                     <li v-for="user in suggestions" 
+                         :key="user.id" 
+                         class="list-group-item list-group-item-action cursor-pointer px-3 py-2 border-0 hover-item transition-all"
+                         @click="insertTag(user)">
+                         <div class="d-flex align-items-center">
+                             <img :src="getAvatar(user.id, user.avatar)" 
+                                  class="rounded-circle me-3" 
+                                  style="width: 32px; height: 32px; object-fit: cover;">
+                             <div class="flex-grow-1">
+                                 <div class="fw-bold font-size-14 mb-0 item-name">{{ user.name }}</div>
+                             </div>
+                         </div>
+                     </li>
+                 </ul>
+             </div>
              <div class="input-group-append d-flex align-items-center position-absolute end-0 top-50 translate-middle-y me-3" style="z-index: 5;">
                 <a href="javascript:void(0);" class="me-2 text-secondary" @click="submitComment"><i class="ri-send-plane-fill text-primary" v-if="newCommentText.trim()"></i></a>
                 <a href="javascript:void();" class="me-2 text-secondary"><i class="ri-link"></i></a>
@@ -256,7 +280,7 @@
                        <div class="spinner-border text-primary" role="status"></div>
                   </div>
                   <ul class="list-inline m-0 p-0">
-                     <CommentItem v-for="comment in comments" :key="comment.commentId || comment.id" :comment="comment" />
+                     <CommentItem v-for="comment in comments" :key="comment.commentId || comment.id" :comment="comment"></CommentItem>
                   </ul>
                   <div v-if="hasMoreComments && !loadingComments && comments.length > 0" class="text-center py-3">
                        <button class="btn btn-sm btn-soft-primary rounded-pill mb-4" @click="loadComments">Load More</button>
@@ -302,12 +326,36 @@
              </div>
           </div>
           <div class="modal-footer p-2">
-             <div class="d-flex w-100 align-items-center">
+             <div class="d-flex w-100 align-items-center position-relative">
                  <input type="text" class="form-control rounded-pill border-0 bg-soft-primary" 
                         placeholder="Write a comment..." 
                         v-model="newCommentText" 
                         @keyup.enter="submitComment"
+                        @input="onCommentInput"
                         :disabled="isSubmittingComment">
+                 <!-- Enhanced Suggestions Dropdown (Modal) -->
+                 <div v-if="showSuggestions && suggestions.length > 0" 
+                      class="tag-suggestions-dropdown position-absolute bottom-100 start-0 w-100 shadow-lg mb-2 rounded-3 overflow-hidden border"
+                      style="z-index: 1000; max-height: 280px;">
+                     <div class="dropdown-header-custom px-3 py-2 text-center">
+                         <small class="fw-bold font-size-12">Tag Friends</small>
+                     </div>
+                     <ul class="list-group list-group-flush m-0" style="max-height: 240px; overflow-y: auto;">
+                         <li v-for="user in suggestions" 
+                             :key="user.id" 
+                             class="list-group-item list-group-item-action cursor-pointer px-3 py-2 border-0 hover-item transition-all"
+                             @click="insertTag(user)">
+                             <div class="d-flex align-items-center">
+                                 <img :src="getAvatar(user.id, user.avatar)" 
+                                      class="rounded-circle me-3" 
+                                      style="width: 32px; height: 32px; object-fit: cover;">
+                                 <div class="flex-grow-1">
+                                     <div class="fw-bold font-size-14 mb-0 item-name">{{ user.name }}</div>
+                                 </div>
+                             </div>
+                         </li>
+                     </ul>
+                 </div>
                  <button class="btn btn-primary rounded-pill ms-2 px-3" 
                          @click="submitComment"
                          :disabled="isSubmittingComment">
@@ -319,7 +367,7 @@
       </div>
     </div>
 
-    <!-- Share Modal (Reusing CreatePost Style) -->
+    <!-- Share Modal -->
     <div v-if="showShareModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5); z-index: 1055;" tabindex="-1" role="dialog" aria-modal="true">
        <div class="modal-dialog modal-fullscreen-sm-down">
           <div class="modal-content">
@@ -340,11 +388,9 @@
                 </div>
 
                 <form class="post-text" @submit.prevent="confirmShare">
-                    <!-- Text Input -->
                     <textarea class="form-control rounded mb-3 border-0" style="background: #f0f2f5; min-height: 100px;"
                               v-model="shareContent" placeholder="Say something about this..."></textarea>
                     
-                    <!-- Shared Content Preview (Replaces Photos/Videos area) -->
                     <div class="mb-3 p-3 rounded border bg-white cursor-pointer" @click="navigateToSharedPost">
                         <div class="d-flex align-items-center mb-2">
                              <img :src="getAvatar(review.ownerID || review.OwnerID, authorAvatar)" class="avatar-30 rounded-circle me-2">
@@ -356,7 +402,6 @@
                         <p class="font-size-14 text-secondary text-truncate-2 mb-0" v-html="formatContent(review.ReviewText || review.reviewText)"></p>
                     </div>
 
-                    <!-- Options -->
                     <div class="mb-3 d-flex gap-2">
                       <div class="bg-soft-primary rounded p-3 pointer d-flex align-items-center justify-content-center flex-grow-1" 
                            @click="showFriendPicker = !showFriendPicker">
@@ -365,7 +410,6 @@
                       </div>
                     </div>
 
-                    <!-- Tagged Friends List -->
                     <div v-if="selectedFriends.length > 0" class="mb-2 d-flex flex-wrap gap-2">
                         <span v-for="friend in selectedFriends" :key="friend.id" 
                               class="badge bg-soft-primary text-primary p-2 d-flex align-items-center rounded-pill border">
@@ -375,7 +419,6 @@
                         </span>
                     </div>
 
-                    <!-- Friend Picker -->
                     <div v-if="showFriendPicker" class="mb-3 border border-primary rounded p-2 shadow-lg" style="background: var(--card-bg); overflow: hidden; z-index: 100;">
                         <UserSelectionList 
                             :users="friends"
@@ -385,11 +428,8 @@
                             placeholder="Search friends..."
                             max-height="200px"
                             @toggle="toggleFriendTag"
-                        />
+                        ></UserSelectionList>
                     </div>
-
-                    <!-- Tag Friends (Optional, keeping consistent with CreatePost layout if desired, but user focused on replacing Photo box. I'll include it below for completeness or remove if simpler. The user said 'replace photo box with preview', usually Tag Friends is next to it. I'll leave Tag Friends out for simplicity as it wasn't explicitly requested to be KEPT, and 'Share' usually is simpler) -->
-                    <!-- Removed Tag Friends to focus on the requested replacements -->
 
                     <button type="submit" class="btn btn-primary d-block w-100 mt-2" :disabled="isSharing">
                         {{ isSharing ? 'Sharing...' : 'Share Post' }}
@@ -454,6 +494,71 @@
 }
 .scale-110 {
     transform: scale(1.1);
+}
+
+/* Tag Suggestions Dropdown Styles */
+.tag-suggestions-dropdown {
+    background: var(--bs-body-bg, #ffffff);
+    border-color: var(--bs-border-color, rgba(0,0,0,0.1)) !important;
+    animation: slideUp 0.2s ease-out;
+}
+
+/* Header with solid color for both modes */
+.dropdown-header-custom {
+    background-color: var(--bs-primary);
+    color: white;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* List items */
+.tag-suggestions-dropdown .list-group-item {
+    background: var(--bs-body-bg, #ffffff);
+    color: var(--bs-body-color, #000000);
+}
+
+.hover-item:hover {
+    background-color: var(--bs-primary-bg-subtle, rgba(13, 110, 253, 0.1)) !important;
+}
+
+/* Text colors that adapt to theme */
+.item-name {
+    color: var(--bs-body-color, #000000);
+}
+
+.item-username {
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.transition-all {
+    transition: all 0.2s ease;
+}
+
+/* Custom scrollbar with theme support */
+.tag-suggestions-dropdown ul::-webkit-scrollbar {
+    width: 6px;
+}
+
+.tag-suggestions-dropdown ul::-webkit-scrollbar-track {
+    background: var(--bs-tertiary-bg, #f1f1f1);
+}
+
+.tag-suggestions-dropdown ul::-webkit-scrollbar-thumb {
+    background: var(--bs-secondary-bg, #888);
+    border-radius: 3px;
+}
+
+.tag-suggestions-dropdown ul::-webkit-scrollbar-thumb:hover {
+    background: var(--bs-secondary, #555);
 }
 </style>
 
@@ -528,7 +633,9 @@ export default {
       selectedFriends: [],
       searchFriendQuery: '',
       showFriendPicker: false,
-      loadingFriends: false
+      loadingFriends: false,
+      suggestions: [],
+      showSuggestions: false
     }
   },
   watch: {
@@ -660,6 +767,93 @@ export default {
             }
         } catch (e) {
             console.error('Failed to fetch current user profile', e)
+        }
+    },
+    // --- Mention Logic ---
+    async onCommentInput(e) {
+        const text = this.newCommentText
+        const cursorPosition = e.target.selectionStart
+        const lastAt = text.lastIndexOf('@', cursorPosition - 1)
+        
+        if (lastAt !== -1) {
+            const query = text.substring(lastAt + 1, cursorPosition)
+            if (!/\s/.test(query)) {
+                this.showSuggestions = true
+                if (this.friends.length === 0) await this.fetchFriends()
+                
+                const lowerQuery = query.toLowerCase()
+                this.suggestions = this.friends.filter(f => 
+                    (f.username || '').toLowerCase().includes(lowerQuery) || 
+                    (f.name || '').toLowerCase().includes(lowerQuery)
+                ).slice(0, 5)
+                return
+            }
+        }
+        this.showSuggestions = false
+    },
+    insertTag(user) {
+         const text = this.newCommentText
+         // Try to find the input element being used (inline vs modal)
+         // Since we attached this to both inputs, we might need to know which one triggered it.
+         // But for simplicity, we update the model.
+         // Cursor position logic needs the specific input element.
+         // We'll rely on locating the focused element or just replace last @.
+         
+         const input = document.querySelector('input:focus') || document.querySelector('.comment-text input')
+         if (!input) return
+
+         const cursorPosition = input.selectionStart
+         const lastAt = text.lastIndexOf('@', cursorPosition - 1)
+         
+         if (lastAt !== -1) {
+             const before = text.substring(0, lastAt)
+             const after = text.substring(cursorPosition)
+             
+             // Insert @Name (Display real name to user)
+             const tag = `@${user.name} `
+             this.newCommentText = before + tag + after
+             
+             // Track this tag for later ID replacement
+             if (!this.taggedUsers.find(u => u.id === user.id)) {
+                 this.taggedUsers.push({ id: user.id, name: user.name })
+             }
+             
+             this.showSuggestions = false
+             
+             this.$nextTick(() => {
+                 if (input) {
+                     input.focus()
+                 }
+             })
+         }
+    },
+    async fetchFriends() {
+        if (this.loadingFriends) return
+        this.loadingFriends = true
+        try {
+            const res = await getFriendList(0, 50)
+            if (res && res.data) {
+                const list = res.data
+                const enriched = await Promise.all(list.map(async (item) => {
+                     const myId = this.currentUser?.userId || this.currentUser?.id
+                     const fid = (item.senderId === myId) ? item.receiverId : item.senderId
+                     try {
+                         const p = await getUserProfile(fid)
+                         const u = p.data || p
+                         return {
+                             id: fid,
+                             username: u.username,
+                             name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                             avatar: u.avatar
+                         }
+                     } catch { return null }
+                }))
+                this.friends = enriched.filter(f => f)
+            }
+        } catch (e) {
+            console.error(e)
+        } finally {
+            this.loadingFriends = false
         }
     },
     formatTime(timestamp) {
@@ -907,7 +1101,18 @@ export default {
     async submitComment() {
         if (!this.newCommentText.trim()) return
         
-        const textToSubmit = this.newCommentText
+        // Process text: replace @Real Name with @(userId)
+        let textToSubmit = this.newCommentText
+        this.taggedUsers.forEach(u => {
+            // Replace all instances of @Name with @(ID)
+            // We use a regex to ensure we match the full name tag
+            const nameToMatch = `@${u.name}`
+            if (textToSubmit.includes(nameToMatch)) {
+                // Use split/join for simple replacement of all occurrences
+                textToSubmit = textToSubmit.split(nameToMatch).join(`@(${u.id})`)
+            }
+        })
+
         this.isSubmittingComment = true
         try {
             const payload = {
@@ -936,6 +1141,7 @@ export default {
             
             this.totalComments++
             this.newCommentText = ''
+            this.taggedUsers = []
             
         } catch (e) {
             store.addNotification('Failed to post comment.', 'error')

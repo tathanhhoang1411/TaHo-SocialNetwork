@@ -12,7 +12,7 @@
             </h6>
             <span class="text-muted" style="font-size: 11px;">{{ formatTime(comment.createdAt) }}</span>
         </div>
-        <p class="mb-0">{{ comment.commentText }}</p>
+        <p class="mb-0" v-html="formattedText || comment.commentText"></p>
     </div>
   </li>
 </template>
@@ -32,10 +32,12 @@ export default {
   data() {
     return {
       authorName: '',
-      authorAvatar: null
+      authorAvatar: null,
+      formattedText: ''
     }
   },
   async mounted() {
+    this.processText()
     
     // Check local data first
     const localAvatar = this.comment.userAvatar || this.comment.UserAvatar || this.comment.avatar || this.comment.Avatar
@@ -59,8 +61,71 @@ export default {
         }
     }
   },
+  watch: {
+    'comment.commentText': {
+        handler() { this.processText() }
+    }
+  },
   methods: {
     getAvatar,
+    async processText() {
+       if (!this.comment.commentText) {
+           this.formattedText = ''
+           return
+       }
+       let text = this.comment.commentText
+       
+       // Regex for @(id) format (New) and @username (Legacy)
+       const idRegex = /@\((\d+)\)/g
+       const userRegex = /@([\w.]+)/g
+       
+       const idMatches = [...new Set([...text.matchAll(idRegex)].map(m => m[1]))]
+       const userMatches = [...new Set([...text.matchAll(userRegex)].map(m => m[1]))].filter(m => !/^\d+$/.test(m))
+
+       if (idMatches.length === 0 && userMatches.length === 0) {
+           this.formattedText = text
+           return
+       }
+
+       let replacements = {}
+       
+       // Priority 1: Handle @(id) tags
+       await Promise.all(idMatches.map(async (id) => {
+           try {
+                const res = await getUserProfile(id)
+                const u = res.data || res
+                if (u) {
+                    const name = (u.firstName || u.lastName) 
+                        ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
+                        : (u.username || u.Username || `User ${id}`)
+                    replacements[`@(${id})`] = `<a href="/search-result/${id}" class="fw-bold text-primary text-decoration-none" onclick="event.stopPropagation();">@${name}</a>`
+                }
+           } catch (e) {
+                replacements[`@(${id})`] = `@User ${id}`
+           }
+       }))
+
+       // Priority 2: Handle legacy @username tags
+       await Promise.all(userMatches.map(async (username) => {
+           try {
+                const res = await getUserProfile(username)
+                const u = res.data || res
+                if (u) {
+                    const name = (u.firstName || u.lastName) 
+                        ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
+                        : (u.username || u.Username || username)
+                    replacements[`@${username}`] = `<a>@${name}</a>`
+                }
+           } catch (e) {}
+       }))
+       
+       // Final replacement
+       let result = text
+       Object.keys(replacements).forEach(key => {
+           result = result.split(key).join(replacements[key])
+       })
+       this.formattedText = result
+    },
     formatTime(timestamp) {
         if (!timestamp) return ''
         const date = new Date(timestamp)
