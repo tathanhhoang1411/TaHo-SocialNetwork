@@ -1453,4 +1453,23 @@ export default {
     font-weight: 600;
     font-family: inherit;
 }
+@media (max-width: 576px) {
+    .chat-popup {
+        width: 300px !important;
+        max-width: 95vw !important;
+        right: auto !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        border-radius: 12px 12px 0 0;
+        bottom: 0 !important;
+    }
+    
+    .chat-popup.minimized {
+        width: auto !important;
+        right: 15px !important;
+        left: auto !important;
+        transform: none !important;
+        bottom: 15px !important;
+    }
+}
 </style>

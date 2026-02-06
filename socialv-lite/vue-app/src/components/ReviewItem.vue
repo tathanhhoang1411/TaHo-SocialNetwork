@@ -939,10 +939,35 @@ export default {
             }
         }
     },
-    formatTime(timestamp) {
-        if (!timestamp) return ''
-        const date = new Date(timestamp)
-        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    formatTime(dateString) {
+      if (!dateString) return ''
+      
+      // Force UTC interpretation by appending 'Z'
+      let date
+      if (dateString.endsWith('Z')) {
+          date = new Date(dateString)
+      } else {
+          date = new Date(dateString + 'Z')
+          if (isNaN(date.getTime())) {
+              date = new Date(dateString)
+          }
+      }
+
+      if (isNaN(date.getTime())) return dateString
+
+      // Adjust for server time offset (User reported +1 hour ahead)
+      // Subtract 1 hour
+      date.setHours(date.getHours() - 1)
+
+      // Use Intl.DateTimeFormat for reliable local time conversion
+      return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'numeric', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      }).format(date)
     },
     getProductImageUrl(imgRaw) {
        // Kept for backward compatibility if called directly

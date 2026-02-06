@@ -70,6 +70,8 @@ export default {
             window.scrollTo(0, 0)
             const res = await getAllListReview(this.skip, this.take)
             if (res.success && res.data) {
+                // Sort by CreatedAt desc to ensure correct order
+                res.data.sort((a, b) => new Date(b.CreatedAt || b.created_at) - new Date(a.CreatedAt || a.created_at))
                 this.reviews = res.data
                 if (res.data.length < this.take) {
                     this.hasMore = false
@@ -92,7 +94,11 @@ export default {
                 const newReviews = res.data
                 if (newReviews.length > 0) {
                     // Filter duplicates if necessary, though skip should handle it
-                    this.reviews = [...this.reviews, ...newReviews]
+                    // Filter duplicates if necessary, though skip should handle it
+                    const combined = [...this.reviews, ...newReviews]
+                    // Re-sort entire list to be safe
+                    combined.sort((a, b) => new Date(b.CreatedAt || b.created_at) - new Date(a.CreatedAt || a.created_at))
+                    this.reviews = combined
                     this.skip += newReviews.length
                 }
                 

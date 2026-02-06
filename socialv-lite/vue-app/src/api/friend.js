@@ -34,7 +34,7 @@ export const setFriendStatus = async (receiverId, status) => {
 }
 
 export const getIncomingFriendList = async (skip = 0, take = 100) => {
-    // Theo yêu cầu mới: dùng ListRequestFriend lấy lời mời kết bạn (incoming)
+    // Correct endpoint per user feedback
     const response = await client.get(`/Friend/ListRequestFriend`, {
         params: { skip, take }
     })

@@ -63,15 +63,15 @@
                         <div class="iq-friend-request" v-for="req in displayFriendRequests" :key="req.senderId">
                           <div class="iq-sub-card iq-sub-card-big d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center cursor-pointer" @click="goToUserProfile(req.senderId)">
-                              <img class="avatar-40 rounded" :src="req.senderAvatar || '/assets/images/user/11.png'" alt="">
+                              <img class="avatar-40 rounded" :src="req.avatar || '/assets/images/user/11.png'" alt="">
                               <div class="ms-3">
-                                <h6 class="mb-0 ">{{ req.senderName || ('User ' + req.senderId) }}</h6>
+                                <h6 class="mb-0 ">{{ req.name }}</h6>
                                 <p class="mb-0">{{ req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : '' }}</p>
                               </div>
                             </div>
                             <div class="d-flex align-items-center">
-                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 2)" class="me-3 btn btn-primary rounded">Confirm</a>
-                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 0)" class="me-3 btn btn-secondary rounded">Delete</a>
+                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 2)" class="me-2 btn btn-primary rounded">Confirm</a>
+                              <a href="javascript:void(0);" @click.stop="handleFriendAction(req, 0)" class="btn btn-secondary rounded">Delete</a>
                             </div>
                           </div>
                         </div>
@@ -372,6 +372,9 @@ export default {
       const friendTypes = ['FriendRequest', 'FriendAccept']
       return this.notifications.filter(n => friendTypes.includes(n.type))
     },
+    displayFriendRequests() {
+      return this.realFriendRequests
+    },
   },
   methods: {
     handleHomeClick() {
@@ -494,25 +497,34 @@ export default {
             const list = res.data || []
             if (list.length < 10) this.reqHasMore = false
             
-            const detailedList = await Promise.all(list.map(async (req) => {
-                const senderId = req.senderId || req.SenderId
-                try {
-                    const u = await getUserProfile(senderId)
-                    if (u?.success && u.data) {
-                        return {
-                            ...req,
-                            senderName: `${u.data.firstName || u.data.FirstName || ''} ${u.data.lastName || u.data.LastName || ''}`.trim() || u.data.username || u.data.Username,
-                            senderAvatar: u.data.avatar || u.data.Avatar
-                        }
+            const formattedList = list.map(req => {
+                const u = req // The response directly contains user info at top level for ListRequestFriend usually, or mapped
+                // The snippet in screenshot showed: firstName, lastName, avatar at top level
+                const fName = req.firstName || req.FirstName || ''
+                const lName = req.lastName || req.LastName || ''
+                const fullName = `${fName} ${lName}`.trim() || req.username || req.Username || 'Unknown'
+                const userAvatar = getAvatar(req.friendId || req.senderId, req.avatar || req.Avatar)
+
+                return {
+                    id: req.friendId || req.id,
+                    senderId: req.senderId || req.SenderId,
+                    name: fullName,
+                    avatar: userAvatar,
+                    username: req.username,
+                    requestedAt: req.requestedAt || req.RequestedAt,
+                    status: req.status || req.Status,
+                    sender: {
+                        id: req.senderId || req.SenderId,
+                        avatar: userAvatar,
+                        name: fullName
                     }
-                } catch (e) {}
-                return req
-            }))
+                }
+            })
 
             if (loadMore) {
-                this.realFriendRequests = [...this.realFriendRequests, ...detailedList]
+                this.realFriendRequests = [...this.realFriendRequests, ...formattedList]
             } else {
-                this.realFriendRequests = detailedList
+                this.realFriendRequests = formattedList
             }
             this.totalRequests = res.total || this.realFriendRequests.length
             this.reqPage++
