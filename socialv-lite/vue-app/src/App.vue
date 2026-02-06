@@ -72,6 +72,9 @@ export default {
         signalRService.startConnection()
         store.fetchConversations()
 
+        // Global click listener for sidebar
+        window.addEventListener('click', handleClickOutside)
+
         // Fetch current user profile to pass in calls
         try {
             const token = localStorage.getItem('token')
@@ -91,6 +94,7 @@ export default {
 
     onUnmounted(() => {
       signalRService.stopConnection()
+      window.removeEventListener('click', handleClickOutside)
     })
 
     // Re-connect and fetch when switching from auth layout to main dashboard
@@ -107,6 +111,27 @@ export default {
     const isSidebarClosed = ref(false)
     const handleSidebarToggle = (val) => {
       isSidebarClosed.value = val
+      // Sync with body class for external script compatibility if needed
+      if (val) {
+          document.body.classList.add('sidebar-main')
+      } else {
+          document.body.classList.remove('sidebar-main')
+      }
+    }
+
+    const handleClickOutside = (e) => {
+        // Only care about mobile/overlay view where sidebar-main class is toggled on body
+        if (!document.body.classList.contains('sidebar-main')) return
+
+        const sidebar = document.querySelector('.iq-sidebar')
+        const toggleBtn = document.querySelector('.wrapper-menu') || document.querySelector('.iq-menu-bt')
+        
+        if (sidebar && !sidebar.contains(e.target) && toggleBtn && !toggleBtn.contains(e.target)) {
+            handleSidebarToggle(false)
+            // Also toggle the hamburger icon if it has an 'open' class
+            const wrapperMenu = document.querySelector('.wrapper-menu')
+            if (wrapperMenu) wrapperMenu.classList.remove('open')
+        }
     }
 
     // Chat Management

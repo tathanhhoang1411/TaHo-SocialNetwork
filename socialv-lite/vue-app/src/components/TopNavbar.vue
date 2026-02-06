@@ -156,7 +156,10 @@
                         <small class="badge bg-soft-primary text-primary">{{ unreadNotificationCount }}</small>
                     </div>
                   </div>
-                  <div class="card-body p-0">
+                  <div class="card-body p-0" 
+                       id="notification-list-scroll"
+                       style="max-height: 350px; overflow-y: auto;" 
+                       @scroll="handleScroll($event, 'notification')">
                     <a v-for="n in notifications" href="javascript:void(0);" class="iq-sub-card" :key="n.id" 
                        @click.prevent="handleNotificationClick(n)"
                        :class="{ 'unread-bg': !n.isRead }">
@@ -174,13 +177,14 @@
                         </div>
                       </div>
                     </a>
-                    <div v-if="notifications.length === 0" class="text-center p-3 text-secondary">
+                    <div v-if="notifLoading" class="text-center p-2">
+                        <div class="spinner-border text-primary spinner-border-sm rounded-circle" role="status"></div>
+                    </div>
+                    <div v-if="notifications.length === 0 && !notifLoading" class="text-center p-3 text-secondary">
                         No notifications
                     </div>
                   </div>
-                  <div class="card-footer text-center p-2 border-top">
-                    <a href="javascript:void(0);" @click="openRoute('/notifications')" class="text-primary font-size-14">View All</a>
-                  </div>
+
                 </div>
               </div>
             </li>
@@ -335,7 +339,11 @@ export default {
       currentUserId: null,
       currentUser: null,
       uniqueName: '',
-      unreadNotificationCount: 0
+      unreadNotificationCount: 0,
+      notifSkip: 0,
+      notifTake: 5,
+      notifLoading: false,
+      notifHasMore: true
     }
   },
   computed: {
@@ -382,6 +390,8 @@ export default {
                 this.fetchFriends(true)
             } else if (type === 'sent' && !this.sentLoading && this.sentHasMore) {
                 this.fetchSentRequests(true)
+            } else if (type === 'notification' && !this.notifLoading && this.notifHasMore) {
+                this.fetchNotifications(true)
             }
         }
     },
@@ -665,37 +675,44 @@ export default {
             store.addNotification('Failed to unfriend.', 'error')
         }
     },
-    async fetchNotifications() {
+    async fetchNotifications(loadMore = false) {
+        if (this.notifLoading) return
+        if (!loadMore) {
+            this.notifSkip = 0
+            this.notifHasMore = true
+            this.notifications = []
+        }
+        if (!this.notifHasMore) return
+
+        this.notifLoading = true
         try {
             const token = localStorage.getItem('token')
             if (!token) return
             const decoded = this.decodeToken(token)
             this.currentUserId = decoded ? (decoded.userId || decoded.nameid || decoded.UserID || decoded.id) : null
 
-            // Get exactly 9 notifications as requested: skip=0, take=9
-            const res = await getNotifications(0, 9)
+            const res = await getNotifications(this.notifSkip, this.notifTake)
             
-            // Check if res itself is the array (some backends do that) or if it wraps data
             let list = []
-            let unreadCount = 0
+            let unreadCountFromBackend = 0
 
             if (Array.isArray(res)) {
                 list = res
-                unreadCount = list.filter(n => !n.isRead && !n.IsRead).length
             } else if (res && (res.data || res.Data)) {
                 list = res.data || res.Data || []
-                unreadCount = res.unreadCount !== undefined ? res.unreadCount : (res.UnreadCount || 0)
+                unreadCountFromBackend = res.unreadCount !== undefined ? res.unreadCount : (res.UnreadCount || 0)
             }
 
-            // Validating list
             if (!Array.isArray(list)) list = []
+            
+            if (list.length < this.notifTake) {
+                this.notifHasMore = false
+            }
 
-            this.notifications = list.map(n => {
+            const newList = list.map(n => {
                 const id = n.id || n.NotificationId || n.notificationId
                 const senderId = n.senderId || n.SenderId || 0
                 const createdAt = n.createdAt || n.CreatedAt || n.created_at
-                
-                // Safe property access
                 const senderAvatar = n.senderAvatar || n.SenderAvatar || n.sender_avatar
                 const senderName = n.senderName || n.SenderName || n.sender_name || 'Người dùng'
                 const message = n.message || n.Message
@@ -709,7 +726,6 @@ export default {
                     userId: senderId,
                     name: senderName,
                     desc: message,
-                    // Fix mismatch with template which uses title and label
                     title: message, 
                     label: '', 
                     time: this.formatTime(createdAt),
@@ -718,11 +734,23 @@ export default {
                     type: type
                 }
             })
-            // If backend unreadCount is reliable, use it. Otherwise count locally?
-            // Backend is usually reliable.
-            this.unreadNotificationCount = unreadCount || this.notifications.filter(n => !n.isRead).length
+
+            if (loadMore) {
+                this.notifications = [...this.notifications, ...newList]
+            } else {
+                this.notifications = newList
+            }
+            
+            this.notifSkip += newList.length
+            
+            if (!loadMore || unreadCountFromBackend > 0) {
+                this.unreadNotificationCount = unreadCountFromBackend || this.notifications.filter(n => !n.isRead).length
+            }
         } catch (err) {
             console.error('[TopNavbar] fetchNotifications Error:', err)
+            this.notifHasMore = false
+        } finally {
+            this.notifLoading = false
         }
     },
     async handleNotificationClick(n) {

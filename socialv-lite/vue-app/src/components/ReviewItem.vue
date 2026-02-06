@@ -230,30 +230,37 @@
         <form class="comment-text d-flex align-items-center" action="javascript:void(0);" @submit.prevent="submitComment">
           <div class="input-group position-relative">
              <input type="text" class="form-control rounded-pill bg-soft-primary border-0" 
-                    placeholder="Enter Your Comment"
+                    placeholder="Type @ to tag friends"
                     v-model="newCommentText"
                     @input="onCommentInput"
                     :disabled="isSubmittingComment">
              <!-- Enhanced Suggestions Dropdown -->
-             <div v-if="showSuggestions && suggestions.length > 0" 
+             <div v-if="showSuggestionsInline && suggestions.length > 0" 
                   class="tag-suggestions-dropdown position-absolute bottom-100 start-0 w-100 shadow-lg mb-2 rounded-3 overflow-hidden border"
                   style="z-index: 1000; max-height: 280px;">
-                 <div class="dropdown-header-custom px-3 py-2 text-center">
+                 <div class="dropdown-header-custom px-3 py-2 d-flex justify-content-between align-items-center">
                      <small class="fw-bold font-size-12">Tag Friends</small>
+                     <i class="ri-close-line cursor-pointer font-size-18" @click="showSuggestionsInline = false"></i>
                  </div>
-                 <ul class="list-group list-group-flush m-0" style="max-height: 240px; overflow-y: auto;">
+                 <ul class="list-group list-group-flush m-0 flex-grow-1 custom-scrollbar" 
+                     style="max-height: 240px; overflow-y: auto;"
+                     @scroll="handleFriendScroll">
                      <li v-for="user in suggestions" 
                          :key="user.id" 
-                         class="list-group-item list-group-item-action cursor-pointer px-3 py-2 border-0 hover-item transition-all"
+                         class="list-group-item list-group-item-action cursor-pointer px-3 py-3 border-0 hover-item transition-all"
                          @click="insertTag(user)">
                          <div class="d-flex align-items-center">
                              <img :src="getAvatar(user.id, user.avatar)" 
-                                  class="rounded-circle me-3" 
-                                  style="width: 32px; height: 32px; object-fit: cover;">
+                                  class="rounded-circle me-3 shadow-sm" 
+                                  style="width: 40px; height: 40px; object-fit: cover;">
                              <div class="flex-grow-1">
-                                 <div class="fw-bold font-size-14 mb-0 item-name">{{ user.name }}</div>
+                                 <div class="fw-bold font-size-15 mb-0 item-name">{{ user.name }}</div>
+                                 
                              </div>
                          </div>
+                     </li>
+                     <li v-if="loadingMoreFriends" class="list-group-item text-center py-3 border-0">
+                         <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                      </li>
                  </ul>
              </div>
@@ -298,7 +305,7 @@
     </div>
 
     <!-- Comment Modal -->
-    <div v-if="showModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
+    <div v-if="showModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1" @click.self="closeModal">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header d-flex justify-content-between align-items-center">
@@ -308,7 +315,7 @@
                     <button class="btn" :class="sortOrder === 'latest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('latest')">Newest</button>
                     <button class="btn" :class="sortOrder === 'oldest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('oldest')">Oldest</button>
                 </div>
-                <button type="button" class="btn-close" @click="closeModal"></button>
+                <button type="button" class="btn-close btn-close-white" @click="closeModal"></button>
             </div>
           </div>
           <div class="modal-body" @scroll="handleCommentScroll">
@@ -328,31 +335,38 @@
           <div class="modal-footer p-2">
              <div class="d-flex w-100 align-items-center position-relative">
                  <input type="text" class="form-control rounded-pill border-0 bg-soft-primary" 
-                        placeholder="Write a comment..." 
+                        placeholder="Type @ to tag friends" 
                         v-model="newCommentText" 
                         @keyup.enter="submitComment"
                         @input="onCommentInput"
                         :disabled="isSubmittingComment">
                  <!-- Enhanced Suggestions Dropdown (Modal) -->
-                 <div v-if="showSuggestions && suggestions.length > 0" 
+                <div v-if="showSuggestionsModal && suggestions.length > 0" 
                       class="tag-suggestions-dropdown position-absolute bottom-100 start-0 w-100 shadow-lg mb-2 rounded-3 overflow-hidden border"
                       style="z-index: 1000; max-height: 280px;">
-                     <div class="dropdown-header-custom px-3 py-2 text-center">
+                     <div class="dropdown-header-custom px-3 py-2 d-flex justify-content-between align-items-center">
                          <small class="fw-bold font-size-12">Tag Friends</small>
+                         <i class="ri-close-line cursor-pointer font-size-18" @click="showSuggestionsModal = false"></i>
                      </div>
-                     <ul class="list-group list-group-flush m-0" style="max-height: 240px; overflow-y: auto;">
+                     <ul class="list-group list-group-flush m-0 flex-grow-1 custom-scrollbar" 
+                         style="max-height: 240px; overflow-y: auto;"
+                         @scroll="handleFriendScroll">
                          <li v-for="user in suggestions" 
                              :key="user.id" 
-                             class="list-group-item list-group-item-action cursor-pointer px-3 py-2 border-0 hover-item transition-all"
+                             class="list-group-item list-group-item-action cursor-pointer px-3 py-3 border-0 hover-item transition-all"
                              @click="insertTag(user)">
                              <div class="d-flex align-items-center">
                                  <img :src="getAvatar(user.id, user.avatar)" 
-                                      class="rounded-circle me-3" 
-                                      style="width: 32px; height: 32px; object-fit: cover;">
+                                      class="rounded-circle me-3 shadow-sm" 
+                                      style="width: 40px; height: 40px; object-fit: cover;">
                                  <div class="flex-grow-1">
-                                     <div class="fw-bold font-size-14 mb-0 item-name">{{ user.name }}</div>
+                                     <div class="fw-bold font-size-15 mb-0 item-name">{{ user.name }}</div>
+                                     
                                  </div>
                              </div>
+                         </li>
+                         <li v-if="loadingMoreFriends" class="list-group-item text-center py-3 border-0">
+                             <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                          </li>
                      </ul>
                  </div>
@@ -498,45 +512,87 @@
 
 /* Tag Suggestions Dropdown Styles */
 .tag-suggestions-dropdown {
-    background: var(--bs-body-bg, #ffffff);
-    border-color: var(--bs-border-color, rgba(0,0,0,0.1)) !important;
+    background: var(--card-bg, #ffffff) !important;
+    border: 1px solid var(--border-color, rgba(0,0,0,0.1)) !important;
+    border-radius: 12px !important;
     animation: slideUp 0.2s ease-out;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
 }
 
-/* Header with solid color for both modes */
+body.dark-mode .tag-suggestions-dropdown {
+    background: #1c1c2b !important; /* Explicit card-bg from themes.css */
+    border-color: #2b2b3f !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+}
+
 .dropdown-header-custom {
-    background-color: var(--bs-primary);
-    color: white;
-}
-
-@keyframes slideUp {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    background-color: #50b5ff !important;
+    color: white !important;
+    padding: 10px 15px;
 }
 
 /* List items */
 .tag-suggestions-dropdown .list-group-item {
-    background: var(--bs-body-bg, #ffffff);
-    color: var(--bs-body-color, #000000);
+    background: transparent !important;
+    color: var(--text-main, #212529) !important;
+    border-color: var(--border-color, rgba(0,0,0,0.05)) !important;
+    transition: background 0.2s ease;
+}
+
+body.dark-mode .tag-suggestions-dropdown .list-group-item {
+    color: #e9ecef !important; /* Explicit text-main from themes.css */
 }
 
 .hover-item:hover {
-    background-color: var(--bs-primary-bg-subtle, rgba(13, 110, 253, 0.1)) !important;
+    background-color: rgba(80, 181, 255, 0.1) !important;
+}
+
+/* Custom scrollbar for tag list */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(80, 181, 255, 0.2);
+    border-radius: 10px;
+}
+body.dark-mode .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(80, 181, 255, 0.4);
+}
+
+body.dark-mode .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%) !important;
 }
 
 /* Text colors that adapt to theme */
 .item-name {
-    color: var(--bs-body-color, #000000);
+    color: var(--text-main, #212529) !important;
 }
 
-.item-username {
-    color: var(--bs-secondary-color, #6c757d);
+body.dark-mode .item-name {
+    color: #ffffff !important;
+}
+
+/* Mobile Optimizations */
+@media (max-width: 576px) {
+    .tag-suggestions-dropdown {
+        bottom: 100% !important; /* Move it above input on mobile too */
+        margin-bottom: 5px !important;
+        position: absolute !important;
+        z-index: 2000 !important;
+        border-radius: 12px 12px 12px 12px !important;
+        max-height: 250px !important;
+        width: 100% !important;
+    }
+    
+    .tag-suggestions-dropdown ul {
+        max-height: 200px !important;
+    }
 }
 
 .transition-all {
@@ -634,8 +690,13 @@ export default {
       searchFriendQuery: '',
       showFriendPicker: false,
       loadingFriends: false,
+      friendsSkip: 0,
+      friendsTake: 20,
+      hasMoreFriends: true,
+      loadingMoreFriends: false,
       suggestions: [],
-      showSuggestions: false
+      showSuggestionsInline: false,
+      showSuggestionsModal: false
     }
   },
   watch: {
@@ -657,7 +718,7 @@ export default {
     }
 
     // Check local data first
-    const localAvatar = this.review.userAvatar || this.review.UserAvatar || this.review.avatar || this.review.Avatar || this.review.ownerAvatar || this.review.OwnerAvatar
+    const localAvatar = this.review.userAvatar || this.review.UserAvatar || this.review.avatar || this.review.Avatar || this.review.ownerAvatar || this.review.ownerAvatar
     const localName = this.review.userName || this.review.UserName || this.review.authorName || this.review.AuthorName
     
     if (localAvatar) this.authorAvatar = localAvatar
@@ -771,6 +832,7 @@ export default {
     },
     // --- Mention Logic ---
     async onCommentInput(e) {
+        const isModal = Boolean(e.target.closest('.modal'))
         const text = this.newCommentText
         const cursorPosition = e.target.selectionStart
         const lastAt = text.lastIndexOf('@', cursorPosition - 1)
@@ -778,18 +840,21 @@ export default {
         if (lastAt !== -1) {
             const query = text.substring(lastAt + 1, cursorPosition)
             if (!/\s/.test(query)) {
-                this.showSuggestions = true
+                if (isModal) this.showSuggestionsModal = true
+                else this.showSuggestionsInline = true
+                
                 if (this.friends.length === 0) await this.fetchFriends()
                 
                 const lowerQuery = query.toLowerCase()
                 this.suggestions = this.friends.filter(f => 
-                    (f.username || '').toLowerCase().includes(lowerQuery) || 
+                    (f.username || f.Username || '').toLowerCase().includes(lowerQuery) || 
                     (f.name || '').toLowerCase().includes(lowerQuery)
-                ).slice(0, 5)
+                )
                 return
             }
         }
-        this.showSuggestions = false
+        this.showSuggestionsInline = false
+        this.showSuggestionsModal = false
     },
     insertTag(user) {
          const text = this.newCommentText
@@ -818,7 +883,8 @@ export default {
                  this.taggedUsers.push({ id: user.id, name: user.name })
              }
              
-             this.showSuggestions = false
+             this.showSuggestionsInline = false
+             this.showSuggestionsModal = false
              
              this.$nextTick(() => {
                  if (input) {
@@ -827,33 +893,50 @@ export default {
              })
          }
     },
-    async fetchFriends() {
-        if (this.loadingFriends) return
-        this.loadingFriends = true
+    async fetchFriends(reset = false) {
+        if (this.loadingFriends || this.loadingMoreFriends) return
+        if (reset) {
+            this.friendsSkip = 0
+            this.hasMoreFriends = true
+            this.friends = []
+        }
+        if (!this.hasMoreFriends) return
+
+        if (this.friends.length === 0) this.loadingFriends = true
+        else this.loadingMoreFriends = true
+
         try {
-            const res = await getFriendList(0, 50)
+            const res = await getFriendList(this.friendsSkip, this.friendsTake, 2)
             if (res && res.data) {
-                const list = res.data
-                const enriched = await Promise.all(list.map(async (item) => {
-                     const myId = this.currentUser?.userId || this.currentUser?.id
-                     const fid = (item.senderId === myId) ? item.receiverId : item.senderId
-                     try {
-                         const p = await getUserProfile(fid)
-                         const u = p.data || p
-                         return {
-                             id: fid,
-                             username: u.username,
-                             name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
-                             avatar: u.avatar
-                         }
-                     } catch { return null }
+                const newList = res.data.map(item => ({
+                    id: item.friendId, // New field from backend
+                    username: item.username,
+                    name: `${item.firstName || ''} ${item.lastName || ''}`.trim() || item.username,
+                    avatar: item.avatar
                 }))
-                this.friends = enriched.filter(f => f)
+                
+                if (reset) this.friends = newList
+                else this.friends = [...this.friends, ...newList]
+
+                this.friendsSkip += this.friendsTake
+                this.hasMoreFriends = newList.length === this.friendsTake
+            } else {
+                this.hasMoreFriends = false
             }
         } catch (e) {
-            console.error(e)
+            console.error('Fetch friends error:', e)
+            this.hasMoreFriends = false
         } finally {
             this.loadingFriends = false
+            this.loadingMoreFriends = false
+        }
+    },
+    handleFriendScroll(e) {
+        const { scrollTop, scrollHeight, clientHeight } = e.target
+        if (scrollTop + clientHeight >= scrollHeight - 20) {
+            if (this.hasMoreFriends && !this.loadingMoreFriends) {
+                this.fetchFriends()
+            }
         }
     },
     formatTime(timestamp) {
