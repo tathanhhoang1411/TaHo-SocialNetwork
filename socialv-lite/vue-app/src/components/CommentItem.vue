@@ -1,14 +1,14 @@
 <template>
   <li class="d-flex mb-3">
     <div class="user-img">
-        <a :href="'/search-result/' + comment.userId" @click.prevent="goToProfile">
+        <a :href="'/user-profile/' + comment.userId" @click.prevent="goToProfile">
             <img :src="getAvatar(comment.userId, authorAvatar)" alt="userimg" class="avatar-35 rounded-circle img-fluid">
         </a>
     </div>
     <div class="comment-data-block ms-3">
         <div class="d-flex align-items-baseline">
             <h6 class="mb-1 me-2">
-                <a :href="'/search-result/' + comment.userId" @click.prevent="goToProfile" class="text-dark">{{ authorName || 'User' }}</a>
+                <a :href="'/user-profile/' + comment.userId" @click.prevent="goToProfile" class="text-dark">{{ authorName || 'User' }}</a>
             </h6>
             <span class="text-muted" style="font-size: 11px;">{{ formatTime(comment.createdAt) }}</span>
         </div>
@@ -98,7 +98,7 @@ export default {
                     const name = (u.firstName || u.lastName) 
                         ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
                         : (u.username || u.Username || `User ${id}`)
-                    replacements[`@(${id})`] = `<a href="/search-result/${id}" class="fw-bold text-primary text-decoration-none" onclick="event.stopPropagation();">@${name}</a>`
+                    replacements[`@(${id})`] = `<a href="/user-profile/${id}" class="fw-bold text-primary text-decoration-none" onclick="event.stopPropagation();">@${name}</a>`
                 }
            } catch (e) {
                 replacements[`@(${id})`] = `@User ${id}`
@@ -132,7 +132,7 @@ export default {
         return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     },
     goToProfile() {
-        this.$router.push('/search-result/' + this.comment.userId)
+        this.$router.push('/user-profile/' + this.comment.userId)
     }
   }
 }

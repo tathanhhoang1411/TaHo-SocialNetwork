@@ -3,11 +3,11 @@
     <div class="iq-friendlist-block">
       <div class="d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center">
-          <router-link :to="'/search-result/' + (friend.id || friend.userId)">
+          <router-link :to="'/user-profile/' + (friend.id || friend.userId)">
             <img :src="friend.image" alt="profile-img" class="avatar-70">
           </router-link>
           <div class="friend-info ms-3">
-            <router-link :to="'/search-result/' + (friend.id || friend.userId)">
+            <router-link :to="'/user-profile/' + (friend.id || friend.userId)">
                 <h5 class="mb-0">{{ friend.name }}</h5>
             </router-link>
             <p class="mb-0">{{ friend.friendsCount }} friends</p>

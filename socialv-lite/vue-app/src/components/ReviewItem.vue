@@ -3,7 +3,7 @@
     <div class="card-body p-0">
       <div class="row g-0 h-100">
         <!-- Part 1: Post Content -->
-        <div :class="isDetailView ? 'col-lg-8 border-end' : 'col-12'" class="p-3 d-flex flex-column" :style="isDetailView ? 'min-height: 800px;' : ''">
+        <div :class="isDetailView ? 'col-lg-8 border-end detail-post-column' : 'col-12'" class="p-3 d-flex flex-column">
           <div class="user-post-data">
         <div class="d-flex justify-content-between">
           <div class="me-3">
@@ -274,7 +274,7 @@
         </div>
         
         <!-- Part 2: Comments List (Right Column) -->
-        <div v-if="isDetailView" class="col-lg-4 bg-white d-flex flex-column border-start" style="min-height: 800px; max-height: 90vh;">
+        <div v-if="isDetailView" class="col-lg-4 bg-white d-flex flex-column border-start detail-comment-column">
              <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
                  <h6 class="mb-0 fw-bold">Comments ({{ totalComments }})</h6>
                  <div class="btn-group btn-group-sm">
@@ -1051,7 +1051,7 @@ export default {
     navigateToProfile() {
         const ownerId = this.review.OwnerID || this.review.ownerID || this.review.ownerId || this.review.userId || this.review.UserId
         if (ownerId) {
-            this.$router.push('/search-result/' + ownerId)
+            this.$router.push('/user-profile/' + ownerId)
         }
     },
     formatPrice(price) {
@@ -1317,7 +1317,7 @@ export default {
     navigateToSharedProfile() {
          const ownerId = this.sharedReview?.ownerID || this.sharedReview?.OwnerID
          if (ownerId) {
-             this.$router.push('/search-result/' + ownerId)
+             this.$router.push('/user-profile/' + ownerId)
          }
     },
     navigateToSharedPost() {
@@ -1412,3 +1412,54 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.detail-post-column, 
+.detail-comment-column {
+    min-height: 800px;
+}
+
+.detail-comment-column {
+    max-height: 90vh;
+}
+
+/* Responsive Fix for Mobile/Tablet */
+@media (max-width: 991.98px) {
+    .detail-post-column, 
+    .detail-comment-column {
+        min-height: auto !important;
+        max-height: none !important;
+    }
+    
+    .detail-comment-column {
+        border-top: 1px solid #eee;
+        border-left: none !important;
+    }
+
+    /* Reduce the massive gap in comments list on mobile */
+    .detail-comment-column .flex-grow-1.overflow-auto {
+        max-height: 600px !important;
+    }
+}
+
+.hover-item:hover {
+    background-color: rgba(14, 165, 233, 0.05) !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 10px;
+}
+
+body.dark-mode .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #333;
+}
+</style>

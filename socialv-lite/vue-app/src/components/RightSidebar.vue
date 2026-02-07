@@ -261,7 +261,7 @@ export default {
         if (String(targetId) === String(this.currentUserId)) {
             this.$router.push('/profile')
         } else {
-            this.$router.push('/search-result/' + targetId)
+            this.$router.push('/user-profile/' + targetId)
         }
     },
     onGroupCreated(group) {
