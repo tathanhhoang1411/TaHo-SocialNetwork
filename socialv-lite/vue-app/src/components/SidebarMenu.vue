@@ -134,7 +134,7 @@ export default {
             } catch (e) {}
         }
 
-        this.$router.push('/search-result/' + query)
+        this.$router.push({ path: '/search', query: { q: query } })
     },
     handleNewsfeedClick(e, navigate) {
       if (this.$route.path === '/') {

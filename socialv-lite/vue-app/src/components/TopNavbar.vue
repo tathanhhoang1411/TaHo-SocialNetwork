@@ -22,6 +22,7 @@
         </div>
         <div class="iq-navbar-icons" id="navbarSupportedContent">
           <ul class="navbar-nav  ms-auto navbar-list">
+            <!-- Mobile icons removed to avoid clutter as search is in sidebar -->
             <li>
               <a href="javascript:void(0);" class="d-flex align-items-center" @click="handleHomeClick">
                 <i class="ri-home-line"></i>
@@ -335,6 +336,7 @@ export default {
       friendRequests: [], // Keeping for compatibility
       notifications: [],
       searchQuery: '',
+      showMobileSearch: false,
       realFriendRequests: [],
       currentUserId: null,
       currentUser: null,
@@ -428,7 +430,7 @@ export default {
         if (String(userId) === String(currentId)) {
             this.$router.push('/profile')
         } else {
-            this.$router.push('/search-result/' + userId)
+            this.$router.push('/user-profile/' + userId)
         }
     },
     logout() {
@@ -440,6 +442,7 @@ export default {
         const query = this.searchQuery.trim()
         if (!query) return
 
+        this.showMobileSearch = false
         const token = localStorage.getItem('token')
         const decoded = this.decodeToken(token)
         if (decoded) {
@@ -449,7 +452,7 @@ export default {
                 return
             }
         }
-        this.$router.push('/search-result/' + query)
+        this.$router.push({ path: '/search', query: { q: query } })
     },
     decodeToken(token) {
         if (!token) return null
@@ -1019,6 +1022,46 @@ export default {
 
     .sub-drop-large {
         max-width: 350px !important;
+    }
+
+    /* Refined Mobile Search Styles */
+    .search-mobile-container {
+        background: white !important;
+        border-bottom: 1px solid #f1f1f1 !important;
+    }
+
+    body.dark-mode .search-mobile-container {
+        background: #1c1c2d !important;
+        border-bottom: 1px solid #2e2e42 !important;
+    }
+
+    .search-input-mobile {
+        background: #e5f2ff !important; /* bg-soft-primary */
+        border: none !important;
+        border-radius: 10px !important;
+        height: 45px !important;
+        padding-right: 45px !important;
+        color: #0ea5e9 !important;
+        font-weight: 500;
+    }
+
+    body.dark-mode .search-input-mobile {
+        background: #2e2e42 !important;
+        color: #f1f5f9 !important;
+    }
+
+    .search-input-mobile::placeholder {
+        color: #8da2b7 !important;
+    }
+
+    .search-mobile-btn {
+        transition: transform 0.2s ease;
+        z-index: 5;
+        cursor: pointer;
+    }
+
+    .search-mobile-btn:active {
+        transform: scale(0.9) translateY(-50%);
     }
 }
 </style>

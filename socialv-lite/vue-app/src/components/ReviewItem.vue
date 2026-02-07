@@ -22,7 +22,7 @@
                 <span v-if="taggedUsers && taggedUsers.length > 0" class="mb-0 d-inline-block text-secondary font-size-12 ms-1">
                     — with 
                     <template v-for="(user, index) in taggedUsers" :key="user.id">
-                        <a href="javascript:void(0);" @click="$router.push('/search-result/' + user.id)" class="fw-bold text-dark">{{ user.name }}</a><span v-if="index < taggedUsers.length - 1">, </span>
+                        <a href="javascript:void(0);" @click="$router.push('/user-profile/' + user.id)" class="fw-bold text-dark">{{ user.name }}</a><span v-if="index < taggedUsers.length - 1">, </span>
                     </template>
                 </span>
                 <p class="mb-0 text-primary">{{ formatTime(review.CreatedAt) }}</p>
