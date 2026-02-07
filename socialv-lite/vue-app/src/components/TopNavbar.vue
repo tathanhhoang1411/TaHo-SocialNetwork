@@ -774,7 +774,9 @@ export default {
             n.isRead = true
             if (this.unreadNotificationCount > 0) this.unreadNotificationCount--
         }
-        if (n.link && n.link !== '#') {
+        if (n.userId) {
+            this.goToUserProfile(n.userId)
+        } else if (n.link && n.link !== '#') {
             this.$router.push(n.link)
         }
     },
