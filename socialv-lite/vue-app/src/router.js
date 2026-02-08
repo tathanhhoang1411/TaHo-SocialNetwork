@@ -117,7 +117,7 @@ const routes = [
   { path: '/friends', component: FriendList },
   { path: '/group-settings/:id', component: () => import('./pages/GroupSettings.vue') },
   { path: '/search', component: () => import('./pages/SearchResult.vue') },
-  { path: '/user-profile/:id', component: () => import('./pages/SearchResult.vue'), name: 'UserProfile' },
+  { path: '/search-result/:id', component: () => import('./pages/SearchResult.vue'), name: 'UserProfile' },
   { path: '/post/:id', component: PostDetail },
   { path: '/login', component: Auth, meta: { layout: 'auth', requiresAuth: false } },
   { path: '/signup', component: Auth, meta: { layout: 'auth', requiresAuth: false } },

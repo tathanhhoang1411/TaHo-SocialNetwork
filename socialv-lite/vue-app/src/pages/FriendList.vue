@@ -174,7 +174,7 @@ export default {
       if (currentUserId && String(targetId) === String(currentUserId)) {
         this.$router.push('/profile')
       } else {
-        this.$router.push('/user-profile/' + targetId)
+        this.$router.push('/search-result/' + targetId)
       }
     }
   }

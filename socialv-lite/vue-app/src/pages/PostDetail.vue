@@ -47,12 +47,20 @@ export default {
         async fetchPost() {
             const id = this.$route.params.id
             if (!id) return
+            
+            // Ensure we start at top when navigating to a post
+            window.scrollTo(0, 0)
+
+            console.log('PostDetail: fetchPost starting for id:', id)
+            // window.alert(`POST_DETAIL_FETCH: ${id}`)
 
             this.loading = true
-            this.review = null // Clear old content during load
+            this.review = null 
 
             try {
                 const res = await getReviewById(id)
+                console.log('PostDetail: API response:', res)
+                
                 if (res && res.success && res.data) {
                     this.review = res.data
                 } else if (res && (res.ReviewId || res.reviewId)) {
@@ -60,8 +68,13 @@ export default {
                 } else {
                      this.review = res
                 }
+                
+                if (!this.review) {
+                    // window.alert('POST_DETAIL: Review is null')
+                }
             } catch (e) {
                 console.error('Failed to load post', e)
+                // window.alert(`POST_DETAIL_ERROR: ${e.message}`)
             } finally {
                 this.loading = false
             }

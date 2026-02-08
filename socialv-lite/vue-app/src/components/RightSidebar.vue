@@ -119,7 +119,11 @@ export default {
         if (b.id === 'ai-chat') return 1
         if (a.isUnread && !b.isUnread) return -1
         if (!a.isUnread && b.isUnread) return 1
-        return new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)
+        
+        const timeA = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0
+        const timeB = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0
+        
+        return timeB - timeA
       })
     },
     filteredConversations() {
@@ -261,7 +265,7 @@ export default {
         if (String(targetId) === String(this.currentUserId)) {
             this.$router.push('/profile')
         } else {
-            this.$router.push('/user-profile/' + targetId)
+            this.$router.push('/search-result/' + targetId)
         }
     },
     onGroupCreated(group) {

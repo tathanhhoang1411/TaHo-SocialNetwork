@@ -1,31 +1,37 @@
 <template>
-  <div v-if="!isAuth" class="wrapper">
-    <SidebarMenu />
-    <TopNavbar @open-chat="handleOpenChat" />
-    <RightSidebar @open-chat="handleOpenChat" @sidebar-toggle="handleSidebarToggle" />
-    <div id="content-page" class="content-page">
-      <router-view />
+  <div :class="isAuth ? 'auth-layout' : 'wrapper'">
+    <!-- Main layout components -->
+    <template v-if="!isAuth">
+      <SidebarMenu />
+      <TopNavbar @open-chat="handleOpenChat" />
+      <RightSidebar @open-chat="handleOpenChat" @sidebar-toggle="handleSidebarToggle" />
+    </template>
+
+    <!-- Unified Router View Container -->
+    <div :id="!isAuth ? 'content-page' : ''" :class="!isAuth ? 'content-page' : ''">
+      <router-view v-slot="{ Component }">
+          <component :is="Component" />
+      </router-view>
     </div>
 
-    <!-- Friend Chat Popups -->
-    <ChatPopup 
-      v-for="(user, index) in activeChats" 
-      :key="user.popupKey"
-      :user="user"
-      :offset="chatBaseOffset + (index * 320)"
-      :minimized="user.minimized"
-      @close="handleCloseChat(user.popupKey)"
-      @minimize="handleMinimizeChat(user.popupKey)"
-      @video-call="handleVideoCall"
-      @voice-call="handleVoiceCall"
-    />
-    <VideoCall ref="videoCallRef" />
-    <NotificationToast />
-    <ConfirmationModal />
-    <ImageLightbox />
-  </div>
-  <div v-else>
-    <router-view />
+    <!-- Global Floating Components -->
+    <template v-if="!isAuth">
+      <ChatPopup 
+        v-for="(user, index) in activeChats" 
+        :key="user.popupKey"
+        :user="user"
+        :offset="chatBaseOffset + (index * 320)"
+        :minimized="user.minimized"
+        @close="handleCloseChat(user.popupKey)"
+        @minimize="handleMinimizeChat(user.popupKey)"
+        @video-call="handleVideoCall"
+        @voice-call="handleVoiceCall"
+      />
+      <VideoCall ref="videoCallRef" />
+      <NotificationToast />
+      <ConfirmationModal />
+      <ImageLightbox />
+    </template>
   </div>
 </template>
 
@@ -36,7 +42,7 @@ import RightSidebar from './components/RightSidebar.vue'
 import ChatPopup from './components/ChatPopup.vue'
 import VideoCall from './components/VideoCall.vue'
 import router from './router'
-import { ref, computed, onMounted, onUnmounted, watch, provide } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, provide, onErrorCaptured } from 'vue'
 import { useRoute } from 'vue-router'
 
 import signalRService from './services/signalR'
@@ -58,6 +64,15 @@ export default {
     })
     
     const currentUserProfile = ref(null)
+
+    // Global Error Boundary for the whole app
+    onErrorCaptured((err, instance, info) => {
+      console.error('[Global Error Boundery Catch]:', err)
+      console.error('At instance:', instance)
+      console.error('Info:', info)
+      // Prevent crash from breaking the entire app if possible
+      return false 
+    })
     
     // Connect on startup IF not in auth layout
     onMounted(async () => {

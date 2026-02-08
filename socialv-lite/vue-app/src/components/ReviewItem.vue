@@ -22,10 +22,10 @@
                 <span v-if="taggedUsers && taggedUsers.length > 0" class="mb-0 d-inline-block text-secondary font-size-12 ms-1">
                     — with 
                     <template v-for="(user, index) in taggedUsers" :key="user.id">
-                        <a href="javascript:void(0);" @click="$router.push('/user-profile/' + user.id)" class="fw-bold text-dark">{{ user.name }}</a><span v-if="index < taggedUsers.length - 1">, </span>
+                        <a href="javascript:void(0);" @click="$router.push('/search-result/' + user.id)" class="fw-bold text-dark">{{ user.name }}</a><span v-if="index < taggedUsers.length - 1">, </span>
                     </template>
                 </span>
-                <p class="mb-0 text-primary">{{ formatTime(review.CreatedAt) }}</p>
+                <p class="mb-0 text-primary">{{ formatTime(review.createdAt || review.CreatedAt) }}</p>
               </div>
               <div class="card-post-toolbar">
                 <div class="dropdown">
@@ -629,6 +629,7 @@ import { toggleLike } from '../api/like'
 import { deleteReview, shareReview } from '../api/review'
 import { getFriendList } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
+import { formatTime } from '../utils/time'
 import { store } from '../store'
 import CommentItem from './CommentItem.vue'
 import UserSelectionList from './UserSelectionList.vue'
@@ -810,6 +811,7 @@ export default {
   },
   methods: {
     getAvatar,
+    formatTime,
     async fetchCurrentUser() {
         try {
             const token = localStorage.getItem('token')
@@ -939,36 +941,6 @@ export default {
             }
         }
     },
-    formatTime(dateString) {
-      if (!dateString) return ''
-      
-      // Force UTC interpretation by appending 'Z'
-      let date
-      if (dateString.endsWith('Z')) {
-          date = new Date(dateString)
-      } else {
-          date = new Date(dateString + 'Z')
-          if (isNaN(date.getTime())) {
-              date = new Date(dateString)
-          }
-      }
-
-      if (isNaN(date.getTime())) return dateString
-
-      // Adjust for server time offset (User reported +1 hour ahead)
-      // Subtract 1 hour
-      date.setHours(date.getHours() - 1)
-
-      // Use Intl.DateTimeFormat for reliable local time conversion
-      return new Intl.DateTimeFormat('en-US', {
-        year: 'numeric',
-        month: 'numeric', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      }).format(date)
-    },
     getProductImageUrl(imgRaw) {
        // Kept for backward compatibility if called directly
        return this.resolveImageUrl(imgRaw, this.review.OwnerID, this.review.ReviewId)
@@ -1051,7 +1023,7 @@ export default {
     navigateToProfile() {
         const ownerId = this.review.OwnerID || this.review.ownerID || this.review.ownerId || this.review.userId || this.review.UserId
         if (ownerId) {
-            this.$router.push('/user-profile/' + ownerId)
+            this.$router.push('/search-result/' + ownerId)
         }
     },
     formatPrice(price) {
@@ -1317,7 +1289,7 @@ export default {
     navigateToSharedProfile() {
          const ownerId = this.sharedReview?.ownerID || this.sharedReview?.OwnerID
          if (ownerId) {
-             this.$router.push('/user-profile/' + ownerId)
+             this.$router.push('/search-result/' + ownerId)
          }
     },
     navigateToSharedPost() {

@@ -209,6 +209,7 @@ import { askAI } from '../api/ai'
 import signalRService from '../services/signalR'
 import { getAvatar } from '../utils/avatar'
 import { store } from '../store'
+import { formatTime } from '../utils/time'
 import SecureImage from './SecureImage.vue'
 import SecureAudio from './SecureAudio.vue'
 
@@ -920,13 +921,7 @@ export default {
         // Optional: Call send API with a like emoji or specific type
     },
     formatTime(timestamp) {
-        if (!timestamp) return ''
-        const date = new Date(timestamp)
-        const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-        const day = String(date.getDate()).padStart(2, '0')
-        const month = String(date.getMonth() + 1).padStart(2, '0')
-        const year = date.getFullYear()
-        return `${time} ${day}/${month}/${year}`
+        return formatTime(timestamp)
     },
     isVoiceMessage(type) {
         return type === 2 || type === 3 || type === 'Voice';
@@ -947,7 +942,7 @@ export default {
         if (String(targetId) === String(currentId)) {
             this.$router.push('/profile')
         } else {
-            this.$router.push('/user-profile/' + targetId)
+            this.$router.push('/search-result/' + targetId)
         }
     },
     shouldShowDate(index) {
@@ -964,9 +959,7 @@ export default {
         return date.toLocaleDateString('en-GB'); // Always show DD/MM/YYYY
     },
     formatTimeOnly(timestamp) {
-        if (!timestamp) return ''
-        const date = new Date(timestamp)
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+        return formatTime(timestamp, { timeOnly: true })
     },
     scrollToBottom() {
       this.$nextTick(() => {

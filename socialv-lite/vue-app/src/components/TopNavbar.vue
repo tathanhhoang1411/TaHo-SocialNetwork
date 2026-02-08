@@ -301,6 +301,7 @@
 
 <script>
 import { store } from '../store'
+import { formatTime } from '../utils/time'
 import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendList, deleteFriend, unfriendUser, cancelSendFriend } from '../api/friend'
 import { getNotifications, markAsRead, markAllAsRead } from '../api/notification'
 import { getUserProfile } from '../api/auth'
@@ -319,6 +320,7 @@ export default {
       totalRequests: 0,
       totalSent: 0,
       totalFriends: 0,
+      unreadFriendCount: 0,
 
       // Pagination State
       reqPage: 0,
@@ -430,7 +432,7 @@ export default {
         if (String(userId) === String(currentId)) {
             this.$router.push('/profile')
         } else {
-            this.$router.push('/user-profile/' + userId)
+            this.$router.push('/search-result/' + userId)
         }
     },
     logout() {
@@ -769,16 +771,31 @@ export default {
         }
     },
     async handleNotificationClick(n) {
+        const link = n.link || '#'
+        const userId = n.userId || 0
+        console.log('Notification clicked debug:', { id: n.id, type: n.type, link, userId })
+        
+        // Final navigation logic
+        const navigate = () => {
+            if (link && link !== '#') {
+                this.$router.push(link)
+            } else if (userId) {
+                this.goToUserProfile(userId)
+            }
+        }
+
         if (!n.isRead) {
-            await markAsRead(n.id)
-            n.isRead = true
-            if (this.unreadNotificationCount > 0) this.unreadNotificationCount--
+            try {
+                // Call markAsRead but don't wait for it to block navigation if it's slow/fails
+                markAsRead(n.id).catch(e => console.error('Silent fail markAsRead:', e))
+                n.isRead = true
+                if (this.unreadNotificationCount > 0) this.unreadNotificationCount--
+            } catch (e) {
+                console.error('Error in click handler read status:', e)
+            }
         }
-        if (n.userId) {
-            this.goToUserProfile(n.userId)
-        } else if (n.link && n.link !== '#') {
-            this.$router.push(n.link)
-        }
+
+        navigate()
     },
     async handleMarkAllRead(category = 'all') {
         await markAllAsRead()
@@ -792,17 +809,7 @@ export default {
         this.unreadNotificationCount = this.notifications.filter(n => !n.isRead).length
     },
     formatTime(dateStr) {
-        if (!dateStr) return ''
-        const date = new Date(dateStr)
-        if (isNaN(date.getTime())) return ''
-        const now = new Date()
-        const diffInMs = now - date
-        const diffInMins = Math.floor(diffInMs / 60000)
-        if (diffInMins < 1) return 'Just now'
-        if (diffInMins < 60) return `${diffInMins}m ago`
-        const diffInHours = Math.floor(diffInMins / 60)
-        if (diffInHours < 24) return `${diffInHours}h ago`
-        return date.toLocaleDateString()
+        return formatTime(dateStr, true)
     }
   },
   created() {

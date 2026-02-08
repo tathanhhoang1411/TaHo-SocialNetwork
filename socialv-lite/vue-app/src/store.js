@@ -14,6 +14,7 @@ export const store = reactive({
         }
     ],
     theme: localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+    targetCommentId: null, // For highlighting specific comments after navigation
     updateConversations(newConversations) {
         const aiEntry = this.conversations.find(c => c.id === 'ai-chat')
         this.conversations = aiEntry ? [aiEntry, ...newConversations] : newConversations

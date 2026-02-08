@@ -589,7 +589,7 @@ export default {
         }
     },
     goToProfile(id) {
-      this.$router.push('/user-profile/' + id)
+      this.$router.push('/search-result/' + id)
     },
     resetSearchState() {
         this.resetSearch()

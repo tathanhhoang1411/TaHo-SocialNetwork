@@ -13,10 +13,10 @@
     <div class="card-body p-3">
       <ul class="profile-img-gallary p-0 m-0 list-unstyled">
         <li v-for="friend in friends.slice(0, 9)" :key="friend.id" class="friend-item">
-          <router-link :to="'/user-profile/' + friend.id">
+          <router-link :to="'/search-result/' + friend.id">
             <img :src="getAvatar(friend.id, friend.avatar)" alt="friend-img" class="img-fluid rounded border shadow-sm" />
           </router-link>
-          <router-link :to="'/user-profile/' + friend.id">
+          <router-link :to="'/search-result/' + friend.id">
             <h6 class="mt-1 text-center font-size-11 text-truncate text-dark">{{ friend.name }}</h6>
           </router-link>
         </li>
