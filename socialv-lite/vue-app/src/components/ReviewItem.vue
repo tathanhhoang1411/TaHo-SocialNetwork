@@ -298,6 +298,9 @@
                   <div v-if="!loadingComments && comments.length === 0" class="text-center py-5 text-secondary">
                        <i class="ri-chat-1-line font-size-32 d-block mb-2"></i>
                        No comments yet.
+                       <div class="mt-2 text-danger font-size-12">
+                           DEBUG: comments.length = {{ comments.length }}, totalComments = {{ totalComments }}, hasMoreComments = {{ hasMoreComments }}
+                       </div>
                   </div>
              </div>
         </div>
@@ -749,6 +752,7 @@ export default {
         }
     }
     // Load comment count immediately
+    console.log('[ReviewItem] mounted - calling loadComments, ReviewId:', this.review.ReviewId)
     this.loadComments()
     
     // If Detail View, we might want to ensure we have comments loaded or keep loading logic consistent
@@ -978,11 +982,16 @@ export default {
         this.hasMoreComments = true
     },
     async loadComments() {
-        if (this.loadingComments || !this.hasMoreComments) return
+        console.log('[ReviewItem] loadComments called - loadingComments:', this.loadingComments, 'hasMoreComments:', this.hasMoreComments)
+        if (this.loadingComments || !this.hasMoreComments) {
+            console.log('[ReviewItem] loadComments returning early')
+            return
+        }
         
         try {
             this.loadingComments = true
             const res = await getListCommentByReviewID(this.review.ReviewId, this.skipComments, this.takeComments)
+            console.log('[ReviewItem] loadComments response:', res)
             if (res && res.success) {
                 let newComments = []
                 // Check if response has total field directly or nested
@@ -996,11 +1005,16 @@ export default {
                     newComments = res.data
                 }
                 
+                console.log('[ReviewItem] newComments:', newComments)
+                console.log('[ReviewItem] totalComments:', this.totalComments)
+                
                 if (newComments.length > 0) {
                      this.comments = [...this.comments, ...newComments]
                      this.sortComments() // Keep entire list sorted based on preference
                      this.skipComments += newComments.length
                 }
+                
+                console.log('[ReviewItem] this.comments after update:', this.comments)
                 
                 if (newComments.length < this.takeComments) {
                     this.hasMoreComments = false
@@ -1009,6 +1023,7 @@ export default {
                 this.hasMoreComments = false
             }
         } catch (e) {
+            console.error('[ReviewItem] loadComments error:', e)
             this.hasMoreComments = false
         } finally {
             this.loadingComments = false

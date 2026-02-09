@@ -12,7 +12,7 @@
             </h6>
             <span class="text-muted" style="font-size: 11px;">{{ formatTime(comment.createdAt || comment.CreatedAt) }}</span>
         </div>
-        <p class="mb-0" v-html="formattedText || comment.commentText"></p>
+        <p class="mb-0" v-html="formattedText || comment.commentText || comment.CommentText"></p>
     </div>
   </li>
 </template>
@@ -69,12 +69,13 @@ export default {
   },
   methods: {
     getAvatar,
+    formatTime,
     async processText() {
-       if (!this.comment.commentText) {
+       const text = this.comment.commentText || this.comment.CommentText
+       if (!text) {
            this.formattedText = ''
            return
        }
-       let text = this.comment.commentText
        
        // Regex for @(id) format (New) and @username (Legacy)
        const idRegex = /@\((\d+)\)/g
