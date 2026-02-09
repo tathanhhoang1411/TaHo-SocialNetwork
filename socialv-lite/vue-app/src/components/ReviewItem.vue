@@ -1,9 +1,9 @@
 <template>
-  <div class="card card-block card-stretch card-height">
-    <div class="card-body p-0">
+  <div class="card card-block card-stretch card-height mb-0" :class="{ 'h-100': isDetailView }">
+    <div class="card-body p-0" :class="{ 'h-100': isDetailView }">
       <div class="row g-0 h-100">
         <!-- Part 1: Post Content -->
-        <div :class="isDetailView ? 'col-lg-8 border-end detail-post-column' : 'col-12'" class="p-3 d-flex flex-column">
+        <div :class="isDetailView ? 'col-lg-8 border-end detail-post-column h-100 custom-scrollbar' : 'col-12'" class="p-3 d-flex flex-column" :style="isDetailView ? 'overflow-y: auto;' : ''">
           <div class="user-post-data">
         <div class="d-flex justify-content-between">
           <div class="me-3">
@@ -274,23 +274,23 @@
         </div>
         
         <!-- Part 2: Comments List (Right Column) -->
-        <div v-if="isDetailView" class="col-lg-4 bg-white d-flex flex-column border-start detail-comment-column">
-             <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+        <div v-if="isDetailView" class="col-lg-4 bg-white d-flex flex-column border-start detail-comment-column h-100">
+             <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center" style="flex-shrink: 0;">
                  <h6 class="mb-0 fw-bold">Comments ({{ totalComments }})</h6>
                  <div class="btn-group btn-group-sm">
                     <button class="btn p-1 px-2" :class="sortOrder === 'latest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('latest')">Newest</button>
                     <button class="btn p-1 px-2" :class="sortOrder === 'oldest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('oldest')">Oldest</button>
                 </div>
              </div>
-             <div class="flex-grow-1 overflow-auto custom-scrollbar p-3" style="max-height: 750px;">
+             <div class="flex-grow-1 overflow-auto custom-scrollbar p-3" @scroll="handleCommentScroll" style="flex: 1 1 auto; overflow-y: auto;">
                   <div v-if="loadingComments && comments.length === 0" class="text-center py-5">
                        <div class="spinner-border text-primary" role="status"></div>
                   </div>
                   <ul class="list-inline m-0 p-0">
                      <CommentItem v-for="comment in comments" :key="comment.commentId || comment.id" :comment="comment"></CommentItem>
                   </ul>
-                  <div v-if="hasMoreComments && !loadingComments && comments.length > 0" class="text-center py-3">
-                       <button class="btn btn-sm btn-soft-primary rounded-pill mb-4" @click="loadComments">Load More</button>
+                  <div v-if="loadingComments && comments.length > 0" class="text-center py-3">
+                       <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
                   </div>
                   <div v-if="!hasMoreComments && comments.length > 0" class="text-center py-3 text-secondary font-size-12">
                        End of comments
@@ -298,21 +298,18 @@
                   <div v-if="!loadingComments && comments.length === 0" class="text-center py-5 text-secondary">
                        <i class="ri-chat-1-line font-size-32 d-block mb-2"></i>
                        No comments yet.
-                       <div class="mt-2 text-danger font-size-12">
-                           DEBUG: comments.length = {{ comments.length }}, totalComments = {{ totalComments }}, hasMoreComments = {{ hasMoreComments }}
-                       </div>
                   </div>
              </div>
         </div>
       </div>
     </div>
 
-    <!-- Comment Modal -->
-    <div v-if="showModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1" @click.self="closeModal">
-      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-          <div class="modal-header d-flex justify-content-between align-items-center">
-            <h5 class="modal-title">Comments</h5>
+    <!-- Comment Modal (v2.0 - Infinite Scroll) -->
+    <div v-if="showModal" class="modal fade show d-block" style="background: rgba(0,0,0,0.5); z-index: 1050;" tabindex="-1" @click.self="closeModal">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
+        <div class="modal-content" style="max-height: 80vh; display: flex; flex-direction: column;">
+          <div class="modal-header d-flex justify-content-between align-items-center" style="flex-shrink: 0;">
+            <h5 class="modal-title">Comments ({{ totalComments }})</h5>
             <div class="d-flex align-items-center">
                 <div class="btn-group btn-group-sm me-3">
                     <button class="btn" :class="sortOrder === 'latest' ? 'btn-primary' : 'btn-soft-primary'" @click="setSortOrder('latest')">Newest</button>
@@ -321,15 +318,15 @@
                 <button type="button" class="btn-close btn-close-white" @click="closeModal"></button>
             </div>
           </div>
-          <div class="modal-body" @scroll="handleCommentScroll">
+          <div class="modal-body" @scroll="handleCommentScroll" style="overflow-y: auto; flex: 1 1 auto; max-height: calc(80vh - 140px);">
             <ul class="list-inline m-0 p-0">
                 <CommentItem v-for="comment in comments" :key="comment.commentId || comment.id" :comment="comment" />
             </ul>
-             <div v-if="loadingComments" class="text-center py-2">
+             <div v-if="loadingComments && comments.length > 0" class="text-center py-2">
                  <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
              </div>
              <div v-if="!hasMoreComments && comments.length > 0" class="text-center py-2 text-secondary font-size-12">
-                 No more comments
+                 End of comments
              </div>
              <div v-if="!loadingComments && comments.length === 0" class="text-center py-3 text-secondary">
                  No comments yet.
@@ -618,6 +615,40 @@ body.dark-mode .item-name {
 
 .tag-suggestions-dropdown ul::-webkit-scrollbar-thumb:hover {
     background: var(--bs-secondary, #555);
+}
+
+/* Hide body scrollbar when modal is open */
+body:has(.modal.show) {
+    overflow: hidden !important;
+}
+
+/* Hide body scrollbar when in detail view (PostDetail page) - Desktop Only */
+@media (min-width: 992px) {
+    body:has(.detail-comment-column) {
+        overflow: hidden !important;
+    }
+}
+
+/* Mobile Fixes for Post Detail stacking */
+@media (max-width: 991px) {
+    .detail-post-column.h-100,
+    .detail-comment-column.h-100,
+    .card.h-100,
+    .card-body.h-100,
+    .row.h-100 {
+        height: auto !important;
+        overflow: visible !important;
+    }
+    
+    .detail-post-column {
+        border-right: none !important;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .detail-comment-column {
+        border-left: none !important;
+        min-height: 300px; /* Ensure comment section has basic height */
+    }
 }
 </style>
 

@@ -37,7 +37,7 @@ export default {
       formattedText: ''
     }
   },
-  async mounted() {
+  mounted() {
     this.processText()
     
     // Check local data first
@@ -47,9 +47,9 @@ export default {
     if (localAvatar) this.authorAvatar = localAvatar
     if (localName) this.authorName = localName
 
+    // Fetch user profile asynchronously without blocking render
     if ((!this.authorAvatar || !this.authorName) && this.comment.userId) {
-        try {
-            const user = await getUserProfile(this.comment.userId)
+        getUserProfile(this.comment.userId).then(user => {
             if (user) {
                 const userData = user.data || user
                 this.authorName = (userData.firstName || userData.lastName) 
@@ -58,8 +58,9 @@ export default {
                 
                 this.authorAvatar = userData.avatar || userData.Avatar
             }
-        } catch (e) {
-        }
+        }).catch(() => {
+            // Silently fail, use default values
+        })
     }
   },
   watch: {
