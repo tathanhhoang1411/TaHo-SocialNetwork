@@ -287,6 +287,8 @@ const startCall = async (user, type = 'video') => {
             currentCallId = res.callId || res.CallId || res;
         }
     } catch (err) {
+        console.error('[VideoCall] startCall failed (Camera/Mic access denied):', err);
+        store.addNotification('Could not access camera or microphone.', 'danger');
         cleanup();
     }
 };
@@ -402,6 +404,8 @@ const acceptCall = async () => {
         
         await signalRService.answerCall(currentCallId, targetId, true);
     } catch (err) {
+        console.error('[VideoCall] acceptCall failed (Camera/Mic access denied or locked):', err);
+        store.addNotification('Could not access camera or microphone. If you are testing in 2 tabs, the camera might be locked by the first tab.', 'danger');
         cleanup();
     }
 };
@@ -486,7 +490,7 @@ const extractSignalingData = (args) => {
         }
 
         // Tìm trong các trường bọc (Bổ sung 'offer' và 'answer' theo log thực tế)
-        const possibleFields = ['offer', 'answer', 'signal', 'Signal', 'data', 'Data', 'candidate', 'Candidate'];
+        const possibleFields = ['offer', 'answer', 'signal', 'Signal', 'data', 'Data', 'candidate', 'Candidate', 'Offer', 'Answer'];
         for (const f of possibleFields) {
             if (current[f]) {
                 const nested = tryParse(current[f]);
@@ -513,7 +517,10 @@ const handleWebRTCOffer = (args) => {
         }
 
         if (peer && !peer.destroyed) {
-            peer.signal(offer);
+            // Clean custom properties before passing to simple-peer
+            const cleanOffer = { ...offer };
+            delete cleanOffer.callType;
+            peer.signal(cleanOffer);
         } else {
             signalingQueue.push(offer);
         }
@@ -531,7 +538,9 @@ const handleWebRTCAnswer = (args) => {
         }
 
         if (peer && !peer.destroyed) {
-            peer.signal(answer);
+            const cleanAnswer = { ...answer };
+            delete cleanAnswer.callType;
+            peer.signal(cleanAnswer);
         } else {
             signalingQueue.push(answer);
         }
@@ -543,7 +552,9 @@ const handleICECandidate = (args) => {
         const rawData = extractSignalingData(args);
         const candidate = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
         if (peer && !peer.destroyed) {
-            peer.signal(candidate);
+            const cleanCandidate = { ...candidate };
+            delete cleanCandidate.callType;
+            peer.signal(cleanCandidate);
         } else {
             signalingQueue.push(candidate);
         }
@@ -660,13 +671,13 @@ const endCall = async () => {
         console.log(`[VideoCall] User initiated endCall to target: ${id}`);
         // Robust multi-method termination
         try {
-            await signalRService.endCall(id);
+            await signalRService.endCall(id, currentCallId);
         } catch (err) {
             console.warn('[VideoCall] Primary endCall failed, forcing fallback Hub methods');
             const fallbacks = ['endcall', 'RejectCall', 'rejectcall', 'HangUp', 'hangup', 'CancelCall', 'CancelCallSync'];
             for (const method of fallbacks) {
                 try {
-                    await signalRService.connection.invoke(method, String(id));
+                    await signalRService.connection.invoke(method, String(id), String(currentCallId));
                     console.log(`[VideoCall] Fallback ${method} succeeded`);
                     break;
                 } catch (e) {}

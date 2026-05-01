@@ -163,13 +163,13 @@ class SignalRService {
         }
     }
 
-    async endCall(targetUserId) {
-        console.log(`[SignalR] Invoking EndCall to ${targetUserId}`)
+    async endCall(targetUserId, callId = '') {
+        console.log(`[SignalR] Invoking EndCall to ${targetUserId} with callId ${callId}`)
         try {
-            await this.connection.invoke('EndCall', String(targetUserId))
+            await this.connection.invoke('EndCall', String(targetUserId), String(callId))
         } catch (err) {
             console.warn('[SignalR] EndCall failed, trying lowercase:', err.message)
-            await this.connection.invoke('endcall', String(targetUserId))
+            await this.connection.invoke('endcall', String(targetUserId), String(callId))
         }
     }
 
