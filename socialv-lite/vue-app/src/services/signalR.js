@@ -1,4 +1,5 @@
 import * as signalR from '@microsoft/signalr'
+import { store } from '../store'
 
 class SignalRService {
     connection = null
@@ -33,6 +34,17 @@ class SignalRService {
 
             const message = args.length === 1 ? args[0] : args;
             this.lastMessage = message
+
+            // Global online status handling
+            const ev = eventName.toLowerCase()
+            if (ev === 'receiveonlineusers') {
+                store.setOnlineUsers(message)
+            } else if (ev === 'useronline') {
+                store.setUserOnline(message)
+            } else if (ev === 'useroffline') {
+                store.setUserOffline(message)
+            }
+
             this._triggerEvent(eventName, message)
         }
 
@@ -46,7 +58,8 @@ class SignalRService {
             'CallAnswered', 'CallAccepted', 'CallRejected', 'CallEnded', 'HangUp', 'RejectCall',
             'callanswered', 'callaccepted', 'callrejected', 'callended', 'hangup', 'rejectcall',
             'callinitiated', 'CallInitiated',
-            'receivenotification', 'ReceiveNotification'
+            'receivenotification', 'ReceiveNotification',
+            'ReceiveOnlineUsers', 'receiveonlineusers', 'UserOnline', 'useronline', 'UserOffline', 'useroffline'
         ]
         names.forEach(name => this.connection.on(name, (...args) => handleIncoming(name, ...args)))
 

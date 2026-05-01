@@ -288,5 +288,23 @@ export const store = reactive({
     hideLightbox() {
         this.lightboxState.show = false
         this.lightboxState.image = ''
+    },
+    // Global Online Status System
+    onlineUserIds: new Set(),
+    setOnlineUsers(userIds) {
+        this.onlineUserIds = new Set(userIds.map(id => String(id)))
+        // console.log('[Store] Initial online users:', this.onlineUserIds.size)
+    },
+    setUserOnline(userId) {
+        if (!userId) return
+        this.onlineUserIds.add(String(userId))
+    },
+    setUserOffline(userId) {
+        if (!userId) return
+        this.onlineUserIds.delete(String(userId))
+    },
+    isUserOnline(userId) {
+        if (!userId) return false
+        return this.onlineUserIds.has(String(userId))
     }
 })

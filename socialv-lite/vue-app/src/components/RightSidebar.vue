@@ -32,7 +32,7 @@
                 <div v-for="c in pagedConversations" :key="'conv-' + c.id" 
                      :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
                      @click="handleOpenChat(c)">
-                  <div class="iq-profile-avatar status-online position-relative cursor-pointer" @click.stop="goToUserProfile(c)">
+                  <div :class="['iq-profile-avatar', 'position-relative', 'cursor-pointer', (c.id === 'ai-chat' || store.isUserOnline(c.receiverId) || c.isGroup) ? 'status-online' : 'status-offline']" @click.stop="goToUserProfile(c)">
                     <!-- Composite Avatar for Groups -->
                     <div v-if="c.isGroup && c.participants && c.participants.length > 0" class="composite-avatar-sidebar">
                       <img v-for="(p, i) in c.participants.slice(0, 4)" :key="p.id" 
@@ -109,6 +109,9 @@ export default {
     }
   },
   computed: {
+    store() {
+      return store
+    },
     conversations() {
         return store.conversations
     },

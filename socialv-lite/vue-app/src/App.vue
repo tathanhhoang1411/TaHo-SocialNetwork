@@ -297,4 +297,67 @@ export default {
 </script>
 
 <style>
+/* Global Presence Indicators */
+.iq-profile-avatar.status-online:before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: #2dcdb2;
+    border: 2px solid var(--bs-card-bg, #ffffff);
+    border-radius: 50%;
+    bottom: -1px;
+    right: -1px;
+    z-index: 1;
+    animation: pulse-green 2s infinite;
+}
+
+@keyframes pulse-green {
+	0% { box-shadow: 0 0 0 0 rgba(45, 205, 178, 0.7); }
+	70% { box-shadow: 0 0 0 6px rgba(45, 205, 178, 0); }
+	100% { box-shadow: 0 0 0 0 rgba(45, 205, 178, 0); }
+}
+
+.iq-profile-avatar.status-offline:before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: #eef1f6;
+    border: 2px solid #8e98a3;
+    border-radius: 50%;
+    bottom: -1px;
+    right: -1px;
+    z-index: 1;
+}
+
+/* Dark mode specific overrides */
+body.dark-mode .iq-profile-avatar.status-online:before {
+    border-color: #1a1d20; /* Dark sidebar/card bg */
+}
+
+body.dark-mode .iq-profile-avatar.status-offline:before {
+    background: #1a1d20; /* Hollow center matching dark bg */
+    border-color: #6c757d; /* Subtle dark gray border */
+}
+
+/* Global Dark Mode Background Softening */
+body.dark-mode {
+    background-color: #151820 !important; /* Softer, less pitch-black background */
+    color: #e2e8f0;
+}
+
+/* Better UI/UX separation for Cards (Posts) in Dark Mode */
+body.dark-mode .card {
+    background-color: #1e222d !important; /* Elevated, elegant dark slate color */
+    border: 1px solid rgba(255, 255, 255, 0.04) !important; /* Very subtle border */
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important; /* Elegant, soft shadow for depth */
+    margin-bottom: 1.5rem; /* Ensure consistent spacing between cards */
+}
+
+/* Specifically for Feed items to ensure clear boundaries */
+body.dark-mode .user-post-data,
+body.dark-mode .comment-area {
+    border-color: rgba(255, 255, 255, 0.05) !important;
+}
 </style>

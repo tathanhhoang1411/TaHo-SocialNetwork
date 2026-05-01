@@ -2,7 +2,7 @@
   <div class="chat-popup shadow" :style="{ right: offset + 'px' }">
     <div class="chat-header d-flex align-items-center justify-content-between p-2 bg-primary text-white">
       <div class="d-flex align-items-center cursor-pointer" @click="handleHeaderClick">
-        <div class="iq-profile-avatar status-online avatar-35 me-2">
+        <div :class="['iq-profile-avatar', 'avatar-35', 'me-2', (user.id === 'ai-chat' || store.isUserOnline(user.receiverId || user.userId || user.id) || user.isGroup) ? 'status-online' : 'status-offline']">
           <!-- Composite Avatar for Groups -->
           <div v-if="user.isGroup && user.participants && user.participants.length > 0" class="composite-avatar">
             <img v-for="(p, i) in user.participants.slice(0, 4)" :key="p.id" 
@@ -17,7 +17,9 @@
            <small v-if="user.isGroup" class="font-size-11 text-white-50">
              {{ user.participants ? user.participants.length : 0 }} members
            </small>
-           <small v-else class="font-size-11 text-white-50">Online</small>
+           <small v-else class="font-size-11 text-white-50">
+             {{ (user.id === 'ai-chat' || store.isUserOnline(user.receiverId || user.userId || user.id)) ? 'Online' : 'Offline' }}
+           </small>
         </div>
       </div>
       <div class="chat-header-icons d-flex align-items-center ms-2">
@@ -366,6 +368,9 @@ export default {
     }
   },
   computed: {
+    store() {
+      return store
+    },
     previewImageUrl() {
         if (this.selectedFile && this.selectedFileType === 1) {
             return URL.createObjectURL(this.selectedFile)
@@ -1138,26 +1143,6 @@ export default {
 .chat-header {
   height: 55px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-.iq-profile-avatar.status-online:before {
-    content: '';
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: #2dcdb2;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    bottom: 0;
-    right: 0;
-    z-index: 1;
-    animation: pulse-green 2s infinite;
-}
-
-@keyframes pulse-green {
-	0% { box-shadow: 0 0 0 0 rgba(45, 205, 178, 0.7); }
-	70% { box-shadow: 0 0 0 6px rgba(45, 205, 178, 0); }
-	100% { box-shadow: 0 0 0 0 rgba(45, 205, 178, 0); }
 }
 
 .header-icon {

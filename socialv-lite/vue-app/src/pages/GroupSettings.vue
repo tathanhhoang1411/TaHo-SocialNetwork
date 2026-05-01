@@ -49,7 +49,7 @@
                         <div class="member-item-premium d-flex align-items-center p-3 bg-white border rounded shadow-sm hover-shadow transition-all">
                           <div class="position-relative">
                             <img :src="getAvatarUrl(resolveId(p), resolveAvatar(p))" class="rounded-circle avatar-50 border me-3 cursor-pointer" @click="goToProfile(resolveId(p))">
-                            <span class="avatar-status bg-success border border-white rounded-circle"></span>
+                            <span :class="['avatar-status', 'border', 'border-white', 'rounded-circle', store.isUserOnline(resolveId(p)) ? 'bg-success' : 'bg-secondary']"></span>
                           </div>
                           <div class="flex-grow-1 overflow-hidden">
                             <h6 class="mb-0 text-truncate font-size-15 fw-600 cursor-pointer hover-text-primary" @click="goToProfile(resolveId(p))">{{ resolveName(p) }}</h6>
@@ -199,6 +199,9 @@ export default {
     }
   },
   computed: {
+    store() {
+      return store
+    },
     filteredFriends() {
       const q = this.searchQuery.toLowerCase().trim()
       const existingMemberIds = new Set((this.group?.participants || []).map(p => String(p.id || p.userId).toLowerCase()))

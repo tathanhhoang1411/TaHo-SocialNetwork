@@ -94,7 +94,7 @@
                             <div class="d-flex align-items-center cursor-pointer" @click.stop="goToUserProfile(friend.id)">
                                 <div class="position-relative">
                                     <img class="avatar-40 rounded" :src="friend.img" alt="">
-                                    <span class="status-online" style="position:absolute; bottom:0; right:0; width:10px; height:10px; background:#198754; border-radius:50%; border:2px solid #fff;"></span>
+                                    <span v-if="store.isUserOnline(friend.id)" class="status-online" style="position:absolute; bottom:0; right:0; width:10px; height:10px; background:#198754; border-radius:50%; border:2px solid #fff;"></span>
                                 </div>
                                 <div class="ms-3">
                                     <h6 class="mb-0 ">{{ friend.name }}</h6>
@@ -351,6 +351,9 @@ export default {
     }
   },
   computed: {
+    store() {
+      return store
+    },
     unreadConversations() {
       return store.conversations
         .filter(c => c.isUnread)
