@@ -1,19 +1,39 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SocialV Vue</title>
-    <link rel="shortcut icon" href="assets/favicon.ico" />
-    
-    <script type="module" crossorigin src="./assets/index-CD39o6LW.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B4v6g53O.css">
-  </head>
-  <body>
-    <div id="app"></div>
 
-    <script src="assets/js/libs.min.js"></script>
-    <script src="assets/js/slider.js"></script>
-    <script src="assets/js/app.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialV Vue</title>
+  <link rel="icon" type="image/png" href="/assets/images/logo-taho.png" />
+  <link rel="stylesheet" href="/assets/css/libs.min.css">
+  <link rel="stylesheet" href="/assets/vendor/line-awesome/dist/line-awesome/css/line-awesome.min.css">
+  <link rel="stylesheet" href="/assets/vendor/remixicon/fonts/remixicon.css">
+  <link rel="stylesheet" href="/assets/css/socialv.css?v=4.0.0">
+
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <script type="module" crossorigin src="/assets/index-DnCell6e.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DuBgA-SC.css">
+</head>
+
+<body>
+  <!-- Early Theme Detection Script (Prevents Flash of Inaccurate Theme) -->
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.body.classList.add('dark-mode');
+      }
+    })();
+  </script>
+  <div id="app"></div>
+
+  <script src="/assets/js/libs.min.js"></script>
+  <script src="/assets/js/slider.js"></script>
+  <script src="/assets/js/app.js"></script>
+</body>
+
 </html>

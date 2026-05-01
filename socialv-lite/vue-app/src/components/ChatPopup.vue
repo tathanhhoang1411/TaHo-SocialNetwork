@@ -385,7 +385,7 @@ export default {
         const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
         
         const isMatch = activeConvId && String(msgConvId) === String(activeConvId)
-        const isFriendMatch = !activeConvId && this.user.role === 'Friend' && 
+        const isFriendMatch = !activeConvId && (this.user.role === 'Friend' || this.user.role === 'User') && 
                              (String(senderId) === String(this.user.id) || String(receiverId) === String(this.user.id))
 
         if (isMatch || isFriendMatch) {
@@ -523,7 +523,7 @@ export default {
             // Gắn ID (Ép kiểu về Number để tránh lỗi định dạng JSON)
             if (activeConvId) {
                 payload.conversationId = Number(activeConvId)
-            } else if (this.user.role === 'Friend') {
+            } else if (this.user.role === 'Friend' || this.user.role === 'User') {
                 payload.receiverId = Number(this.user.id)
             }
             
@@ -767,8 +767,8 @@ export default {
                 type: typeToSend
             }
             
-            // Handle sending to a friend (new conversation)
-            if (!activeConvId && this.user.role === 'Friend') {
+            // Handle sending to a friend/user (new conversation)
+            if (!activeConvId && (this.user.role === 'Friend' || this.user.role === 'User')) {
                 payload.receiverId = Number(this.user.id)
             }
 
@@ -784,10 +784,11 @@ export default {
                 if (data && (data.id || data.messageId)) {
                     msg.id = data.id || data.messageId
                 }
-                // Ensure content path is synced (optional, but good for consistency)
-                if (data && data.content) {
-                   // Only update if it's not a blob URL or if we want to valid link
-                   // msg.content = data.content 
+                // If a new conversation was created, refresh sidebar
+                const newConvId = data && (data.conversationId || data.ConversationId)
+                if (newConvId && !this.user.conversationId) {
+                    this.user.conversationId = newConvId
+                    store.fetchConversations()
                 }
             }
         } catch (err) {
@@ -821,7 +822,7 @@ export default {
       
       const payload = {
         conversationId: activeConvId || null,
-        receiverId: activeConvId ? null : (this.user.role === 'Friend' ? this.user.id : null),
+        receiverId: activeConvId ? null : ((this.user.role === 'Friend' || this.user.role === 'User') ? this.user.id : null),
         content: content,
         type: 0,
         messageType: 0 
@@ -837,8 +838,11 @@ export default {
         const newConvId = data.conversationId || data.ConversationId
         
         // Sync Conversation Context
-        if (newConvId && !this.user.conversationId) {
+        const isNewConversation = newConvId && !this.user.conversationId
+        if (isNewConversation) {
             this.user.conversationId = newConvId
+            // Refresh sidebar so new conversation appears immediately
+            store.fetchConversations()
         }
         
         // Sync Optimistic Message with Real ID

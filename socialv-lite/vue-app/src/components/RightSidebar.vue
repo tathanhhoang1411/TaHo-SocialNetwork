@@ -179,17 +179,19 @@ export default {
             const convId = m.conversationId || m.ConversationId
             const senderId = m.senderId || m.SenderId
             
-            if (senderId && String(senderId) !== String(this.currentUserId)) {
+            if (senderId) {
                 const msgId = m.id || m.Id || m.messageId || m.MessageId
                 if (msgId && this.processedMessageIds.has(String(msgId))) return
                 if (msgId) this.processedMessageIds.add(String(msgId))
 
                 const conv = store.conversations.find(c => String(c.id) === String(convId))
                 if (conv) {
-                    conv.isUnread = true
-                    if (typeof conv.unreadCount !== 'number') conv.unreadCount = 0
-                    conv.unreadCount++
                     conv.lastMessageAt = m.createdAt || m.CreatedAt || new Date().toISOString()
+                    if (String(senderId) !== String(this.currentUserId)) {
+                        conv.isUnread = true
+                        if (typeof conv.unreadCount !== 'number') conv.unreadCount = 0
+                        conv.unreadCount++
+                    }
                 } else {
                     this.fetchConversations(false) // Reload if new conversation
                 }

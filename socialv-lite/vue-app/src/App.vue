@@ -192,7 +192,12 @@ export default {
           )
           
           if (existingConv) {
-              user = { ...existingConv }
+              // Merge: preserve display info (name, img) from original user object if richer
+              user = { 
+                  ...existingConv,
+                  name: user.name || existingConv.name,
+                  img: user.img || existingConv.img
+              }
           }
       }
       
