@@ -106,35 +106,32 @@ const fetchFriends = async () => {
     loading.value = true
     const myId = getCurrentUserId()
     try {
-        const { getUserProfile } = await import('../api/auth')
         const res = await getFriendList(0, 100, 2) // Status 2 is Accepted
         const data = Array.isArray(res) ? res : (res.data || res.success && res.data || [])
         
         console.log('[CreateGroupModal] Raw friendships count:', data.length)
 
-        const profiles = await Promise.all(data.map(async (item) => {
+        const profiles = data.map(item => {
+            // Because backend already enriches FriendsDto with FirstName, LastName, Username, Avatar
+            // We just need to map it directly
             const sid = item.senderId || item.SenderId
             const rid = item.receiverId || item.ReceiverId
             const otherId = String(sid) === String(myId) ? rid : sid
             
             if (!otherId) return null
 
-            try {
-                const profileRes = await getUserProfile(otherId)
-                const u = profileRes.data || profileRes
-                if (u && (u.userId || u.id)) {
-                    return {
-                        id: otherId,
-                        name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${otherId}`,
-                        username: u.username || u.Username || 'user',
-                        avatar: u.avatar || u.Avatar
-                    }
-                }
-            } catch (e) {
-                console.error(`[CreateGroupModal] Failed to fetch profile for ${otherId}`, e)
+            // Use the enriched data if available
+            const fn = item.firstName || item.FirstName || ''
+            const ln = item.lastName || item.LastName || ''
+            const fullName = `${fn} ${ln}`.trim()
+            
+            return {
+                id: otherId,
+                name: fullName || item.username || item.Username || `User ${otherId}`,
+                username: item.username || item.Username || 'user',
+                avatar: item.avatar || item.Avatar
             }
-            return null
-        }))
+        })
 
         friends.value = profiles.filter(p => p !== null)
         console.log('[CreateGroupModal] Mapped Friends with profiles:', friends.value.length)

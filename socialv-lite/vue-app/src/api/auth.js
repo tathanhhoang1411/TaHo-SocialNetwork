@@ -75,3 +75,7 @@ export const googleLogin = async (idToken) => {
     const response = await client.post('/User/GoogleLogin', { idToken })
     return response.data
 }
+export const getBulkProfiles = async (ids) => {
+    const response = await client.post('/User/GetBulkProfiles', ids)
+    return response.data
+}

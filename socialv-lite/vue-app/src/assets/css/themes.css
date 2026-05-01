@@ -11,13 +11,13 @@
 
 /* Dark Mode Overrides */
 body.dark-mode {
-  --body-bg: #151521;
-  --card-bg: #1c1c2b;
-  --text-main: #e9ecef;
+  --body-bg: #000000;
+  --card-bg: #000000;
+  --text-main: #f8f9fa;
   --text-muted: #adb5bd;
-  --border-color: #2b2b3f;
-  --sidebar-bg: #1c1c2b;
-  --navbar-bg: #1c1c2b;
+  --border-color: #1a1a1a;
+  --sidebar-bg: #000000;
+  --navbar-bg: #000000;
 
   background-color: var(--body-bg) !important;
   color: var(--text-main) !important;
@@ -50,14 +50,14 @@ body.dark-mode .iq-search-bar {
 }
 
 body.dark-mode .iq-search-bar input {
-  background-color: #252535 !important;
+  background-color: #0d0d0d !important;
   border: 1px solid var(--border-color) !important;
   color: var(--text-main) !important;
 }
 
 /* Dropdown Tabs in TopNavbar */
 body.dark-mode .header-title:not(.bg-primary) {
-  background-color: #252535 !important;
+  background-color: #0d0d0d !important;
   color: var(--text-main) !important;
 }
 
@@ -72,14 +72,14 @@ body.dark-mode .navbar-list li a i {
 }
 
 body.dark-mode .badge.bg-light {
-  background-color: #3f3f5a !important;
+  background-color: #1a1a1a !important;
   color: #ffffff !important;
 }
 
 /* Inputs and forms */
 body.dark-mode .form-control,
 body.dark-mode .post-text input {
-  background-color: #252535 !important;
+  background-color: #0d0d0d !important;
   border-color: var(--border-color) !important;
   color: var(--text-main) !important;
 }
@@ -135,25 +135,78 @@ body.dark-mode hr {
 body.dark-mode .border,
 body.dark-mode .border-bottom,
 body.dark-mode .border-top {
-  border-color: var(--border-color) !important;
+  border-color: #222 !important;
+}
+
+/* Enhanced Visibility for Dropdowns, Panels and Modals (Pop-out elements) */
+.sub-drop,
+.right-sidebar-panel,
+.modal-content {
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15) !important;
+}
+
+body.dark-mode .sub-drop,
+body.dark-mode .right-sidebar-panel,
+body.dark-mode .modal-content {
+    background-color: #111111 !important;
+    border: 1.5px solid #50b5ff !important;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 20px rgba(80, 181, 255, 0.25) !important;
+}
+
+/* Sidebar specifically */
+body.dark-mode .iq-sidebar {
+    background-color: #0d0d0d !important;
+    border-right: 1px solid #1a1a1a !important;
 }
 
 /* Chat Popup Specifics */
-body.dark-mode .chat-popup,
-body.dark-mode .chat-content,
-body.dark-mode .chat-footer,
+body.dark-mode .chat-popup {
+  background-color: #111111 !important;
+  border: 1.5px solid #50b5ff !important;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 20px rgba(80, 181, 255, 0.25) !important;
+}
+
+body.dark-mode .chat-content {
+  background-color: #0a0a0a !important;
+  border-bottom: 1px solid #222 !important;
+}
+
+body.dark-mode .chat-footer {
+  background-color: #111111 !important;
+  border-top: 1px solid #222 !important;
+}
+
 body.dark-mode .chat-header {
-  background-color: var(--card-bg) !important;
+  background-color: #007bff !important;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.2) !important;
+}
+
+body.dark-mode .chat-input {
+  background-color: #1a1a1a !important;
+  border: 1px solid #333 !important;
+  color: #ffffff !important;
 }
 
 body.dark-mode .chat-message-received .bubble-content {
-  background-color: #2b2b3f !important;
-  color: var(--text-main) !important;
+  background-color: #1a1a1a !important;
+  color: #ffffff !important;
+  border-color: #333 !important;
 }
 
 body.dark-mode .chat-message-sent .bubble-content {
   background-color: #50b5ff !important;
   color: #ffffff !important;
+}
+
+body.dark-mode .message-status {
+  color: #8da2b7 !important;
+}
+
+body.dark-mode .chat-date-separator span {
+    background-color: #1a1a1a !important;
+    border: 1px solid #333 !important;
+    color: #8da2b7 !important;
 }
 
 /* Buttons */
@@ -164,8 +217,8 @@ body.dark-mode .btn-soft-primary {
 
 body.dark-mode .btn-secondary,
 body.dark-mode .btn-soft-danger {
-  background-color: #3f3f5a !important;
-  border-color: #3f3f5a !important;
+  background-color: #1a1a1a !important;
+  border-color: #1a1a1a !important;
   color: var(--text-main) !important;
 }
 
@@ -338,7 +391,7 @@ body {
 
   /* Ensure search input in mobile header respects dark mode */
   body.dark-mode .iq-search-bar .search-input {
-    background-color: #252535 !important;
+    background-color: #0d0d0d !important;
     color: var(--text-main) !important;
     border: 1px solid var(--border-color) !important;
   }

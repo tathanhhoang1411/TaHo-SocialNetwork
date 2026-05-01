@@ -39,7 +39,7 @@ class SignalRService {
         const names = [
             'receivemessage', 'newmessage', 'messagereceived', 'chatupdate',
             'messageread', 'readstatusupdate', 'receivereadstatus',
-            'receivetyping', 'typingstatus', 'usertyping', 'ontyping',
+            'receivetyping', 'typingstatus', 'usertyping', 'ontyping', 'ReceiveTypingStatus', 'receivetypingstatus',
             'receive', 'message', 'send',
             'IncomingCall', 'incomingcall', 'ReceiveWebRTCOffer', 'receivewebrtcoffer',
             'ReceiveWebRTCAnswer', 'receivewebrtcanswer', 'ReceiveICECandidate', 'receiveicecandidate',
@@ -111,6 +111,14 @@ class SignalRService {
         }
     }
 
+    async sendTypingStatus(targetUserId, conversationId, isTyping) {
+        if (this.connection && this.connection.state === 'Connected') {
+            try {
+                await this.connection.invoke('SendTypingStatus', String(targetUserId), String(conversationId || '0'), isTyping)
+            } catch (err) { }
+        }
+    }
+    
     // Video Call Methods
     async initiateCall(targetUserId, type = 'video') {
         console.log(`[SignalR] Invoking InitiateCall to ${targetUserId} (${type})`)

@@ -72,3 +72,8 @@ export const renameGroup = async (groupChatId, newName) => {
     return response.data
 }
 
+// Leave group chat
+export const leaveGroup = async (groupChatId) => {
+    const response = await client.delete(`/Chat/group/${groupChatId}/leave`)
+    return response.data
+}

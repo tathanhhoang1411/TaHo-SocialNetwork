@@ -132,6 +132,43 @@ export const store = reactive({
                 })
 
                 const mapped = await Promise.all(mappedPromises)
+                
+                // System-wide Bulk Enrichment for any participants missing names
+                try {
+                    const { getBulkProfiles } = await import('./api/auth')
+                    const missingNameIds = new Set()
+                    mapped.forEach(c => {
+                        if (c.participants) {
+                            c.participants.forEach(p => {
+                                if (!p.firstName && !p.lastName) missingNameIds.add(p.id)
+                            })
+                        }
+                    })
+                    
+                    if (missingNameIds.size > 0) {
+                        const res = await getBulkProfiles(Array.from(missingNameIds))
+                        if (res && res.success && Array.isArray(res.data)) {
+                            const profileMap = {}
+                            res.data.forEach(u => { profileMap[u.userId || u.id || u.UserId] = u })
+                            
+                            mapped.forEach(c => {
+                                if (c.participants) {
+                                    c.participants.forEach(p => {
+                                        const u = profileMap[p.id]
+                                        if (u && (u.firstName || u.lastName || u.FirstName || u.LastName)) {
+                                            p.firstName = u.firstName || u.FirstName || ''
+                                            p.lastName = u.lastName || u.LastName || ''
+                                            p.name = `${p.firstName} ${p.lastName}`.trim()
+                                        }
+                                    })
+                                }
+                            })
+                        }
+                    }
+                } catch (e) {
+                    console.error('[Store] Global bulk enrichment failed:', e)
+                }
+
                 this.updateConversations(mapped)
 
                 // Trigger recovery for conversations that are unread

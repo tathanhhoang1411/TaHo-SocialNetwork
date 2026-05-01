@@ -7,9 +7,14 @@
             <div class="header-title">
               <h4 class="card-title text-primary mb-0 fw-600"><i class="ri-settings-3-line me-2"></i>Group Settings</h4>
             </div>
-            <button class="btn btn-outline-primary btn-sm px-3" @click="$router.back()">
-              <i class="ri-arrow-left-line me-1"></i> Back
-            </button>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-danger btn-sm px-3" @click="handleLeaveGroup">
+                    <i class="ri-logout-box-line me-1"></i> Leave Group
+                </button>
+                <button class="btn btn-outline-primary btn-sm px-3" @click="$router.back()">
+                    <i class="ri-arrow-left-line me-1"></i> Back
+                </button>
+            </div>
           </div>
           <div class="card-body pt-0 px-3 pb-2 d-flex flex-column flex-grow-1 min-h-0 overflow-hidden bg-transparent">
             <div v-if="loading" class="text-center py-5 flex-grow-1">
@@ -169,9 +174,9 @@
 </template>
 
 <script>
-import { getConversations, renameGroup, addMemberToGroup, removeMemberFromGroup } from '../api/chat'
+import { getConversations, renameGroup, addMemberToGroup, removeMemberFromGroup, leaveGroup } from '../api/chat'
 import { getFriendList, sendFriendRequest, confirmFriendRequest, deleteFriend, cancelSendFriend, getSentFriendList, getIncomingFriendList } from '../api/friend'
-import { getUserProfile } from '../api/auth'
+import { getUserProfile, getBulkProfiles } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
 import { store } from '../store'
 
@@ -430,6 +435,23 @@ export default {
         store.addNotification(msg, 'error')
       }
     },
+    async handleLeaveGroup() {
+        const gid = this.group.id || this.group.conversationId
+        const confirmed = await store.showConfirm(`Bạn có chắc chắn muốn rời khỏi nhóm "${this.group.name}" không?`, 'Rời nhóm')
+        if (confirmed) {
+            try {
+                await leaveGroup(gid)
+                store.addNotification('Bạn đã rời khỏi nhóm thành công', 'success')
+                // Sync global store
+                await store.fetchConversations()
+                // Redirect to dashboard where chat popups are active
+                this.$router.push('/')
+            } catch (err) {
+                console.error('[GroupSettings] Leave group failed:', err)
+                store.addNotification('Không thể rời khỏi nhóm', 'error')
+            }
+        }
+    },
     getAvatarUrl(id, path) {
       return getAvatar(id, path)
     },
@@ -461,49 +483,65 @@ export default {
       return name || (id ? `User ${id}` : 'Member')
     },
     async enrichParticipantNames() {
-      if (!this.group || !this.group.participants) return
+      if (!this.group || !this.group.participants || this.group.participants.length === 0) return
       
-      const participants = this.group.participants
-      const promises = participants.map(async (p) => {
-        const target = p.user || p.User || p.friend || p.Friend || p
-        const firstName = target.firstName || target.FirstName || ''
-        const lastName = target.lastName || target.LastName || ''
-        
-        if (!firstName && !lastName) {
-          try {
-            const userId = String(p.id || p.userId)
-            const res = await getUserProfile(userId)
-            if (res && res.success && res.data) {
-              const u = res.data
+      const missingNameIds = this.group.participants
+        .filter(p => !p.firstName && !p.lastName && !p.FirstName && !p.LastName)
+        .map(p => this.resolveId(p))
+        .filter(id => id)
+
+      if (missingNameIds.length === 0) return
+
+      try {
+        const res = await getBulkProfiles(missingNameIds)
+        if (res && res.success && Array.isArray(res.data)) {
+          const profileMap = {}
+          res.data.forEach(u => { profileMap[u.userId || u.id || u.UserId] = u })
+          
+          this.group.participants.forEach(p => {
+            const id = this.resolveId(p)
+            const u = profileMap[id]
+            if (u) {
               p.firstName = u.firstName || u.FirstName || ''
               p.lastName = u.lastName || u.LastName || ''
               p.username = u.username || u.Username || p.username
+              p.avatar = u.avatar || u.Avatar || p.avatar
             }
-          } catch (e) {
-            console.error('[GroupSettings] Enrichment failed for participant:', p.id || p.userId)
-          }
+          })
         }
-      })
-      await Promise.all(promises)
+      } catch (e) {
+        console.error('[GroupSettings] Participant bulk enrichment failed:', e)
+      }
     },
     async enrichFriendNames() {
       if (!this.friends || this.friends.length === 0) return
       
-      const promises = this.friends.map(async (f) => {
-        if (!f.firstName && !f.lastName) {
-          try {
-            const res = await getUserProfile(f.id)
-            if (res && res.success && res.data) {
-              const u = res.data
+      // Bulk enrichment for friends that don't have names
+      const missingNameIds = this.friends
+        .filter(f => !f.firstName && !f.lastName)
+        .map(f => f.id)
+      
+      if (missingNameIds.length === 0) return
+
+      try {
+        const res = await getBulkProfiles(missingNameIds)
+        if (res && res.success && Array.isArray(res.data)) {
+          const profileMap = {}
+          res.data.forEach(u => { profileMap[u.userId] = u })
+          
+          this.friends.forEach(f => {
+            const u = profileMap[f.id]
+            if (u) {
               f.firstName = u.firstName || u.FirstName || ''
               f.lastName = u.lastName || u.LastName || ''
               f.username = u.username || u.Username || f.username
               f.name = this.resolveName(f)
             }
-          } catch (e) { }
+          })
         }
-      })
-      await Promise.all(promises)
+      } catch (e) {
+        console.error('[GroupSettings] Bulk enrichment failed:', e)
+      }
     },
     getFriendshipStatus(userId) {
         if (!userId || String(userId) === String(this.currentUserId)) return 'self'
@@ -655,7 +693,7 @@ export default {
 }
 
 .title-bg-none, 
-.title-bg-none * {
+.title-bg-none > *:not(button):not(.btn) {
     background-color: transparent !important;
     background: transparent !important;
 }

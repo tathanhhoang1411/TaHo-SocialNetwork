@@ -75,7 +75,13 @@
                         <span class="badge bg-light text-secondary font-size-10 px-3 py-1 fw-500 shadow-sm border">{{ formatDateSeparator(m.timestamp) }}</span>
                     </div>
 
-                    <div :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
+                    <div v-if="m.senderId === 0" class="chat-system-message text-center my-2">
+                        <span class="badge bg-soft-secondary text-secondary font-size-11 px-3 py-1 rounded-pill">
+                            {{ m.content }}
+                        </span>
+                    </div>
+
+                    <div v-else :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
                         <img v-if="!m.isSent" :src="getAvatar(m.senderId, m.senderAvatar)" 
                             class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
                             alt="" @click="goToUserProfile({ id: m.senderId })">
@@ -127,6 +133,20 @@
                     </div>
                 </div>
             </template>
+
+            <!-- Remote Typing Indicator -->
+            <div v-if="remoteIsTyping" class="d-flex mb-3 align-items-end">
+                <img :src="getAvatar(user.id, user.img || user.avatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                <div class="bubble-container">
+                    <div class="p-2 font-size-13 shadow-sm bubble-content chat-message-received">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Thinking Indicator -->
             <div v-if="isThinking" class="d-flex mb-3 align-items-end">
@@ -252,7 +272,10 @@ export default {
       hasMore: true,
       loadingMore: false,
       initialLoad: true,
-      showMemberList: false
+      showMemberList: false,
+      remoteIsTyping: false,
+      typingTimeout: null,
+      lastTypingSent: false
     }
   },
   mounted() {
@@ -278,6 +301,10 @@ export default {
     const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
     if (convId) {
         signalRService.leaveConversation(convId)
+    }
+    if (this.typingStatusCallback) {
+        signalRService.off('ReceiveTypingStatus', this.typingStatusCallback)
+        signalRService.off('receiveTypingStatus', this.typingStatusCallback)
     }
     if (this.observer) this.observer.disconnect()
   },
@@ -315,6 +342,23 @@ export default {
       },
       deep: true
     },
+    message(newVal) {
+      if (this.user.id === 'ai-chat') return
+      
+      if (newVal.length > 0 && !this.lastTypingSent) {
+          this.broadcastTypingStatus(true)
+          this.lastTypingSent = true
+      }
+      
+      if (this.typingTimeout) clearTimeout(this.typingTimeout)
+      
+      this.typingTimeout = setTimeout(() => {
+          if (this.lastTypingSent) {
+              this.broadcastTypingStatus(false)
+              this.lastTypingSent = false
+          }
+      }, 3000)
+    },
     minimized(val) {
         if (!val) {
             this.focusInput()
@@ -349,6 +393,29 @@ export default {
         signalRService.on('readStatusUpdate', this.chatUpdateCallback)
         signalRService.on('ReceiveReadStatus', this.chatUpdateCallback)
         signalRService.on('receiveReadStatus', this.chatUpdateCallback)
+        
+        this.typingStatusCallback = (data) => {
+            let status = data
+            if (Array.isArray(data)) status = data[1]
+            
+            const senderId = status.userId || status.UserId
+            const isTyping = status.isTyping || status.IsTyping
+            const convId = status.conversationId || status.ConversationId
+
+            // Kiểm tra xem có đúng là hội thoại hiện tại không
+            const activeConvId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+            const isMatch = activeConvId && String(convId) === String(activeConvId)
+            const isFriendMatch = !activeConvId && String(senderId) === String(this.user.id)
+
+            if ((isMatch || isFriendMatch) && String(senderId) !== String(this.currentUserId)) {
+                this.remoteIsTyping = isTyping
+                if (isTyping) {
+                    this.$nextTick(() => this.scrollToBottom())
+                }
+            }
+        }
+        signalRService.on('ReceiveTypingStatus', this.typingStatusCallback)
+        signalRService.on('receiveTypingStatus', this.typingStatusCallback)
 
         const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
         if (convId) {
@@ -715,6 +782,11 @@ export default {
           }
         })
     },
+    broadcastTypingStatus(isTyping) {
+        const convId = this.user.role === 'Conversation' ? this.user.id : this.user.conversationId
+        const targetUserId = (this.user.role === 'Friend' || this.user.role === 'User') ? this.user.id : null
+        signalRService.sendTypingStatus(targetUserId, convId, isTyping)
+    },
     async handleSendMessage() {
       if ((!this.message.trim() && !this.selectedFile) || this.sending || this.isThinking) return
       
@@ -725,6 +797,13 @@ export default {
       this.message = ''
       this.selectedFile = null
       this.selectedFileType = 0
+      
+      // Stop typing status
+      if (this.typingTimeout) clearTimeout(this.typingTimeout)
+      if (this.lastTypingSent) {
+          this.broadcastTypingStatus(false)
+          this.lastTypingSent = false
+      }
 
       // Case 1: Send File (Voice or Image)
       if (fileToSend) {
@@ -1045,13 +1124,14 @@ export default {
 .chat-popup {
     position: fixed;
     bottom: 0;
-    width: 300px;
+    width: 310px; /* Slightly wider for better readability */
     z-index: 1000;
     background: white;
-    border-radius: 12px 12px 0 0;
+    border-radius: 15px 15px 0 0;
     overflow: hidden;
-    /* Premium Multi-layer Shadow */
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    /* Stronger, more distinct shadow for better separation */
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.1);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 

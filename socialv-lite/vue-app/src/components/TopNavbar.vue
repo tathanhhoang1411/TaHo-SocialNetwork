@@ -743,8 +743,8 @@ export default {
                     userId: senderId,
                     name: senderName,
                     desc: message,
-                    title: message, 
-                    label: '', 
+                    title: senderName, 
+                    label: message, 
                     time: this.formatTime(createdAt),
                     isRead: isRead,
                     link: link,
@@ -776,7 +776,24 @@ export default {
         console.log('Notification clicked debug:', { id: n.id, type: n.type, link, userId })
         
         // Final navigation logic
-        const navigate = () => {
+        const navigate = async () => {
+            if (n.type === 'GroupJoined') {
+                // 1. Refresh conversations to make sure we have the latest data
+                await store.fetchConversations()
+                
+                // 2. Extract conversationId from link (format: /chat/{id})
+                const parts = link.split('/')
+                const convId = parts[parts.length - 1]
+                
+                if (convId) {
+                    const conv = store.conversations.find(c => String(c.id) === String(convId))
+                    if (conv) {
+                        this.$emit('open-chat', conv)
+                        return // Exit early as we've handled it with a popup
+                    }
+                }
+            }
+
             if (link && link !== '#') {
                 this.$router.push(link)
             } else if (userId) {
@@ -939,8 +956,8 @@ export default {
 }
 
 .sub-drop {
-    box-shadow: 0 15px 40px rgba(0,0,0,0.25), 0 0 1px rgba(0,0,0,0.1) !important;
-    border: 1px solid rgba(0,0,0,0.08) !important;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.2) !important;
+    border: 1.5px solid rgba(0,0,0,0.1) !important;
     border-radius: 15px !important;
     overflow: hidden !important;
 }

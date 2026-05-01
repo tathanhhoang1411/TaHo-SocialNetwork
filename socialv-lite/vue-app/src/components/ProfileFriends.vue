@@ -111,24 +111,24 @@ export default {
         const res = await getFriendList(0, 100, 2) // status=2: accepted friends
         const friendData = Array.isArray(res) ? res : (res?.data || [])
         
-        const friendsWithProfiles = await Promise.all(friendData.map(async (friend) => {
+        const friendsWithProfiles = friendData.map(friend => {
            const sid = friend.senderId || friend.SenderId
            const rid = friend.receiverId || friend.ReceiverId
            const otherId = String(sid) === String(this.currentUserId) ? rid : sid
-           try {
-             const profileRes = await getUserProfile(otherId)
-             if (profileRes?.success && profileRes.data) {
-                const u = profileRes.data
-                return {
-                    id: otherId,
-                    name: `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || `User ${otherId}`,
-                    image: getAvatar(otherId, u.avatar || u.Avatar),
-                    friendsCount: u.friendCount || 0
-                }
-             }
-           } catch (e) {}
-           return null
-        }))
+           
+           if (!otherId) return null
+
+           const fn = friend.firstName || friend.FirstName || ''
+           const ln = friend.lastName || friend.LastName || ''
+           const fullName = `${fn} ${ln}`.trim()
+
+           return {
+               id: otherId,
+               name: fullName || friend.username || friend.Username || `User ${otherId}`,
+               image: getAvatar(otherId, friend.avatar || friend.Avatar),
+               friendsCount: friend.friendCount || 0
+           }
+        })
         
         this.allFriends = friendsWithProfiles.filter(f => f !== null)
         this.recentlyAdded = this.allFriends.slice(0, 3)
