@@ -440,18 +440,18 @@ export default {
     },
     async handleLeaveGroup() {
         const gid = this.group.id || this.group.conversationId
-        const confirmed = await store.showConfirm(`Bạn có chắc chắn muốn rời khỏi nhóm "${this.group.name}" không?`, 'Rời nhóm')
+        const confirmed = await store.showConfirm(`Are you sure you want to leave the group "${this.group.name}"?`, 'Leave Group')
         if (confirmed) {
             try {
                 await leaveGroup(gid)
-                store.addNotification('Bạn đã rời khỏi nhóm thành công', 'success')
+                store.addNotification('Group left successfully', 'success')
                 // Sync global store
                 await store.fetchConversations()
                 // Redirect to dashboard where chat popups are active
                 this.$router.push('/')
             } catch (err) {
                 console.error('[GroupSettings] Leave group failed:', err)
-                store.addNotification('Không thể rời khỏi nhóm', 'error')
+                store.addNotification('Failed to leave group', 'error')
             }
         }
     },

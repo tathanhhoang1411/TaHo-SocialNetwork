@@ -239,15 +239,15 @@ export default {
         if (targetId && typeof targetId === 'string' && targetId.startsWith('user')) targetId = targetId.replace('user', '')
         
         // Identify caller (us)
-        const me = currentUserProfile.value || { firstName: 'Người', lastName: 'dùng' }
-        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'Người dùng'
+        const me = currentUserProfile.value || { firstName: 'User', lastName: '' }
+        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'User'
         const myAvatar = me.avatar || me.Avatar || ''
 
         // Smart Hack: Pass CALLER identity in type field since server doesn't broadcast it
         const smartType = `video##${myFullName}##${myAvatar}`
         
         // Ensure avatar is included in user object
-        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'Người dùng', avatar: user.avatar || user.Avatar || user.img };
+        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'User', avatar: user.avatar || user.Avatar || user.img };
         console.log('[App] Calling with userWithAvatar:', { id: userWithAvatar.id, name: userWithAvatar.name, avatar: userWithAvatar.avatar });
         
         videoCallRef.value.startCall(userWithAvatar, smartType)
@@ -261,15 +261,15 @@ export default {
         if (targetId && typeof targetId === 'string' && targetId.startsWith('user')) targetId = targetId.replace('user', '')
 
         // Identify caller (us)
-        const me = currentUserProfile.value || { firstName: 'Người', lastName: 'dùng' }
-        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'Người dùng'
+        const me = currentUserProfile.value || { firstName: 'User', lastName: '' }
+        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'User'
         const myAvatar = me.avatar || me.Avatar || ''
 
         // Smart Hack: Pass CALLER identity in type field
         const smartType = `voice##${myFullName}##${myAvatar}`
         
         // Ensure avatar is included in user object
-        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'Người dùng', avatar: user.avatar || user.Avatar || user.img };
+        const userWithAvatar = { ...user, id: targetId, name: user.name || user.username || 'User', avatar: user.avatar || user.Avatar || user.img };
         
         videoCallRef.value.startCall(userWithAvatar, smartType)
       }

@@ -80,7 +80,13 @@
       </div>
 
       <div class="mt-3">
-        <p class="font-size-15 line-height-1-5" v-html="formatContent(review.ReviewText)"></p>
+        <p class="font-size-15 line-height-1-5 mb-1" 
+           :class="{ 'text-collapsed': !isTextExpanded && isMainTextLong }" 
+           v-html="formatContent(review.ReviewText)"></p>
+        <a href="javascript:void(0);" 
+           v-if="isMainTextLong && !isTextExpanded" 
+           @click="isTextExpanded = true" 
+           class="fw-bold text-primary font-size-14 d-inline-block mt-1">... More</a>
       </div>
 
       <!-- Shared Review Content -->
@@ -97,7 +103,13 @@
             </div>
          </div>
 
-         <p class="font-size-15 mb-2" v-html="formatContent(sharedReview.reviewText || sharedReview.ReviewText)"></p>
+         <p class="font-size-15 mb-1" 
+            :class="{ 'text-collapsed': !isSharedTextExpanded && isSharedTextLong }"
+            v-html="formatContent(sharedReview.reviewText || sharedReview.ReviewText)"></p>
+         <a href="javascript:void(0);" 
+            v-if="isSharedTextLong && !isSharedTextExpanded" 
+            @click.stop="isSharedTextExpanded = true" 
+            class="fw-bold text-primary font-size-14 d-inline-block mb-2 mt-1">... More</a>
          
          <!-- Link Preview Card (Inside Share if belongs to share) -->
          <div v-if="linkMetadata && !review.ReviewText.includes(linkMetadata.url)" class="mb-3 link-preview-container">
@@ -654,6 +666,12 @@ body:has(.modal.show) {
 
 <style scoped>
 .avatar-20 { width: 20px; height: 20px; }
+.text-collapsed {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
 </style>
 
 <script>
@@ -731,7 +749,9 @@ export default {
       loadingMoreFriends: false,
       suggestions: [],
       showSuggestionsInline: false,
-      showSuggestionsModal: false
+      showSuggestionsModal: false,
+      isTextExpanded: false,
+      isSharedTextExpanded: false
     }
   },
   watch: {
@@ -806,6 +826,14 @@ export default {
     },
     selectedFriendIds() {
         return this.selectedFriends.map(f => f.id)
+    },
+    isMainTextLong() {
+        return this.review && this.review.ReviewText && (this.review.ReviewText.length > 250 || this.review.ReviewText.split('\n').length > 5);
+    },
+    isSharedTextLong() {
+        if (!this.sharedReview) return false;
+        const txt = this.sharedReview.reviewText || this.sharedReview.ReviewText;
+        return txt && (txt.length > 250 || txt.split('\n').length > 5);
     },
     // Previously 'images', kept name for backward compatibility inside component logic if needed, but renamed to mainImages for clarity in template
     mainImages() {
@@ -991,7 +1019,8 @@ export default {
         const encodedName = encodeURIComponent(fileName)
         
         const baseUrl = import.meta.env.VITE_API_URL || 'https://hoangapi.tryasp.net/api'
-        return `${baseUrl}/Product/images/${ownerId}/${reviewId}/${encodedName}`
+        const typeSegment = this.isVideo(fileName) ? 'video' : 'image'
+        return `${baseUrl}/Product/${typeSegment}/${ownerId}/${reviewId}/${encodedName}`
     },
     handleImageError(e) {
         e.target.src = '/assets/images/small/img-1.jpg'
@@ -1186,7 +1215,15 @@ export default {
         } catch (e) {
         }
     },
+    isVideo(url) {
+        if (!url) return false
+        const lower = url.toLowerCase().split('?')[0]
+        return ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv'].some(ext => lower.endsWith(ext))
+    },
     openLightbox(index, source = 'main') {
+        const imgs = source === 'shared' ? this.sharedImages : this.mainImages
+        // Skip lightbox for videos - they play inline in PostImageGrid
+        if (imgs[index] && this.isVideo(imgs[index])) return
         this.currentImageIndex = index
         this.activeLightboxSource = source
         this.showLightbox = true

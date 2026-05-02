@@ -1,26 +1,42 @@
 /* Light Mode Defaults */
 :root {
-  --body-bg: #f8f9fa;
-  --card-bg: #ffffff;
-  --text-main: #212529;
-  --text-muted: #6c757d;
-  --border-color: #efefef;
-  --sidebar-bg: #ffffff;
-  --navbar-bg: #ffffff;
+  --body-bg: #d8dadf; /* Deeply softened background */
+  --card-bg: #ebedf0; /* Noticeable gray cards for zero glare */
+  --input-bg: #f0f2f5; /* Distinct input background for visibility */
+  --text-main: #1c1e21;
+  --text-muted: #65676b;
+  --border-color: #bec3c9;
+  --sidebar-bg: #f0f2f5;
+  --navbar-bg: #f0f2f5;
+}
+
+/* Light mode input override */
+body:not(.dark-mode) .form-control,
+body:not(.dark-mode) .post-text input {
+  background-color: var(--input-bg) !important;
+  border: 1px solid rgba(0,0,0,0.05) !important;
 }
 
 /* Dark Mode Overrides */
 body.dark-mode {
-  --body-bg: #000000;
-  --card-bg: #000000;
-  --text-main: #f8f9fa;
-  --text-muted: #adb5bd;
-  --border-color: #1a1a1a;
-  --sidebar-bg: #000000;
-  --navbar-bg: #000000;
+  --body-bg: #0f172a; /* Slate 950 - Premium dark */
+  --card-bg: #1e293b; /* Slate 800 - Depth */
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-color: rgba(255, 255, 255, 0.05);
+  --sidebar-bg: #1e293b;
+  --navbar-bg: #1e293b;
 
   background-color: var(--body-bg) !important;
   color: var(--text-main) !important;
+}
+
+body.dark-mode .card, 
+body.dark-mode .iq-card {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  margin-bottom: 25px !important;
+  background-color: var(--card-bg) !important;
 }
 
 /* Generic Utility Overrides */
@@ -29,19 +45,67 @@ body.dark-mode .bg-light,
 body.dark-mode .card,
 body.dark-mode .iq-card,
 body.dark-mode .modal-content,
+body.dark-mode .modal-header,
+body.dark-mode .modal-body,
+body.dark-mode .modal-footer,
 body.dark-mode .iq-top-navbar,
 body.dark-mode .iq-sidebar,
 body.dark-mode .iq-sidebar-logo,
+body.dark-mode .iq-navbar-logo,
 body.dark-mode .dropdown-menu,
 body.dark-mode .sub-drop,
 body.dark-mode .iq-sub-card,
 body.dark-mode .card-header,
 body.dark-mode .card-body,
 body.dark-mode .card-footer,
-body.dark-mode .header-title.bg-white {
+body.dark-mode .header-title.bg-white,
+body.dark-mode .right-sidebar,
+body.dark-mode .right-sidebar-mini,
+body.dark-mode .right-sidebar-panel,
+body.dark-mode .chat-popup,
+body.dark-mode .chat-footer,
+body.dark-mode .chat-header,
+body.dark-mode .iq-footer,
+body.dark-mode .bg-soft-primary,
+body.dark-mode .bg-soft-success,
+body.dark-mode .bg-soft-danger,
+body.dark-mode .bg-soft-warning,
+body.dark-mode .bg-soft-info,
+body.dark-mode .bg-soft-secondary,
+body.dark-mode .bg-primary-soft,
+body.dark-mode .iq-sub-dropdown,
+body.dark-mode .iq-sub-card:hover,
+body.dark-mode .search-page-container,
+body.dark-mode .pill-tabs,
+body.dark-mode .user-card-premium,
+body.dark-mode .search-minimal-header,
+body.dark-mode .tag-suggestions-dropdown,
+body.dark-mode .link-preview-container,
+body.dark-mode .user-bio,
+body.dark-mode .bg-soft-light,
+body.dark-mode .skeleton-card-premium {
   background-color: var(--card-bg) !important;
+  background: var(--card-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-main) !important;
+}
+
+body.dark-mode div[style*="background: #f0f2f5"],
+body.dark-mode textarea[style*="background: #f0f2f5"],
+body.dark-mode .bg-light {
+  background-color: var(--card-bg) !important;
+  background: var(--card-bg) !important;
+}
+
+body.dark-mode .badge.bg-soft-primary,
+body.dark-mode .badge.bg-soft-success,
+body.dark-mode .badge.bg-soft-danger {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .dropdown-item:hover {
+  background-color: var(--body-bg) !important;
 }
 
 /* Specific component overrides from screenshot */
@@ -50,14 +114,14 @@ body.dark-mode .iq-search-bar {
 }
 
 body.dark-mode .iq-search-bar input {
-  background-color: #0d0d0d !important;
+  background-color: var(--card-bg) !important;
   border: 1px solid var(--border-color) !important;
   color: var(--text-main) !important;
 }
 
 /* Dropdown Tabs in TopNavbar */
 body.dark-mode .header-title:not(.bg-primary) {
-  background-color: #0d0d0d !important;
+  background-color: var(--card-bg) !important;
   color: var(--text-main) !important;
 }
 
@@ -79,7 +143,7 @@ body.dark-mode .badge.bg-light {
 /* Inputs and forms */
 body.dark-mode .form-control,
 body.dark-mode .post-text input {
-  background-color: #0d0d0d !important;
+  background-color: var(--card-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-main) !important;
 }
@@ -114,15 +178,52 @@ body.dark-mode .text-muted {
   color: var(--text-muted) !important;
 }
 
-/* Sidebar Menu Tweaks */
+/* Sidebar & Navbar Theme Sync */
+body.dark-mode .iq-sidebar,
+body.dark-mode .iq-sidebar-logo,
+body.dark-mode .iq-navbar-logo,
+body.dark-mode .iq-sidebar-menu,
+body.dark-mode .iq-sidebar-container,
+body.dark-mode #sidebar-scrollbar {
+  background-color: var(--card-bg) !important; /* Use card-bg for sidebar to distinguish from body */
+}
+
+body.dark-mode .iq-sidebar {
+  border-right: 1px solid var(--border-color) !important;
+}
+
+body.dark-mode .iq-navbar-logo {
+  background-color: var(--card-bg) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+body.dark-mode .iq-top-navbar {
+  background-color: var(--card-bg) !important;
+}
+
 body.dark-mode .iq-sidebar-menu .iq-menu li a {
   color: var(--text-main) !important;
 }
 
-body.dark-mode .iq-sidebar-menu .iq-menu li.active>a,
+body.dark-mode .iq-sidebar-menu .iq-menu li.active > a,
 body.dark-mode .iq-sidebar-menu .iq-menu li a:hover {
   color: #50b5ff !important;
-  background-color: rgba(80, 181, 255, 0.1) !important;
+  background-color: var(--card-bg) !important;
+  border-radius: 8px;
+}
+
+/* Sidebar Search Box sync */
+body.dark-mode .iq-sidebar .iq-search-bar input,
+body.dark-mode .iq-sidebar .search-input,
+body.dark-mode .sidebar-search input,
+body.dark-mode .sidebar-search .form-control {
+  background-color: var(--card-bg) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+body.dark-mode .sidebar-search {
+  background-color: transparent !important;
 }
 
 /* Horizontal Rules and Borders */
@@ -149,53 +250,53 @@ body.dark-mode .border-top {
 body.dark-mode .sub-drop,
 body.dark-mode .right-sidebar-panel,
 body.dark-mode .modal-content {
-    background-color: #111111 !important;
-    border: 1.5px solid #50b5ff !important;
-    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 20px rgba(80, 181, 255, 0.25) !important;
+    background-color: var(--card-bg) !important;
+    border: 1.5px solid var(--border-color) !important;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* Sidebar specifically */
 body.dark-mode .iq-sidebar {
-    background-color: #0d0d0d !important;
-    border-right: 1px solid #1a1a1a !important;
+    background-color: var(--card-bg) !important;
+    border-right: 1px solid var(--border-color) !important;
 }
 
 /* Chat Popup Specifics */
 body.dark-mode .chat-popup {
-  background-color: #111111 !important;
-  border: 1.5px solid #50b5ff !important;
-  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 20px rgba(80, 181, 255, 0.25) !important;
+  background-color: var(--card-bg) !important;
+  border: 1.5px solid var(--border-color) !important;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6) !important;
 }
 
 body.dark-mode .chat-content {
-  background-color: #0a0a0a !important;
-  border-bottom: 1px solid #222 !important;
+  background-color: var(--card-bg) !important;
+  border-bottom: 1px solid var(--border-color) !important;
 }
 
 body.dark-mode .chat-footer {
-  background-color: #111111 !important;
-  border-top: 1px solid #222 !important;
+  background-color: var(--card-bg) !important;
+  border-top: 1px solid var(--border-color) !important;
 }
 
 body.dark-mode .chat-header {
-  background-color: #007bff !important;
-  border-bottom: 2px solid rgba(0, 0, 0, 0.2) !important;
+  background-color: #0084ff !important;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.1) !important;
 }
 
 body.dark-mode .chat-input {
-  background-color: #1a1a1a !important;
-  border: 1px solid #333 !important;
+  background-color: var(--body-bg) !important;
+  border: 1px solid var(--border-color) !important;
   color: #ffffff !important;
 }
 
 body.dark-mode .chat-message-received .bubble-content {
-  background-color: #1a1a1a !important;
+  background-color: var(--body-bg) !important;
   color: #ffffff !important;
-  border-color: #333 !important;
+  border-color: var(--border-color) !important;
 }
 
 body.dark-mode .chat-message-sent .bubble-content {
-  background-color: #50b5ff !important;
+  background-color: #0084ff !important;
   color: #ffffff !important;
 }
 
@@ -204,8 +305,8 @@ body.dark-mode .message-status {
 }
 
 body.dark-mode .chat-date-separator span {
-    background-color: #1a1a1a !important;
-    border: 1px solid #333 !important;
+    background-color: var(--body-bg) !important;
+    border: 1px solid var(--border-color) !important;
     color: #8da2b7 !important;
 }
 
@@ -319,7 +420,7 @@ img.iq-profile-pic {
   justify-content: center !important;
   z-index: 10 !important;
   cursor: pointer !important;
-  border: 2px solid var(--card-bg) !important;
+  border: 2px solid #f9f9f9 !important;
 }
 
 .profile-img-edit .p-image .iq-file-upload {
@@ -436,4 +537,56 @@ body.dark-mode .iq-navbar-custom {
     padding-top: 0 !important;
     /* Sidebar is usually a toggle-in on mobile */
   }
+}
+
+/* Global Typography Enhancements */
+html, body {
+  font-size: 16px !important; /* Base size increase */
+  font-weight: 500 !important; /* Bolder base text */
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, .card-title, .header-title {
+  font-weight: 700 !important; /* Very bold headers */
+}
+
+p, span, a, li, input, textarea, button, .form-control {
+  font-weight: 500 !important;
+  font-size: 1.02rem !important; /* Slightly larger */
+}
+
+/* Sidebar & Navbar Scrollbar Theme */
+body.dark-mode #sidebar-scrollbar::-webkit-scrollbar-track,
+body.dark-mode .conversation-list-scroll::-webkit-scrollbar-track,
+body.dark-mode .chat-content::-webkit-scrollbar-track {
+  background: var(--body-bg) !important;
+}
+
+body.dark-mode #sidebar-scrollbar::-webkit-scrollbar-thumb,
+body.dark-mode .conversation-list-scroll::-webkit-scrollbar-thumb,
+body.dark-mode .chat-content::-webkit-scrollbar-thumb {
+  background: var(--border-color) !important;
+  border-radius: 10px;
+}
+
+/* Catch-all for any missed sidebar inputs */
+body.dark-mode .iq-sidebar input,
+body.dark-mode .right-sidebar input {
+  background-color: var(--card-bg) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+/* Chat & Metadata Small Text Overrides */
+.message-status, 
+.message-status span, 
+.sender-name,
+.chat-date-separator span,
+small {
+  font-size: 11px !important;
+  font-weight: 400 !important;
+}
+
+.message-status {
+  margin-top: 2px;
 }

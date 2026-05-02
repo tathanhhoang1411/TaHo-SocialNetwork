@@ -516,13 +516,15 @@ const handleWebRTCOffer = (args) => {
             callType.value = offer.callType;
         }
 
+        // Clean custom properties before passing to simple-peer or queue
+        const cleanOffer = { ...offer };
+        delete cleanOffer.callType;
+
         if (peer && !peer.destroyed) {
-            // Clean custom properties before passing to simple-peer
-            const cleanOffer = { ...offer };
-            delete cleanOffer.callType;
             peer.signal(cleanOffer);
         } else {
-            signalingQueue.push(offer);
+            console.log('[VideoCall] Queuing cleaned Offer');
+            signalingQueue.push(cleanOffer);
         }
     } catch (e) { console.error('[VideoCall] Offer Error:', e); }
 };
@@ -537,28 +539,33 @@ const handleWebRTCAnswer = (args) => {
             callType.value = answer.callType;
         }
 
+        const cleanAnswer = { ...answer };
+        delete cleanAnswer.callType;
+
         if (peer && !peer.destroyed) {
-            const cleanAnswer = { ...answer };
-            delete cleanAnswer.callType;
             peer.signal(cleanAnswer);
         } else {
-            signalingQueue.push(answer);
+            console.log('[VideoCall] Queuing cleaned Answer');
+            signalingQueue.push(cleanAnswer);
         }
-    } catch (e) { }
+    } catch (e) { console.error('[VideoCall] Answer Error:', e); }
 };
 
 const handleICECandidate = (args) => {
     try {
         const rawData = extractSignalingData(args);
         const candidate = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+
+        const cleanCandidate = { ...candidate };
+        delete cleanCandidate.callType;
+
         if (peer && !peer.destroyed) {
-            const cleanCandidate = { ...candidate };
-            delete cleanCandidate.callType;
             peer.signal(cleanCandidate);
         } else {
-            signalingQueue.push(candidate);
+            console.log('[VideoCall] Queuing cleaned Candidate');
+            signalingQueue.push(cleanCandidate);
         }
-    } catch (e) { }
+    } catch (e) { console.error('[VideoCall] Candidate Error:', e); }
 };
 
 const setupPeer = (initiatorRole, otherUserId) => {

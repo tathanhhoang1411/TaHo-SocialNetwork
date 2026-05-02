@@ -1,10 +1,5 @@
 <template>
   <div class="card card-block card-stretch card-height">
-    <div class="card-header d-flex justify-content-between">
-      <div class="header-title">
-        <h4 class="card-title">Create Post</h4>
-      </div>
-    </div>
     <div class="card-body">
       <div class="d-flex align-items-center">
         <div class="user-img">
@@ -73,13 +68,19 @@
                 <textarea class="form-control rounded mb-3 border-0" style="background: #f0f2f5; min-height: 100px;"
                           v-model="postText" placeholder="What's your detailed opinion?"></textarea>
                 
-                  <!-- Image Preview -->
-                <div v-if="imagePreviews.length > 0" class="d-flex gap-2 mb-3 overflow-auto pb-2" style="white-space: nowrap;">
-                    <div v-for="(img, index) in imagePreviews" :key="index" class="position-relative flex-shrink-0">
-                        <img :src="img" class="rounded border" style="width: 80px; height: 80px; object-fit: cover;">
+                  <!-- Media Preview (Images + Videos) -->
+                <div v-if="mediaPreviews.length > 0" class="d-flex gap-2 mb-3 overflow-auto pb-2" style="white-space: nowrap;">
+                    <div v-for="(media, index) in mediaPreviews" :key="index" class="position-relative flex-shrink-0">
+                        <!-- Image preview -->
+                        <img v-if="media.type === 'image'" :src="media.url" class="rounded border" style="width: 80px; height: 80px; object-fit: cover;">
+                        <!-- Video preview -->
+                        <div v-else class="rounded border d-flex align-items-center justify-content-center bg-dark" style="width: 80px; height: 80px;">
+                            <video :src="media.url" class="rounded" style="width: 80px; height: 80px; object-fit: cover;"></video>
+                            <i class="ri-play-circle-fill position-absolute text-white font-size-24" style="pointer-events: none;"></i>
+                        </div>
                         <button type="button" class="btn btn-sm btn-danger rounded-circle position-absolute p-0 d-flex align-items-center justify-content-center" 
                                 style="top: -5px; right: -5px; width: 20px; height: 20px; font-size: 12px;"
-                                @click="removeImage(index)">×</button>
+                                @click="removeMedia(index)">×</button>
                     </div>
                 </div>
                 
@@ -123,7 +124,7 @@
                 </div>
 
                 <!-- Hidden File Input -->
-                <input type="file" ref="fileInput" class="d-none" multiple accept="image/*" @change="handleFileSelect">
+                <input type="file" ref="fileInput" class="d-none" multiple accept="image/*,video/*" @change="handleFileSelect">
 
                 <!-- Link Preview Card during Creation (More Compact) -->
                 <div v-if="linkMetadata" class="mb-2 position-relative border rounded overflow-hidden shadow-sm bg-white" style="max-width: 100%; border-color: rgba(0,0,0,0.1) !important;">
@@ -179,7 +180,7 @@ export default {
       price: '',
       rating: 0,
       selectedFiles: [],
-      imagePreviews: [],
+      mediaPreviews: [], // [{ type: 'image'|'video', url: objectUrl }]
       isSubmitting: false,
       linkMetadata: null,
       isFetchingMetadata: false,
@@ -254,14 +255,20 @@ export default {
     handleFileSelect(event) {
         const files = Array.from(event.target.files)
         if (this.selectedFiles.length + files.length > 5) {
-            store.addNotification('You can only upload a maximum of 5 images.', 'warning')
+            store.addNotification('You can only upload a maximum of 5 files (images or videos).', 'warning')
             return
         }
 
         files.forEach(file => {
             this.selectedFiles.push(file)
-            this.imagePreviews.push(URL.createObjectURL(file))
+            const isVideo = file.type.startsWith('video/')
+            this.mediaPreviews.push({
+                type: isVideo ? 'video' : 'image',
+                url: URL.createObjectURL(file)
+            })
         })
+        // Reset input so same file can be re-selected
+        event.target.value = ''
     },
     debouncedCheckLink(text) {
         clearTimeout(this.linkTimer)
@@ -359,10 +366,13 @@ export default {
     isFriendSelected(friendId) {
         return this.selectedFriends.some(f => f.id === friendId)
     },
-    removeImage(index) {
+    removeMedia(index) {
+        URL.revokeObjectURL(this.mediaPreviews[index]?.url)
         this.selectedFiles.splice(index, 1)
-        this.imagePreviews.splice(index, 1) // URL.revokeObjectURL could be used here for cleanup
+        this.mediaPreviews.splice(index, 1)
     },
+    // Keep old name for compatibility
+    removeImage(index) { this.removeMedia(index) },
     setRating(star) {
         this.rating = star
     },
@@ -426,8 +436,9 @@ export default {
         this.productName = ''
         this.price = ''
         this.rating = 0
+        this.mediaPreviews.forEach(m => URL.revokeObjectURL(m.url))
         this.selectedFiles = []
-        this.imagePreviews = []
+        this.mediaPreviews = []
         this.linkMetadata = null
         this.selectedFriends = []
         this.showFriendPicker = false

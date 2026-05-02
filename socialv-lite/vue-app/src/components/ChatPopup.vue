@@ -27,7 +27,7 @@
           <i class="ri-phone-line me-2 cursor-pointer header-icon" @click="$emit('voice-call', user)"></i>
           <i class="ri-vidicon-line me-2 cursor-pointer header-icon" @click="$emit('video-call', user)"></i>
         </template>
-        <i v-if="user.isGroup" class="ri-settings-3-line me-2 cursor-pointer header-icon" @click.stop="goToGroupSettings" title="Cài đặt nhóm"></i>
+        <i v-if="user.isGroup" class="ri-settings-3-line me-2 cursor-pointer header-icon" @click.stop="goToGroupSettings" title="Group Settings"></i>
         <i class="ri-close-line cursor-pointer header-icon font-size-22" @click.stop="$emit('close')"></i>
       </div>
     </div>
@@ -36,7 +36,7 @@
     <div v-if="showMemberList" class="member-list-overlay animate__animated animate__fadeIn animate__faster" @click="showMemberList = false">
         <div class="member-list-card shadow-lg animate__animated animate__slideInDown" @click.stop>
             <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 fw-bold">Thành viên nhóm</h6>
+                <h6 class="mb-0 fw-bold">Group Members</h6>
                 <i class="ri-close-line cursor-pointer font-size-20" @click="showMemberList = false"></i>
             </div>
             <div class="member-items custom-scrollbar">
@@ -66,7 +66,7 @@
             <div v-if="!loading && messages.length === 0" class="text-center my-5">
               <i class="ri-message-3-line font-size-32 text-light-50 d-block mb-2"></i>
               <span v-if="user.id === 'ai-chat'" class="text-secondary font-size-13 d-block mb-2">Note: Data will not be stored.</span>
-              <span v-if="user.id !== 'ai-chat'" class="text-secondary font-size-13">Hãy bắt đầu đoạn hội thoại</span>
+              <span v-if="user.id !== 'ai-chat'" class="text-secondary font-size-13">Start a conversation</span>
             </div>
 
             <!-- Messages List (Always render if length > 0) -->
@@ -85,12 +85,12 @@
 
                     <div v-else :class="['d-flex mb-3 align-items-end', m.isSent ? 'flex-row-reverse' : '']">
                         <img v-if="!m.isSent" :src="getAvatar(m.senderId, m.senderAvatar)" 
-                            class="rounded-circle avatar-25 me-2 mb-1 cursor-pointer" 
+                            class="rounded-circle me-2 mb-1 cursor-pointer" style="width: 14px; height: 14px; min-width: 14px; object-fit: cover;"
                             alt="" @click="goToUserProfile({ id: m.senderId })">
                         <div class="bubble-container">
                             <!-- Sender Name for Groups -->
-                            <div v-if="user.isGroup && !m.isSent" class="sender-name font-size-10 mb-1 ps-2">
-                                <span class="fw-bold text-primary">{{ m.senderName }}</span>
+                            <div v-if="user.isGroup && !m.isSent" class="sender-name mb-1 ps-2">
+                                <span class="text-primary" style="font-size: 10px !important; font-weight: 400 !important; opacity: 0.75 !important;">{{ m.senderName }}</span>
                             </div>
 
                             <div :class="[
@@ -138,7 +138,7 @@
 
             <!-- Remote Typing Indicator -->
             <div v-if="remoteIsTyping" class="d-flex mb-3 align-items-end">
-                <img :src="getAvatar(user.id, user.img || user.avatar)" class="rounded-circle avatar-25 me-2 mb-1" alt="">
+                <img :src="getAvatar(user.id, user.img || user.avatar)" class="rounded-circle me-2 mb-1" style="width: 14px; height: 14px; min-width: 14px; object-fit: cover;" alt="">
                 <div class="bubble-container">
                     <div class="p-2 font-size-13 shadow-sm bubble-content chat-message-received">
                         <div class="typing-indicator">
@@ -1131,12 +1131,12 @@ export default {
     bottom: 0;
     width: 310px; /* Slightly wider for better readability */
     z-index: 1000;
-    background: white;
+    background: var(--card-bg);
     border-radius: 15px 15px 0 0;
     overflow: hidden;
     /* Stronger, more distinct shadow for better separation */
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.08);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -1157,13 +1157,13 @@ export default {
 .chat-content {
   height: 350px;
   overflow-y: auto;
-  background: #fdfdfd;
+  background: var(--card-bg);
   scroll-behavior: smooth;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .chat-message-received {
-  background: #f0f2f5;
+  background: var(--body-bg);
   border-radius: 12px;
   border-bottom-left-radius: 4px;
 }
@@ -1193,9 +1193,9 @@ export default {
 }
 
 .chat-message-received.bubble-content {
-  background: #ffffff !important; /* White for others */
-  color: #333 !important;
-  border: 1px solid #e0e0e0;
+  background: var(--body-bg) !important; /* Soft dark for others */
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-color);
   border-bottom-left-radius: 4px;
 }
 
@@ -1249,20 +1249,22 @@ export default {
 }
 
 .chat-footer {
-    background: #fff;
+    background: var(--card-bg);
     min-height: 60px;
+    border-top: 1px solid var(--border-color);
 }
 
 .chat-input {
     border: none;
-    background: #f0f2f5;
+    background: var(--body-bg);
     padding: 8px 15px;
     border-radius: 20px;
     font-size: 13px;
+    color: var(--text-main);
 }
 .chat-input:focus {
     box-shadow: inset 0 0 0 1px rgba(0,123,255,0.2);
-    background: #ebebeb;
+    background: var(--body-bg);
 }
 
 .cursor-pointer {
