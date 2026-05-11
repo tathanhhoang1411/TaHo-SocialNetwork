@@ -28,7 +28,7 @@
               </div>
               <div class="conversation-list-scroll" 
                    @scroll="handleInternalScroll"
-                   style="max-height: 480px; overflow-y: auto; padding-right: 5px;">
+                   style="height: calc(100vh - 150px); overflow-y: auto; padding-right: 5px;">
                 <div v-for="c in pagedConversations" :key="'conv-' + c.id" 
                      :class="['d-flex align-items-center cursor-pointer mb-3 conversation-entry', c.isUnread ? 'unread-item' : 'read-item']"
                      @click="handleOpenChat(c)">
@@ -99,13 +99,13 @@ export default {
       convPage: 0,
       convLoading: false,
       convHasMore: true,
-      visibleCount: 7
+      visibleCount: 20
     }
   },
   watch: {
     search() {
       // Reset lazy load when searching
-      this.visibleCount = 7
+      this.visibleCount = 20
     }
   },
   computed: {
