@@ -11,7 +11,7 @@
                    @click="goToUserProfile(user.userId)">
             </div>
             <h5 class="mb-1 text-primary cursor-pointer" @click="goToUserProfile(user.userId)">
-              {{ (user.firstName || user.lastName) ? (user.firstName + ' ' + (user.lastName || '')).trim() : user.username }}
+              {{ formatFullName(user) }}
             </h5>
             
             <div class="mutual-friends-info mb-3" style="min-height: 50px;">
@@ -33,7 +33,7 @@
                        :title="mutual.username">
                 </div>
                 <span class="small text-truncate" style="max-width: 120px;">
-                  {{ user.topMutualFriends.map(m => (m.firstName || m.lastName) ? (m.firstName + ' ' + (m.lastName || '')).trim() : (m.username || m.displayName)).join(', ') }}
+                  {{ user.topMutualFriends.map(m => formatFullName(m)).join(', ') }}
                 </span>
               </div>
             </div>
@@ -74,6 +74,7 @@ import { sendFriendRequest } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
 import { inject } from 'vue'
 import { store } from '../store'
+import { formatFullName } from '../utils/user'
 
 export default {
   name: 'FriendList',
@@ -98,6 +99,7 @@ export default {
     window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
+    formatFullName,
     async fetchStrangers() {
       if (this.loading || !this.hasMore) return
       
@@ -150,7 +152,7 @@ export default {
       if (this.openChat) {
         this.openChat({
           id: user.userId,
-          name: user.username,
+          name: formatFullName(user),
           img: this.getAvatarUrl(user.userId, user.avatar),
           role: 'Friend',
           statusClass: 'status-online'

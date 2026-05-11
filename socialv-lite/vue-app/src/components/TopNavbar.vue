@@ -236,7 +236,7 @@
                 <div class="card shadow-none m-0">
                   <div class="card-header border-bottom py-3">
                     <div class="header-title">
-                      <h5 class="mb-0 text-primary fw-bold">Hello {{ (currentUser?.firstName || currentUser?.lastName) ? (currentUser.firstName + ' ' + (currentUser.lastName || '')).trim() : (currentUser?.username || 'User') }}</h5>
+                      <h5 class="mb-0 text-primary fw-bold">Hello {{ formatFullName(currentUser) }}</h5>
                       <span class="text-secondary font-size-12">Available</span>
                     </div>
                   </div>
@@ -306,6 +306,7 @@ import { getFriendList, setFriendStatus, getIncomingFriendList, getSentFriendLis
 import { getNotifications, markAsRead, markAllAsRead } from '../api/notification'
 import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import { formatFullName } from '../utils/user'
 import signalRService from '../services/signalR'
 
 export default {
@@ -384,6 +385,7 @@ export default {
     },
   },
   methods: {
+    formatFullName,
     handleHomeClick() {
       if (this.$route.path === '/') {
           store.triggerNewsfeedRefresh()
@@ -582,7 +584,7 @@ export default {
                             return {
                                 ...item,
                                 id: friendId,
-                                name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                                name: formatFullName(u),
                                 img: this.getAvatar(friendId, u.avatar)
                             }
                         }
@@ -632,7 +634,7 @@ export default {
                         return {
                             ...req,
                             targetId: targetId,
-                            targetName: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                            targetName: formatFullName(u),
                             targetAvatar: this.getAvatar(targetId, u.avatar)
                         }
                     }

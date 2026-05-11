@@ -76,7 +76,9 @@ export const store = reactive({
                             const profileRes = await getUserProfile(partner.userId)
                             if (profileRes?.success && profileRes.data) {
                                 const u = profileRes.data
-                                name = `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || partner.username || name
+                                const lastName = u.lastName || u.LastName || ''
+                                const firstName = u.firstName || u.FirstName || ''
+                                name = (lastName || firstName) ? `${lastName} ${firstName}`.trim() : (u.username || u.Username || partner.username || name)
                                 if (u.avatar || u.Avatar) img = u.avatar || u.Avatar
                             }
                         } catch (err) { }
@@ -111,7 +113,7 @@ export const store = reactive({
                             const target = p.user || p.User || p.friend || p.Friend || p
                             const firstName = target.firstName || target.FirstName || ''
                             const lastName = target.lastName || target.LastName || ''
-                            const fullName = `${firstName} ${lastName}`.trim()
+                            const fullName = `${lastName} ${firstName}`.trim()
                             const username = target.username || target.Username || target.userName || target.UserName
 
                             return {
@@ -158,7 +160,7 @@ export const store = reactive({
                                         if (u && (u.firstName || u.lastName || u.FirstName || u.LastName)) {
                                             p.firstName = u.firstName || u.FirstName || ''
                                             p.lastName = u.lastName || u.LastName || ''
-                                            p.name = `${p.firstName} ${p.lastName}`.trim()
+                                            p.name = `${p.lastName} ${p.firstName}`.trim()
                                         }
                                     })
                                 }

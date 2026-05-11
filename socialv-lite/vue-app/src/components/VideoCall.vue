@@ -354,7 +354,9 @@ const handleIncomingCall = async (args) => {
 
             if (profileRes?.success && profileRes.data) {
                 const u = profileRes.data;
-                displayName = `${u.firstName || u.FirstName || ''} ${u.lastName || u.LastName || ''}`.trim() || u.username || u.Username || displayName;
+                const lastName = u.lastName || u.LastName || ''
+                const firstName = u.firstName || u.FirstName || ''
+                displayName = (lastName || firstName) ? `${lastName} ${firstName}`.trim() : (u.username || u.Username || displayName)
                 
                 if (isOpen.value && callerInfo.value && String(callerInfo.value.id) === String(cid)) {
                     callerInfo.value.name = displayName;

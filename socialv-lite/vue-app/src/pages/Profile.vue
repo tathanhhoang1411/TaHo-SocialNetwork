@@ -20,7 +20,7 @@
               <img :src="getAvatar(user?.userId || user?.id, user?.avatar)" alt="profile-img" class="avatar-profile-large" />
             </div>
             <div class="profile-detail">
-              <h3 v-if="user" class="">{{ user.firstName }} {{ user.lastName }}</h3>
+              <h3 v-if="user" class="">{{ formatFullName(user) }}</h3>
               <h3 v-else class="placeholder-glow"><span class="placeholder col-6"></span></h3>
             </div>
           </div>
@@ -192,6 +192,7 @@ import ProfilePhotos from '../components/ProfilePhotos.vue'
 import { getUserProfile } from '../api/auth'
 import { getListReview } from '../api/review'
 import { getAvatar } from '../utils/avatar'
+import { formatFullName } from '../utils/user'
 import { useRoute } from 'vue-router'
 import { inject } from 'vue'
 
@@ -256,6 +257,7 @@ export default {
       }
   },
   methods: {
+    formatFullName,
     decodeMyId() {
         const token = localStorage.getItem('token')
         if (!token) return
@@ -296,7 +298,7 @@ export default {
         if (this.user) {
             this.openChat({
                 id: this.user.userId || this.user.id,
-                name: `${this.user.firstName} ${this.user.lastName}`,
+                name: formatFullName(this.user),
                 img: getAvatar(this.user.userId || this.user.id, this.user.avatar),
                 role: 'Friend', // Treat as friend for direct chat
                 statusClass: 'status-online'
@@ -405,7 +407,7 @@ export default {
                     const u = profileRes.data || profileRes
                     return {
                         id: friendId,
-                        name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username,
+                        name: formatFullName(u),
                         avatar: u.avatar || u.Avatar
                     }
                 } catch (e) { return null }

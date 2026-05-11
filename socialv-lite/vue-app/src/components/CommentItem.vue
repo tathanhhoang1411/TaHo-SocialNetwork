@@ -21,6 +21,7 @@
 import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
 import { formatTime } from '../utils/time'
+import { formatFullName } from '../utils/user'
 
 export default {
   name: 'CommentItem',
@@ -52,9 +53,7 @@ export default {
         getUserProfile(this.comment.userId).then(user => {
             if (user) {
                 const userData = user.data || user
-                this.authorName = (userData.firstName || userData.lastName) 
-                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
-                    : (userData.username || userData.Username || 'Unknown')
+                this.authorName = formatFullName(userData)
                 
                 this.authorAvatar = userData.avatar || userData.Avatar
             }
@@ -98,9 +97,7 @@ export default {
                 const res = await getUserProfile(id)
                 const u = res.data || res
                 if (u) {
-                    const name = (u.firstName || u.lastName) 
-                        ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
-                        : (u.username || u.Username || `User ${id}`)
+                    const name = formatFullName(u)
                     replacements[`@(${id})`] = `<a href="/search-result/${id}" class="fw-bold text-primary text-decoration-none" onclick="event.stopPropagation();">@${name}</a>`
                 }
            } catch (e) {
@@ -114,9 +111,7 @@ export default {
                 const res = await getUserProfile(username)
                 const u = res.data || res
                 if (u) {
-                    const name = (u.firstName || u.lastName) 
-                        ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
-                        : (u.username || u.Username || username)
+                    const name = formatFullName(u)
                     replacements[`@${username}`] = `<a>@${name}</a>`
                 }
            } catch (e) {}

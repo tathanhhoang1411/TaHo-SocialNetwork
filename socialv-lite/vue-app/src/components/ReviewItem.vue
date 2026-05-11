@@ -682,6 +682,7 @@ import { deleteReview, shareReview } from '../api/review'
 import { getFriendList } from '../api/friend'
 import { getAvatar } from '../utils/avatar'
 import { formatTime } from '../utils/time'
+import { formatFullName } from '../utils/user'
 import { store } from '../store'
 import CommentItem from './CommentItem.vue'
 import UserSelectionList from './UserSelectionList.vue'
@@ -793,9 +794,7 @@ export default {
                 // Adjust based on actual API response structure for User
                 const userData = user.data || user
                 
-                this.authorName = (userData.firstName || userData.lastName) 
-                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
-                    : (userData.username || userData.Username || 'Unknown')
+                this.authorName = formatFullName(userData)
                 
                 this.authorAvatar = userData.avatar || userData.Avatar
             }
@@ -887,9 +886,7 @@ export default {
                 const u = res.data || res
                 this.currentUser = u
                 this.currentUserAvatar = (u.avatar || u.Avatar) ? this.getAvatar(u.id || u.userId, u.avatar || u.Avatar) : '/assets/images/user/1.jpg'
-                this.currentUserName = (u.firstName || u.lastName) 
-                    ? `${u.firstName || ''} ${u.lastName || ''}`.trim() 
-                    : (u.username || u.Username || 'You')
+                this.currentUserName = formatFullName(u)
             }
         } catch (e) {
             console.error('Failed to fetch current user profile', e)
@@ -976,7 +973,7 @@ export default {
                 const newList = res.data.map(item => ({
                     id: item.friendId, // New field from backend
                     username: item.username,
-                    name: `${item.firstName || ''} ${item.lastName || ''}`.trim() || item.username,
+                    name: formatFullName(item),
                     avatar: item.avatar
                 }))
                 
@@ -1203,7 +1200,7 @@ export default {
                     if (res?.success && res.data) {
                         return {
                             id: id,
-                            name: `${res.data.firstName || ''} ${res.data.lastName || ''}`.trim() || res.data.username || `User ${id}`,
+                            name: formatFullName(res.data),
                             avatar: res.data.avatar || res.data.Avatar
                         }
                     }
@@ -1360,9 +1357,7 @@ export default {
             const user = await getUserProfile(ownerId)
             if (user) {
                 const userData = user.data || user
-                this.sharedAuthorName = (userData.firstName || userData.lastName) 
-                    ? (userData.firstName + ' ' + (userData.lastName || '')).trim() 
-                    : (userData.username || userData.Username || 'Unknown')
+                this.sharedAuthorName = formatFullName(userData)
                 this.sharedAuthorAvatar = userData.avatar || userData.Avatar
             }
         } catch (e) {
@@ -1443,7 +1438,7 @@ export default {
                         const u = profileRes.data
                         return {
                             id: targetId,
-                            name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || `User ${targetId}`,
+                            name: formatFullName(u),
                             avatar: u.avatar || u.Avatar
                         }
                     }

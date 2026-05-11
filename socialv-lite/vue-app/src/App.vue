@@ -240,7 +240,7 @@ export default {
         
         // Identify caller (us)
         const me = currentUserProfile.value || { firstName: 'User', lastName: '' }
-        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'User'
+        const myFullName = `${me.lastName || me.LastName || ''} ${me.firstName || me.FirstName || ''}`.trim() || me.username || 'User'
         const myAvatar = me.avatar || me.Avatar || ''
 
         // Smart Hack: Pass CALLER identity in type field since server doesn't broadcast it
@@ -262,7 +262,7 @@ export default {
 
         // Identify caller (us)
         const me = currentUserProfile.value || { firstName: 'User', lastName: '' }
-        const myFullName = `${me.firstName || me.FirstName || ''} ${me.lastName || me.LastName || ''}`.trim() || me.username || 'User'
+        const myFullName = `${me.lastName || me.LastName || ''} ${me.firstName || me.FirstName || ''}`.trim() || me.username || 'User'
         const myAvatar = me.avatar || me.Avatar || ''
 
         // Smart Hack: Pass CALLER identity in type field

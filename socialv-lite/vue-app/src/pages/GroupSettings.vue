@@ -178,6 +178,7 @@ import { getConversations, renameGroup, addMemberToGroup, removeMemberFromGroup,
 import { getFriendList, sendFriendRequest, confirmFriendRequest, deleteFriend, cancelSendFriend, getSentFriendList, getIncomingFriendList } from '../api/friend'
 import { getUserProfile, getBulkProfiles } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import { formatFullName } from '../utils/user'
 import { store } from '../store'
 
 export default {
@@ -336,7 +337,7 @@ export default {
                         ...item,
                         id: friendId,
                         userId: friendId,
-                        name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || u.userName || 'User',
+                        name: formatFullName(u),
                         avatar: u.avatar || u.Avatar
                     }
                 }
@@ -469,21 +470,9 @@ export default {
       return target.avatar || target.Avatar
     },
     resolveName(obj) {
-      if (!obj) return 'Unknown User'
-      
+      if (!obj) return 'Người dùng'
       const target = obj.user || obj.User || obj.friend || obj.Friend || obj
-      
-      const firstName = target.firstName || target.FirstName || ''
-      const lastName = target.lastName || target.LastName || ''
-      const fullName = (firstName + ' ' + lastName).trim()
-      
-      if (fullName) return fullName
-
-      const name = target.name || target.displayName || target.DisplayName || target.fullName || target.FullName || 
-                   target.username || target.userName || target.Username || target.UserName
-      
-      const id = this.resolveId(obj)
-      return name || (id ? `User ${id}` : 'Member')
+      return formatFullName(target)
     },
     async enrichParticipantNames() {
       if (!this.group || !this.group.participants || this.group.participants.length === 0) return

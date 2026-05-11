@@ -120,7 +120,7 @@ export default {
 
            const fn = friend.firstName || friend.FirstName || ''
            const ln = friend.lastName || friend.LastName || ''
-           const fullName = `${fn} ${ln}`.trim()
+           const fullName = `${ln} ${fn}`.trim()
 
            return {
                id: otherId,

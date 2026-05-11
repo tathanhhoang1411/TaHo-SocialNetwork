@@ -57,6 +57,7 @@ import { ref, computed, onMounted, inject } from 'vue'
 import { getFriendList } from '../api/friend'
 import { createGroupChat } from '../api/chat'
 import { getAvatar } from '../utils/avatar'
+import { formatFullName } from '../utils/user'
 import { store } from '../store'
 import UserSelectionList from './UserSelectionList.vue'
 
@@ -121,13 +122,11 @@ const fetchFriends = async () => {
             if (!otherId) return null
 
             // Use the enriched data if available
-            const fn = item.firstName || item.FirstName || ''
-            const ln = item.lastName || item.LastName || ''
-            const fullName = `${fn} ${ln}`.trim()
+            const fullName = formatFullName(item)
             
             return {
                 id: otherId,
-                name: fullName || item.username || item.Username || `User ${otherId}`,
+                name: fullName,
                 username: item.username || item.Username || 'user',
                 avatar: item.avatar || item.Avatar
             }

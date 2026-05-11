@@ -292,7 +292,7 @@ import { getUserProfile } from '../api/auth'
 import { sendFriendRequest, setFriendStatus, unfriendUser, getFriendList, getIncomingFriendList } from '../api/friend'
 import { globalSearch } from '../api/search'
 import { getAvatar } from '../utils/avatar'
-import { inject } from 'vue'
+import { formatFullName } from '../utils/user'
 import { store } from '../store'
 
 export default {
@@ -364,6 +364,7 @@ export default {
     window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
+    formatFullName,
     resetSearch() {
       this.users = []
       this.posts = []
@@ -543,15 +544,7 @@ export default {
         }
     },
     getFullName(u) {
-      if (!u) return ''
-      const first = (u.firstName || u.FirstName || '').trim()
-      const last = (u.lastName || u.LastName || '').trim()
-      // "show firstname+lastname - không có 1 trong 2 thì mới show username"
-      // If either is missing, show username
-      if (first && last) {
-          return `${first} ${last}`
-      }
-      return u.username || u.Username || 'Unknown'
+      return formatFullName(u)
     },
     getAvatarUrl(userId, avatarPath) {
         return getAvatar(userId, avatarPath)

@@ -163,6 +163,7 @@
 <script>
 import { getUserProfile } from '../api/auth'
 import { getAvatar } from '../utils/avatar'
+import { formatFullName } from '../utils/user'
 import { createAReview, createAProductReview } from '../api/review'
 import { getFriendList } from '../api/friend'
 import { store } from '../store'
@@ -226,6 +227,7 @@ export default {
     }
   },
   methods: {
+    formatFullName,
     getAvatar,
     async fetchCurrentUser() {
         const token = localStorage.getItem('token')
@@ -331,7 +333,7 @@ export default {
                         const u = profileRes.data
                         return {
                             id: targetId,
-                            name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || `User ${targetId}`,
+                            name: formatFullName(u),
                             avatar: u.avatar || u.Avatar
                         }
                     }
