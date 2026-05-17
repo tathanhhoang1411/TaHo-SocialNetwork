@@ -199,6 +199,7 @@
                          <button class="st-p-icon-btn" @click="isPaused = !isPaused"><i :class="isPaused ? 'ri-play-fill' : 'ri-pause-fill'"></i></button>
                          <button v-if="isMyStory(activeGroup)" class="st-p-icon-btn text-danger" @click="handleDeleteActiveStory"><i class="ri-delete-bin-line"></i></button>
                          <button class="st-p-icon-btn"><i class="ri-more-fill"></i></button>
+                         <button class="st-p-icon-btn text-white" @click="closeViewer"><i class="ri-close-line" style="font-size: 20px;"></i></button>
                       </div>
                    </div>
                 </div>
@@ -208,12 +209,15 @@
                     <div v-if="isMyStory(activeGroup)" class="st-p-viewer-count-bar-mini" @click="openViewersList">
                         <i class="ri-eye-line me-2"></i> <span>{{ activeGroup?.stories[activeStoryIdx]?.ViewersCount || 0 }} viewers</span>
                     </div>
-                    <div v-else class="st-p-reply-input-box-glass">
-                        <input type="text" v-model="replyText" class="st-p-reply-field-minimal" placeholder="Gửi tin nhắn..." @focus="pauseProgress" @blur="resumeProgress" @keyup.enter="handleSendReply">
-                        <div class="st-p-emoji-quick-mini">
-                            <span v-for="emoji in ['❤️', '🙌', '🔥', '👏', '😢', '😍']" :key="emoji" @click="sendQuickReaction(emoji)">{{ emoji }}</span>
-                        </div>
-                    </div>
+                     <div v-else class="w-100">
+                         <!-- Quick Reactions Above Input Box -->
+                         <div class="st-p-emoji-quick-mini mb-3 d-flex justify-content-around px-2 font-size-22" style="gap: 15px;">
+                             <span v-for="emoji in ['❤️', '🙌', '🔥', '👏', '😢', '😍']" :key="emoji" @click="sendQuickReaction(emoji)" class="reaction-emoji-btn" style="cursor: pointer; transition: transform 0.2s;">{{ emoji }}</span>
+                         </div>
+                         <div class="st-p-reply-input-box-glass">
+                             <input type="text" v-model="replyText" class="st-p-reply-field-minimal" placeholder="Send message..." @focus="pauseProgress" @blur="resumeProgress" @keyup.enter="handleSendReply">
+                         </div>
+                     </div>
                 </div>
              </div>
           </div>
@@ -628,8 +632,8 @@ export default {
 .st-v-avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #1c1c1e; }
 
 /* PLAYER MAIN AREA */
-.st-viewer-main-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: #000; position: relative; overflow-y: auto; padding: 40px 20px; }
-.st-player-viewport { width: 390px; height: 692px; position: relative; flex-shrink: 0; }
+.st-viewer-main-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; position: relative; overflow: hidden; padding: 20px; }
+.st-player-viewport { width: auto; height: 100%; max-height: 800px; aspect-ratio: 9/16; position: relative; flex-shrink: 0; }
 .st-p-card-fixed { width: 100%; height: 100%; border-radius: 15px; overflow: hidden; background: #111; position: relative; }
 
 /* HEADER (HARD-FIXED AT TOP OF CARD) */
@@ -722,7 +726,175 @@ export default {
 
 @media (max-width: 991px) {
   .st-viewer-sidebar-fixed { display: none; }
-  .st-p-nav { display: none; }
-  .st-player-viewport { max-width: 100%; height: 100vh; }
+}
+
+@media (max-width: 768px) {
+  /* CREATOR MOBILE OPTIMIZATION */
+  .st-creator-content {
+    flex-direction: column-reverse !important;
+    height: calc(100vh - 60px) !important;
+  }
+  .st-creator-preview-area {
+    flex: 1 !important;
+    height: auto !important;
+    padding: 15px !important;
+    position: relative !important;
+  }
+  .st-phone-mockup-frame {
+    width: auto !important;
+    height: 95% !important;
+    max-height: 100% !important;
+    aspect-ratio: 9/16 !important;
+    border: 3px solid #333 !important;
+    border-radius: 16px !important;
+  }
+  .st-creator-sidebar-glass {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: 120px !important;
+    min-height: 120px !important;
+    padding: 8px 15px !important;
+    border-right: none !important;
+    border-top: 1px solid rgba(255,255,255,0.15) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 25px !important;
+    flex-shrink: 0 !important;
+    background: #1c1c1e !important;
+  }
+  .st-sidebar-section {
+    margin-bottom: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+  .st-sidebar-section:first-child {
+    width: 240px !important;
+  }
+  .st-sidebar-section:last-child {
+    width: auto !important;
+  }
+  .st-section-title {
+    margin-bottom: 6px !important;
+    font-size: 10px !important;
+    color: #8e8e93 !important;
+  }
+  .st-color-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+  .st-color-swatch {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .st-sidebar-section:first-child button {
+    margin-top: 6px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+  }
+  .st-creator-header-glass {
+    padding: 10px 15px !important;
+  }
+  .st-creator-header-glass h4 {
+    font-size: 16px !important;
+  }
+  .st-creator-header-glass button:not(.st-close-glass-btn) {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+  .st-close-glass-btn {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 18px !important;
+    padding: 0 !important;
+  }
+  .st-privacy-stack {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+  .st-privacy-card {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+  .st-privacy-icon {
+    width: 100% !important;
+    height: 100% !important;
+    background: transparent !important;
+    font-size: 16px !important;
+  }
+  .st-privacy-card .ms-3 {
+    display: none !important;
+  }
+  .st-font-slider-container {
+    right: 15px !important;
+    height: 180px !important;
+    z-index: 50 !important;
+  }
+
+  /* VIEWER MOBILE OPTIMIZATION */
+  .st-viewer-overlay {
+    flex-direction: column !important;
+  }
+  .st-viewer-main-content {
+    padding: 0 !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+    height: 100vh !important;
+    width: 100vw !important;
+  }
+  .st-player-viewport {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+  .st-p-card-fixed {
+    border-radius: 0 !important;
+  }
+  .st-p-image-main {
+    max-height: 100% !important;
+    width: 100% !important;
+    object-fit: contain !important;
+  }
+  .st-p-reply-input-box-glass {
+    margin: 0 10px !important;
+  }
+  
+  /* RE-ENABLE AND TUNE NAVIGATION BUTTONS ON MOBILE */
+  .st-p-nav {
+    display: flex !important;
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 44px !important;
+    height: 44px !important;
+    background: rgba(0, 0, 0, 0.45) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 50% !important;
+    color: white !important;
+    font-size: 24px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 10005 !important;
+  }
+  .st-p-nav.prev {
+    left: 12px !important;
+  }
+  .st-p-nav.next {
+    right: 12px !important;
+  }
 }
 </style>

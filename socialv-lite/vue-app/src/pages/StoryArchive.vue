@@ -23,7 +23,7 @@
               <h5 class="mt-3 text-secondary">No stories in your archive yet.</h5>
             </div>
             
-            <div v-else class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            <div v-else class="row row-cols-2 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-2 g-md-4">
               <div v-for="(story, index) in stories" :key="story.Id || story.id" class="col">
                 <div class="card h-100 shadow-sm overflow-hidden story-archive-card">
                   <!-- Media Preview -->
@@ -33,19 +33,19 @@
                      <div v-else class="active-badge"><i class="ri-pulse-line me-1"></i>Active</div>
                   </div>
                   
-                  <div class="card-body p-3 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-muted small"><i class="ri-calendar-line me-1"></i>{{ formatDate(story.CreatedAt || story.createdAt) }}</span>
-                        <span class="text-muted small" title="Views"><i class="ri-eye-line me-1"></i>{{ story.ViewersCount || story.viewersCount || 0 }}</span>
+                  <div class="card-body p-2 p-md-3 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                        <span class="text-muted small" style="font-size: 11px;"><i class="ri-calendar-line me-1"></i>{{ formatDate(story.CreatedAt || story.createdAt) }}</span>
+                        <span class="text-muted small" style="font-size: 11px;" title="Views"><i class="ri-eye-line me-1"></i>{{ story.ViewersCount || story.viewersCount || 0 }}</span>
                     </div>
                     
-                    <div class="mt-auto pt-3 border-top d-flex justify-content-between gap-2">
-                        <button class="btn btn-sm btn-outline-danger flex-grow-1" @click="handleDelete(story.Id || story.id)">
-                            <i class="ri-delete-bin-line"></i> Delete
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between gap-1 gap-md-2">
+                        <button class="btn btn-sm btn-outline-danger flex-grow-1" @click="handleDelete(story.Id || story.id)" style="padding: 4px 8px;">
+                            <i class="ri-delete-bin-line"></i><span class="d-none d-sm-inline"> Delete</span>
                         </button>
-                        <button class="btn btn-sm btn-primary flex-grow-1" @click="handleRepost(story.Id || story.id)" :disabled="repostingId === (story.Id || story.id)">
+                        <button class="btn btn-sm btn-primary flex-grow-1" @click="handleRepost(story.Id || story.id)" :disabled="repostingId === (story.Id || story.id)" style="padding: 4px 8px;">
                             <span v-if="repostingId === (story.Id || story.id)" class="spinner-border spinner-border-sm"></span>
-                            <span v-else><i class="ri-loop-right-line"></i> Repost</span>
+                            <span v-else><i class="ri-loop-right-line"></i><span class="d-none d-sm-inline"> Repost</span></span>
                         </button>
                     </div>
                   </div>
@@ -67,7 +67,7 @@
      </button>
 
      <!-- Main Content Card -->
-     <div class="position-relative d-flex align-items-center justify-content-center" style="width: 100%; max-width: 420px; height: 85%; max-height: 750px; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" @click.stop>
+     <div class="position-relative d-flex align-items-center justify-content-center st-lightbox-card" style="width: 100%; max-width: 420px; height: 85%; max-height: 750px; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" @click.stop>
         
         <!-- Blurred Background -->
         <div class="position-absolute w-100 h-100" :style="{ backgroundImage: `url(${getStoryMedia(activeStory)})`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(20px) brightness(0.4)', zIndex: 1 }"></div>
@@ -338,26 +338,44 @@ export default {
 
 @media (max-width: 576px) {
   .st-nav-btn.left {
-    left: 10px;
-    background: rgba(0,0,0,0.5);
+    left: 15px;
+    background: rgba(0,0,0,0.6);
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .st-nav-btn.right {
-    right: 10px;
-    background: rgba(0,0,0,0.5);
+    right: 15px;
+    background: rgba(0,0,0,0.6);
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .story-preview-area {
+    height: 180px !important;
+  }
+  .st-lightbox-card {
+    width: 100vw !important;
+    height: 100% !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+  }
+  .inner-page-bg {
+    height: 100px !important;
+  }
+  .inner-page-title h3 {
+    font-size: 20px !important;
+  }
+  .inner-page-title p {
+    font-size: 11px !important;
   }
 }
 </style>
