@@ -61,10 +61,10 @@
               </a>
             </li>
           </router-link>
-          <router-link to="/todo" custom v-slot="{ navigate, href, isActive }">
+          <router-link to="/story-archive" custom v-slot="{ navigate, href, isActive }">
             <li :class="{ active: isActive }">
               <a :href="href" @click="navigate" class="">
-                <i class="las la-check-circle"></i><span>Todo</span>
+                <i class="las la-history"></i><span>Saved Stories</span>
               </a>
             </li>
           </router-link>

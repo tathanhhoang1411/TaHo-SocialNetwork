@@ -63,9 +63,11 @@ const PagesPricingOne = () => import('./pages/PagesPricingOne.vue')
 const PagesMaintenance = () => import('./pages/PagesMaintenance.vue')
 const PagesComingSoon = () => import('./pages/PagesComingSoon.vue')
 const PostDetail = () => import('./pages/PostDetail.vue')
+const StoryArchive = () => import('./pages/StoryArchive.vue')
 
 const routes = [
   { path: '/', component: Dashboard },
+  { path: '/story-archive', component: StoryArchive },
   { path: '/profile/edit', component: EditProfile },
   { path: '/profile/images', component: ProfileImages },
   { path: '/profile/videos', component: ProfileVideos },

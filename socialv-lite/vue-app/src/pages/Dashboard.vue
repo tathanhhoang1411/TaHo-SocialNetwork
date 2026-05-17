@@ -1,28 +1,33 @@
 <template>
-  <div class="container py-4">
+  <div class="container py-4 px-2 px-md-4">
     <div class="row">
-      <div class="col-lg-8 row m-0 p-0">
-        <div class="col-sm-12">
-          <CreatePost @post-created="initialLoad" />
+      <!-- Main Feed Column -->
+      <div class="col-lg-12">
+        <div class="row mb-4">
+          <!-- Create Post - Top -->
+          <div class="col-12 mb-4">
+            <CreatePost @post-created="initialLoad" />
+          </div>
+          <!-- Stories - Below CreatePost, Full Width -->
+          <div class="col-12">
+            <Stories />
+          </div>
         </div>
 
-        <!-- Dynamic Reviews Section -->
-        <div class="col-sm-12" v-if="loadingReviews && reviews.length === 0">
-           <div class="text-center py-3">
-             <div class="spinner-border text-primary" role="status"></div>
-           </div>
+        <!-- Newsfeed Posts -->
+        <div class="row">
+          <div class="col-12">
+            <div v-if="loadingReviews && reviews.length === 0" class="text-center py-3">
+              <div class="spinner-border text-primary" role="status"></div>
+            </div>
+            <div v-for="review in reviews" :key="review.ReviewId">
+              <ReviewItem :review="review" @delete="handleReviewDeleted" />
+            </div>
+            <div v-if="loadingReviews && reviews.length > 0" class="text-center py-3">
+              <div class="spinner-border text-primary" role="status"></div>
+            </div>
+          </div>
         </div>
-        <div class="col-sm-12" v-for="review in reviews" :key="review.ReviewId">
-           <ReviewItem :review="review" @delete="handleReviewDeleted" />
-        </div>
-        <div class="col-sm-12" v-if="loadingReviews && reviews.length > 0">
-           <div class="text-center py-3">
-             <div class="spinner-border text-primary" role="status"></div>
-           </div>
-        </div>
-      </div>
-      <div class="col-lg-4">
-        <Stories />
       </div>
     </div>
   </div>

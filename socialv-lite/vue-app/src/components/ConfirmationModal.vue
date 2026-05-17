@@ -52,7 +52,7 @@ export default {
   height: 100vh;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
-  z-index: 11000;
+  z-index: 100000; /* Higher than story viewer */
   transition: all 0.3s ease;
 }
 
