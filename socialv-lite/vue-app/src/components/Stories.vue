@@ -434,11 +434,36 @@ export default {
     const handleCreateStory = async () => {
        try {
           isUploading.value = true; const formData = new FormData()
-          if (selectedFile.value) { formData.append('file', selectedFile.value); formData.append('Type', 1) } 
-          else {
-             const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
-             const ctx = canvas.getContext('2d');
+          const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
+          const ctx = canvas.getContext('2d');
+          
+          if (selectedFile.value) {
+             const img = new Image();
+             img.src = URL.createObjectURL(selectedFile.value);
+             await new Promise(resolve => { img.onload = resolve });
              
+             // Draw blurred background to fill 9:16
+             ctx.filter = 'blur(30px) brightness(0.5)';
+             ctx.drawImage(img, -100, -100, canvas.width + 200, canvas.height + 200);
+             ctx.filter = 'none';
+             
+             // Draw actual image scaled to fit
+             const imgRatio = img.width / img.height;
+             const canvasRatio = canvas.width / canvas.height;
+             let drawWidth, drawHeight, drawX, drawY;
+             
+             if (imgRatio > canvasRatio) {
+                 drawWidth = canvas.width;
+                 drawHeight = canvas.width / imgRatio;
+             } else {
+                 drawHeight = canvas.height;
+                 drawWidth = canvas.height * imgRatio;
+             }
+             drawX = (canvas.width - drawWidth) / 2;
+             drawY = (canvas.height - drawHeight) / 2;
+             
+             ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+          } else {
              if (selectedBgColor.value.includes('gradient')) {
                 const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
                 const matches = selectedBgColor.value.match(/#[a-fA-F0-9]{3,6}/g)
@@ -452,32 +477,31 @@ export default {
              } else {
                 ctx.fillStyle = selectedBgColor.value;
              }
-             
              ctx.fillRect(0, 0, canvas.width, canvas.height)
-             
-             if (storyCaption.value && storyCaption.value !== 'Type something...') {
-                ctx.fillStyle = 'white';
-                const canvasFontSize = Math.round(fontSize.value * (1080 / 300));
-                ctx.font = `bold ${canvasFontSize}px Arial`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.shadowColor = 'rgba(0,0,0,0.8)';
-                ctx.shadowBlur = 20;
-                ctx.shadowOffsetX = 0;
-                ctx.shadowOffsetY = 4;
-                
-                const lines = storyCaption.value.split('\n');
-                const x = canvas.width / 2;
-                const y = canvas.height * (textTop.value / 100);
-                const lineHeight = canvasFontSize * 1.2;
-                lines.forEach((line, i) => {
-                    ctx.fillText(line, x, y + (i - (lines.length-1)/2) * lineHeight);
-                });
-             }
-             
-             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))
-             formData.append('file', blob, 'story.jpg'); formData.append('Type', 1)
           }
+          
+          if (storyCaption.value && storyCaption.value !== 'Type something...') {
+             ctx.fillStyle = 'white';
+             const canvasFontSize = Math.round(fontSize.value * (1080 / 300));
+             ctx.font = `bold ${canvasFontSize}px Arial`;
+             ctx.textAlign = 'center';
+             ctx.textBaseline = 'middle';
+             ctx.shadowColor = 'rgba(0,0,0,0.8)';
+             ctx.shadowBlur = 20;
+             ctx.shadowOffsetX = 0;
+             ctx.shadowOffsetY = 4;
+             
+             const lines = storyCaption.value.split('\n');
+             const x = canvas.width / 2;
+             const y = canvas.height * (textTop.value / 100);
+             const lineHeight = canvasFontSize * 1.2;
+             lines.forEach((line, i) => {
+                 ctx.fillText(line, x, y + (i - (lines.length-1)/2) * lineHeight);
+             });
+          }
+          
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))
+          formData.append('file', blob, 'story.jpg'); formData.append('Type', 1)
           formData.append('Privacy', storyPrivacy.value); formData.append('Caption', storyCaption.value)
           const res = await createStory(formData)
           if (res.success || res.Id) { store.addNotification('Story posted!', 'success'); closeCreateModal(); fetchStories() }
