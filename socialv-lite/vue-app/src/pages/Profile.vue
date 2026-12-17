@@ -5,11 +5,11 @@
         <div class="profile-header">
           <div class="position-relative">
             <img src="/assets/images/page-img/profile-bg1.jpg" alt="profile-bg" class="rounded img-fluid">
-            <ul class="header-nav list-inline d-flex flex-wrap justify-end p-0 m-0">
+            <ul class="header-nav list-inline d-flex flex-wrap justify-end p-0 m-0" style="z-index: 10;">
               <li v-if="isMe"><a href="/profile/edit"><i class="ri-pencil-line"></i></a></li>
               <li v-if="isMe"><a href="/account-setting"><i class="ri-settings-4-line"></i></a></li>
               <li v-if="!isMe">
-                  <a href="javascript:void(0);" @click="handleMessage" class="d-flex align-items-center bg-primary text-white rounded px-3 py-1">
+                  <a href="javascript:void(0);" @click="handleMessage" class="d-flex align-items-center bg-primary text-white rounded px-3 py-1" style="width: auto; min-width: max-content;">
                       <i class="ri-chat-1-line me-2"></i> Message
                   </a>
               </li>

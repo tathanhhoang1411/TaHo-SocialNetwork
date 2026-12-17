@@ -287,6 +287,7 @@
 </template>
 
 <script>
+import { inject } from 'vue'
 import ReviewItem from '../components/ReviewItem.vue'
 import { getUserProfile } from '../api/auth'
 import { sendFriendRequest, setFriendStatus, unfriendUser, getFriendList, getIncomingFriendList } from '../api/friend'
@@ -594,6 +595,17 @@ export default {
 
 <style scoped>
 @import url('https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css');
+
+.profile-header .user-detail {
+    position: relative !important;
+    bottom: auto !important;
+    margin-top: -4.5rem;
+    z-index: 1;
+}
+
+.profile-header .profile-info {
+    z-index: 2;
+}
 
 .search-page-container {
     background: #fcfdfe;
