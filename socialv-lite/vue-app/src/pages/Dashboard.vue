@@ -1,22 +1,22 @@
 <template>
-  <div class="container py-4 px-2 px-md-4">
-    <div class="row">
+  <div class="container py-3 py-md-4 px-0 px-md-4 dashboard-newsfeed">
+    <div class="row g-0 g-md-3">
       <!-- Main Feed Column -->
-      <div class="col-lg-12">
-        <div class="row mb-4">
+      <div class="col-lg-12 px-0 px-md-2">
+        <div class="row g-0 mb-3 mb-md-4">
           <!-- Create Post - Top -->
-          <div class="col-12 mb-4">
+          <div class="col-12 mb-3 mb-md-4 px-0">
             <CreatePost @post-created="initialLoad" />
           </div>
           <!-- Stories - Below CreatePost, Full Width -->
-          <div class="col-12">
+          <div class="col-12 px-0">
             <Stories />
           </div>
         </div>
 
         <!-- Newsfeed Posts -->
-        <div class="row">
-          <div class="col-12">
+        <div class="row g-0">
+          <div class="col-12 px-0">
             <div v-if="loadingReviews && reviews.length === 0" class="text-center py-3">
               <div class="spinner-border text-primary" role="status"></div>
             </div>
