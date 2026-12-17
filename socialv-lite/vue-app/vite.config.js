@@ -3,7 +3,8 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const target = mode === 'development' ? 'http://localhost:5178' : 'https://hoangapi.tryasp.net';
+  // const target = mode === 'development' ? 'http://localhost:5178' : 'https://hoangapi.tryasp.net';
+  const target = 'https://hoangapi.tryasp.net';
 
   return {
     base: '/',
